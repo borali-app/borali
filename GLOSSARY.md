@@ -31,7 +31,7 @@ Etapa humana obrigatória em que um **Curador** corrige um **Rascunho** e o apro
 _Avoid_: Moderação, curadoria, aprovação
 
 **Curador**:
-Pessoa autorizada a fazer **Revisão** nas **Cidades** às quais está vinculada.
+Pessoa autorizada a fazer **Revisão** e a gerenciar os **Perfis-fonte** nas **Cidades** às quais está vinculada.
 _Avoid_: Moderador, revisor, admin
 
 ## Público
@@ -40,14 +40,22 @@ _Avoid_: Moderador, revisor, admin
 Acontecimento cultural com data, horário e local, exibido ao público depois de aprovado na **Revisão**; pode reunir vários **Rascunhos** duplicados.
 _Avoid_: Entrada, post, item, agenda
 
+**Sessão**:
+Ocorrência de um **Evento** num momento específico (início e, opcionalmente, fim); todo **Evento** tem uma ou mais.
+_Avoid_: Data, horário, ocorrência, apresentação
+
+**Categoria**:
+Classificação temática de um **Evento** (ex.: Música, Teatro), de uma lista única para todas as **Cidades**; um **Evento** pode ter várias.
+_Avoid_: Tag, gênero, tipo, linguagem
+
 **Evento salvo**:
 **Evento** que uma pessoa do público marcou no seu dispositivo para receber **Lembrete**.
 _Avoid_: Favorito, interesse
 
 **Lembrete**:
-Push notification sobre um **Evento salvo**, enviada perto do seu início.
+Push notification sobre um **Evento salvo**, enviada perto do início da sua próxima **Sessão**.
 _Avoid_: Alerta, aviso
 
 **Resumo semanal**:
-Push notification periódica com os **Eventos** da semana numa **Cidade**, filtrados pelas categorias que a pessoa segue.
+Push notification periódica com os **Eventos** da semana numa **Cidade**, filtrados pelas **Categorias** que a pessoa segue.
 _Avoid_: Digest, newsletter

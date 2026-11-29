@@ -1,4 +1,4 @@
-# Agenda Cultural
+# Borali
 
 Agregador de agendas culturais por cidade: coleta eventos publicados por perfis de agenda cultural (inicialmente no Instagram) ou enviados por produtores, passa cada um por revisão humana e publica para o público, com push notifications.
 
@@ -27,8 +27,12 @@ Candidato a **Evento**, extraído de um **Post coletado** ou enviado por um **Pr
 _Avoid_: Entrada, sugestão, pendente
 
 **Revisão**:
-Etapa humana obrigatória em que um **Curador** corrige um **Rascunho** e o aprova (virando ou se juntando a um **Evento**) ou o rejeita.
+Etapa humana obrigatória em que um **Curador** corrige um **Rascunho** e o aprova (como novo **Evento**, duplicata de um **Evento** existente ou **Atualização**) ou o rejeita.
 _Avoid_: Moderação, curadoria, aprovação
+
+**Atualização**:
+**Rascunho** aprovado como mudança de um **Evento** já publicado (ex.: novo horário, **Status do Evento** Cancelado), em vez de criar um novo.
+_Avoid_: Edição, correção, errata
 
 **Curador**:
 Pessoa autorizada a fazer **Revisão** e a gerenciar os **Perfis-fonte** nas **Cidades** às quais está vinculada.
@@ -41,8 +45,16 @@ Acontecimento cultural com data, horário e local, exibido ao público depois de
 _Avoid_: Entrada, post, item, agenda
 
 **Sessão**:
-Ocorrência de um **Evento** num momento específico (início e, opcionalmente, fim); todo **Evento** tem uma ou mais.
+Ocorrência de um **Evento** num momento e lugar específicos (início, fim opcional e **Local** ou local em texto livre); todo **Evento** tem uma ou mais.
 _Avoid_: Data, horário, ocorrência, apresentação
+
+**Local**:
+Lugar confirmado por busca em mapa (nome, endereço, coordenadas), pertencente a uma **Cidade** e reaproveitado entre **Sessões**. Quando não é encontrado, a **Sessão** guarda o local em texto livre até um **Curador** convertê-lo em **Local**.
+_Avoid_: Venue, espaço, endereço
+
+**Status do Evento**:
+Situação atual de um **Evento**: Confirmado, Adiado ou Cancelado.
+_Avoid_: Estado, situação
 
 **Categoria**:
 Classificação temática de um **Evento** (ex.: Música, Teatro), de uma lista única para todas as **Cidades**; um **Evento** pode ter várias.

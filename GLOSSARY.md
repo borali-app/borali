@@ -13,11 +13,11 @@ Perfil externo (hoje, no Instagram) que divulga eventos culturais de uma **Cidad
 _Avoid_: Fonte, conta, página, perfil de agenda
 
 **Post coletado**:
-Publicação bruta de um **Perfil-fonte**, guardada como veio; pode dar origem a zero, um ou vários **Rascunhos**.
+Publicação de um **Perfil-fonte**, identificada pelo seu ID no Instagram e coletada uma única vez; pode dar origem a zero, um ou vários **Rascunhos**.
 _Avoid_: Entrada, item, publicação
 
 **Produtor cultural**:
-Pessoa ou organização que realiza eventos e, numa segunda fase, envia **Rascunhos** diretamente pela plataforma.
+Pessoa ou organização que realiza eventos e, numa segunda fase, tem conta própria para enviar e acompanhar seus **Rascunhos** diretamente pela plataforma.
 _Avoid_: Organizador, promotor, artista
 
 ## Revisão
@@ -38,6 +38,10 @@ _Avoid_: Edição, correção, errata
 Pessoa autorizada a fazer **Revisão** e a gerenciar os **Perfis-fonte** nas **Cidades** às quais está vinculada.
 _Avoid_: Moderador, revisor, admin
 
+**Admin**:
+Pessoa que gerencia a plataforma como um todo: **Cidades**, **Categorias** e **Curadores**.
+_Avoid_: Superusuário, gestor, dono
+
 ## Público
 
 **Evento**:
@@ -56,8 +60,12 @@ _Avoid_: Venue, espaço, endereço
 Situação atual de um **Evento**: Confirmado, Adiado ou Cancelado.
 _Avoid_: Estado, situação
 
+**Evento encerrado**:
+**Evento** cuja última **Sessão** já passou; sai da agenda, mas sua página continua acessível.
+_Avoid_: Evento passado, arquivado, expirado
+
 **Categoria**:
-Classificação temática de um **Evento** (ex.: Música, Teatro), de uma lista única para todas as **Cidades**; um **Evento** pode ter várias.
+Classificação temática de um **Evento** (ex.: Música, Teatro), de uma lista única para todas as **Cidades**, mantida pelo **Admin**; um **Evento** pode ter várias.
 _Avoid_: Tag, gênero, tipo, linguagem
 
 **Evento salvo**:

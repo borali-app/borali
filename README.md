@@ -44,4 +44,4 @@ Fora de escopo: compra de ingresso, caronas, espaço de dúvidas, avaliação de
 - **Produtores**: formulário, reivindicação da página do Produtor cultural, envio com ≥ 5 dias de antecedência, lembrete mensal por e-mail, termos de uso escritos antes.
 - **Outros**: destaque pago, filtro por distância, mapa, newsletter por e-mail.
 
-Pesquisa original de requisitos: [docs/pesquisa.md](./docs/pesquisa.md).
+Pesquisa original de requisitos: [docs/pesquisa.md](./docs/pesquisa.md). Plano de custos: [docs/custos.md](./docs/custos.md).

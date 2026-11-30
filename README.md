@@ -4,7 +4,7 @@ Agregador de agendas culturais por cidade (começando por Natal/RN), em PWA com 
 
 ## Decisões
 
-- **Stack**: Next.js (App Router, TypeScript) + Serwist para PWA/service worker; Supabase (Postgres, auth, storage, cron); Vercel; Web Push (VAPID) ([ADR 0002](./docs/adr/0002-nextjs-com-serwist.md)).
+- **Stack**: Next.js (App Router, TypeScript) + Serwist para PWA/service worker; Supabase (Postgres, auth, storage); Vercel, com jobs no Vercel Cron; Web Push (VAPID) ([ADR 0002](./docs/adr/0002-nextjs-com-serwist.md)). Tudo em plano gratuito no início ([ADR 0005](./docs/adr/0005-planos-gratuitos-no-inicio.md)).
 - **Cidade**: abrange a região metropolitana (Natal inclui Parnamirim, São Gonçalo do Amarante, Macaíba, Extremoz); Local guarda o município real; um Evento pertence a uma única Cidade.
 - **Coleta**: Instagram Graph API (Business Discovery), uma vez por dia; "colar link" manual como fallback; sem scraping ([ADR 0001](./docs/adr/0001-coleta-via-business-discovery-sem-scraping.md)).
 - **Mapa Cultural de Natal** (Cadastro cultural da Funcarte): entra no MVP se a Funcarte liberar acesso à API a tempo, sem bloquear o lançamento. Eventos viram Rascunhos (com Revisão e deduplicação); Espaços viram Locais pré-cadastrados, sincronizados periodicamente e corrigíveis pelo Curador; Agentes não geram páginas em massa: a página de Produtor é criada ao associar o Agente a um Evento, e o ID do Agente serve para a verificação.
@@ -16,7 +16,7 @@ Agregador de agendas culturais por cidade (começando por Natal/RN), em PWA com 
 - **Evento**: uma ou mais Sessões; Local via busca em mapa (Google Places) com fallback para texto livre; uma ou mais Categorias e exatamente um Formato, de listas globais; Status Confirmado/Adiado/Cancelado; encerrado sai da agenda mas a página continua no ar.
 - **Campos do Evento**: título, descrição (inclui serviços extras), imagem/banner (JPG/PNG/WebP, ≤ 5 MB, ≥ 1080 px de largura; recomendado 1080×1350; cópia no nosso storage), gratuito sim/não + valor mínimo e máximo opcional, couvert artístico, link de ingresso, link de origem / redes sociais, Produtor cultural.
 - **Obrigatoriedade**: campos obrigatórios valem no formulário do produtor; Rascunhos do Instagram aceitam "não informado" e o Curador completa.
-- **Push**: Lembrete de Evento salvo às 10h do dia (ou 3h antes se começar antes das 13h); Resumo semanal quinta 18h, filtrado por Categorias seguidas; push em cancelamento/mudança de Sessão. Permissão pedida ao salvar o primeiro Evento ou seguir uma Categoria; no iOS, instruções de instalação antes.
+- **Push**: Lembrete de Evento salvo às 8h do dia da Sessão (job diário); Resumo semanal quinta 18h, filtrado por Categorias seguidas; push em cancelamento/mudança de Sessão. Permissão pedida ao salvar o primeiro Evento ou seguir uma Categoria; no iOS, instruções de instalação antes.
 - **Público**: Cidade escolhida no primeiro acesso (sugestão por geolocalização), na URL (`/natal`); lista cronológica com filtros hoje / fim de semana / Categoria / gratuito; offline com a última semana vista e Eventos salvos.
 - **Crédito e permissão**: Evento mostra o Perfil-fonte e o link do post; Curador pede permissão por DM antes de ativar um Perfil-fonte; quem recusa não é coletado.
 - **Recorrência**: Evento pode ter regra semanal/quinzenal/mensal (fim opcional) que gera Sessões; Curador pausa/encerra. Programação fixa de um Local = Evento recorrente.
@@ -28,7 +28,7 @@ Agregador de agendas culturais por cidade (começando por Natal/RN), em PWA com 
 - **Formatos** (exatamente um): Show, Festival, Feira, Exposição, Festa, Sarau, Oficina, Congresso/Seminário, Outro.
 - **Edição pelo produtor**: gera Atualização que passa pela Revisão (exceto Produtor verificado).
 - **Escopo**: só pt-BR; MVP cobre os "Deve ter" da pesquisa, sem conta do público; sem monetização no MVP (destaque pago previsto depois).
-- **LGPD**: política de privacidade desde o lançamento; inscrições de push inativas há 90 dias são apagadas; métricas sem cookies (Plausible/Umami).
+- **LGPD**: política de privacidade desde o lançamento; inscrições de push inativas há 90 dias são apagadas; métricas sem cookies (Umami Cloud).
 - **Métricas do MVP**: Eventos publicados/semana; tempo médio post → publicação; instalações do PWA e inscrições de push ativas.
 
 ## Pendentes

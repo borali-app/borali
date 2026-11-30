@@ -22,12 +22,16 @@ _Avoid_: Organizador, promotor, artista
 
 ## Revisão
 
+**Produtor verificado**:
+**Produtor cultural** cujo registro no cadastro cultural da **Cidade** foi validado; seus **Eventos** e **Atualizações** são publicados sem **Revisão**, podendo ser retirados do ar por um **Curador** depois.
+_Avoid_: Produtor aprovado, produtor oficial, parceiro
+
 **Rascunho**:
 Candidato a **Evento**, extraído de um **Post coletado** ou enviado por um **Produtor cultural**, aguardando **Revisão**.
 _Avoid_: Entrada, sugestão, pendente
 
 **Revisão**:
-Etapa humana obrigatória em que um **Curador** corrige um **Rascunho** e o aprova (como novo **Evento**, duplicata de um **Evento** existente ou **Atualização**) ou o rejeita.
+Etapa humana em que um **Curador** corrige um **Rascunho** e o aprova (como novo **Evento**, duplicata de um **Evento** existente ou **Atualização**) ou o rejeita. Obrigatória para todo **Rascunho**, exceto os de **Produtor verificado**.
 _Avoid_: Moderação, curadoria, aprovação
 
 **Atualização**:
@@ -73,8 +77,20 @@ _Avoid_: Estado, situação
 _Avoid_: Evento passado, arquivado, expirado
 
 **Categoria**:
-Classificação temática de um **Evento** (ex.: Música, Teatro), de uma lista única para todas as **Cidades**, mantida pelo **Admin**; um **Evento** pode ter várias.
+Linguagem ou tema cultural de um **Evento** (ex.: Música, Teatro, Cultura Black), de uma lista única para todas as **Cidades**, mantida pelo **Admin**; um **Evento** pode ter várias.
 _Avoid_: Tag, gênero, tipo, linguagem
+
+**Formato**:
+Tipo de acontecimento de um **Evento** (ex.: Show, Festival, Feira, Sarau, Oficina); cada **Evento** tem exatamente um.
+_Avoid_: Tipo de evento, modalidade, categoria
+
+**Acessibilidade do Local**:
+Recursos físicos permanentes de um **Local** (ex.: rampa, elevador, banheiro acessível), cadastrados uma vez e herdados por todas as suas **Sessões**.
+_Avoid_: Acessibilidade física, infraestrutura
+
+**Acessibilidade do Evento**:
+Recursos oferecidos por um **Evento** específico (ex.: Libras, audiodescrição, legendas, sessão relaxada), exibidos junto com a **Acessibilidade do Local**.
+_Avoid_: Recursos de acessibilidade, inclusão
 
 **Evento salvo**:
 **Evento** que uma pessoa do público marcou no seu dispositivo para receber **Lembrete**.

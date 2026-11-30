@@ -9,7 +9,7 @@ Recorte geográfico onde a plataforma opera, podendo abranger a região metropol
 _Avoid_: Região, praça, local
 
 **Perfil-fonte**:
-Perfil externo (hoje, no Instagram) que divulga eventos culturais de uma **Cidade** e do qual a plataforma coleta **Posts coletados**.
+Perfil externo (hoje, no Instagram) que divulga eventos culturais de uma **Cidade**, autorizou a coleta e do qual a plataforma coleta **Posts coletados**; é sempre creditado nos **Eventos** que originou.
 _Avoid_: Fonte, conta, página, perfil de agenda
 
 **Post coletado**:
@@ -17,7 +17,7 @@ Publicação de um **Perfil-fonte**, identificada pelo seu ID no Instagram e col
 _Avoid_: Entrada, item, publicação
 
 **Produtor cultural**:
-Pessoa ou organização que realiza eventos e, numa segunda fase, tem conta própria para enviar e acompanhar seus **Rascunhos** diretamente pela plataforma.
+Pessoa ou organização que realiza eventos, com página própria que reúne seus **Eventos**; numa segunda fase, reivindica essa página com uma conta para enviar e acompanhar seus **Rascunhos**.
 _Avoid_: Organizador, promotor, artista
 
 ## Revisão
@@ -51,6 +51,14 @@ _Avoid_: Entrada, post, item, agenda
 **Sessão**:
 Ocorrência de um **Evento** num momento e lugar específicos (início, fim opcional e **Local** ou local em texto livre); todo **Evento** tem uma ou mais.
 _Avoid_: Data, horário, ocorrência, apresentação
+
+**Recorrência**:
+Regra de repetição de um **Evento** (semanal, quinzenal ou mensal, com fim opcional) que gera suas **Sessões** automaticamente; é como se representa uma programação fixa de um **Local**.
+_Avoid_: Repetição, série, programação fixa
+
+**Região**:
+Subdivisão de uma **Cidade** usada para filtrar **Eventos**, derivada do **Local** (em Natal: Zonas Norte, Sul, Leste e Oeste e cada município da região metropolitana).
+_Avoid_: Zona, bairro, área
 
 **Local**:
 Lugar confirmado por busca em mapa (nome, endereço, município, coordenadas), pertencente a uma **Cidade** e reaproveitado entre **Sessões**. Quando não é encontrado, a **Sessão** guarda o local em texto livre até um **Curador** convertê-lo em **Local**.

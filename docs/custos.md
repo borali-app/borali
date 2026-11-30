@@ -12,6 +12,20 @@ Valores consultados em 30/11/2026 nas páginas de preço de cada serviço. Câmb
 | 3. Monetização (destaque pago) | Hospedagem com uso comercial: Vercel Pro (US$ 20) ou Cloudflare Workers Paid (US$ 5) | ~R$ 175 a R$ 255 |
 | Fase 2 de produto (produtores) | E-mail de magic link pelo Resend | R$ 0 até 3 mil e-mails/mês |
 
+## Total estimado por fase
+
+Valores somados, com câmbio de US$ 1 = R$ 5,57. O domínio (~R$ 40/ano) entra como R$ 3,33/mês. "Com Gemini pago" soma ~US$ 5/mês (R$ 27,85) para o caso de o plano grátis do LLM não dar conta.
+
+| Fase | Itens pagos | Mensal | Mensal com Gemini pago | Anual | Anual com Gemini pago |
+|---|---|---|---|---|---|
+| 0. Desenvolvimento | nenhum | R$ 0 | R$ 0 | R$ 0 | R$ 0 |
+| 1. Lançamento em Natal | domínio | R$ 3,33 | R$ 31,18 | R$ 40,00 | R$ 374,20 |
+| 2. Crescimento | domínio + Supabase Pro (R$ 139,25) | R$ 142,58 | R$ 170,43 | R$ 1.711,00 | R$ 2.045,20 |
+| 3. Monetização com Vercel Pro | fase 2 + Vercel Pro (R$ 111,40) | R$ 253,98 | R$ 281,83 | R$ 3.047,80 | R$ 3.382,00 |
+| 3. Monetização com Cloudflare | fase 2 + Workers Paid (R$ 27,85) | R$ 170,43 | R$ 198,28 | R$ 2.045,20 | R$ 2.379,40 |
+
+A fase de produto com produtores não soma custo enquanto o Resend ficar em até 3 mil e-mails/mês. Umami Pro (US$ 20) só entra acima de 100 mil eventos/mês e não está somado.
+
 ## Serviços
 
 | Serviço | Uso no Borali | Plano grátis | Primeiro plano pago |

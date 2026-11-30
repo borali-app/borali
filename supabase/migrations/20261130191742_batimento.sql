@@ -5,3 +5,4 @@ create table public.batimento (
 );
 
 alter table public.batimento enable row level security;
+grant select, insert on public.batimento to service_role;

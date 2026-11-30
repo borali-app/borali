@@ -10,7 +10,7 @@ Valores consultados em 30/11/2026 nas páginas de preço de cada serviço. Câmb
 | 1. Lançamento em Natal | Domínio próprio | ~R$ 3,50 (domínio ~R$ 40/ano, confirmar no Registro.br) |
 | 2. Crescimento | Supabase Pro (espaço, tráfego de imagens, backup, sem pausa) | ~R$ 145 (US$ 25 + domínio) |
 | 3. Monetização (destaque pago) | Hospedagem com uso comercial: Vercel Pro (US$ 20) ou Cloudflare Workers Paid (US$ 5) | ~R$ 175 a R$ 255 |
-| Fase 2 de produto (produtores) | E-mail de magic link pelo Resend | R$ 0 até 3 mil e-mails/mês |
+| Fase 2 de produto (produtores) | Login com Google (sem custo) e e-mails pelo Resend (magic link alternativo e lembrete mensal) | R$ 0 até 3 mil e-mails/mês |
 
 ## Total estimado por fase
 
@@ -37,7 +37,8 @@ A fase de produto com produtores não soma custo enquanto o Resend ficar em até
 | Instagram Graph API | Coleta dos Perfis-fonte | Grátis (exige app Meta aprovado) | — |
 | Web Push (VAPID) | Lembretes, Resumo semanal, avisos | Grátis (serviços de push dos navegadores) | — |
 | Umami Cloud Hobby | Métricas sem cookies | 100 mil eventos/mês, 1 site, 6 meses de retenção | Pro: US$ 20/mês |
-| Resend Free | Magic link e lembrete mensal (fase 2) | 3 mil e-mails/mês, 100/dia | Pro: US$ 20/mês |
+| Supabase Auth com Google | Login principal de Curador, Admin e Produtor | Grátis, sem envio de e-mail (dentro dos 50 mil usuários/mês do Supabase) | — |
+| Resend Free | Magic link alternativo (para quem não tem Google) e lembrete mensal aos produtores | 3 mil e-mails/mês, 100/dia | Pro: US$ 20/mês |
 | GitHub (Organization grátis) | Código, issues, CI | Repositórios privados ilimitados com cota mensal de minutos de Actions | — |
 | Domínio | `borali.com.br` ou similar | — | ~R$ 40/ano (confirmar) |
 

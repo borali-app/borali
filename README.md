@@ -7,6 +7,8 @@ Agregador de agendas culturais por cidade (começando por Natal/RN), em PWA com 
 - **Stack**: Next.js (App Router, TypeScript) + Serwist para PWA/service worker; Supabase (Postgres, auth, storage, cron); Vercel; Web Push (VAPID) ([ADR 0002](./docs/adr/0002-nextjs-com-serwist.md)).
 - **Cidade**: abrange a região metropolitana (Natal inclui Parnamirim, São Gonçalo do Amarante, Macaíba, Extremoz); Local guarda o município real; um Evento pertence a uma única Cidade.
 - **Coleta**: Instagram Graph API (Business Discovery), uma vez por dia; "colar link" manual como fallback; sem scraping ([ADR 0001](./docs/adr/0001-coleta-via-business-discovery-sem-scraping.md)).
+- **Mapa Cultural de Natal** (Cadastro cultural da Funcarte): entra no MVP se a Funcarte liberar acesso à API a tempo, sem bloquear o lançamento. Eventos viram Rascunhos (com Revisão e deduplicação); Espaços viram Locais pré-cadastrados, sincronizados periodicamente e corrigíveis pelo Curador; Agentes não geram páginas em massa: a página de Produtor é criada ao associar o Agente a um Evento, e o ID do Agente serve para a verificação.
+- **Origem do Rascunho**: Post coletado, Envio de Produtor ou Importação do Cadastro cultural; o crédito no Evento segue a origem (Perfil-fonte, Produtor ou Mapa Cultural de Natal).
 - **Extração**: LLM com visão lê flyer + legenda e gera Rascunhos; um Post coletado pode gerar vários.
 - **Deduplicação de coleta**: Posts coletados indexados pelo ID do Instagram com status `pendente | processado | descartado`; coleta ignora IDs já vistos.
 - **Revisão**: obrigatória para tudo, exceto Eventos e edições de Produtor verificado, publicados direto e moderados depois ([ADR 0004](./docs/adr/0004-produtor-verificado-publica-sem-revisao.md)). Curador aprova como novo Evento, duplicata ou Atualização, ou rejeita. Rascunho rejeitado é apagado; o Post fica `descartado` com dados mínimos.
@@ -32,7 +34,7 @@ Agregador de agendas culturais por cidade (começando por Natal/RN), em PWA com 
 ## Pendentes
 
 - Qual é o "registro na prefeitura" usado para verificar Produtores (hipótese: ID de Agente no [Mapa Cultural de Natal](https://mapacultural.natal.rn.gov.br), da Funcarte; confirmar com a Funcarte e se a API pode ser usada para validação automática).
-- Como o Mapa Cultural de Natal entra no MVP como fonte de Rascunhos e de Locais.
+- Contato com a Funcarte para liberar a API do Mapa Cultural (bloqueia requisições automáticas hoje).
 
 Fora de escopo: compra de ingresso, caronas, espaço de dúvidas, avaliação de eventos, lista de presença para produtores.
 

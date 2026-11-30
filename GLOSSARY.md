@@ -5,7 +5,7 @@ Agregador de agendas culturais por cidade: coleta eventos publicados por perfis 
 ## Origem dos dados
 
 **Cidade**:
-Recorte geográfico onde a plataforma opera; cada **Evento** e cada **Perfil-fonte** pertence a exatamente uma **Cidade**. A primeira é Natal/RN.
+Recorte geográfico onde a plataforma opera, podendo abranger a região metropolitana de um município; cada **Evento** e cada **Perfil-fonte** pertence a exatamente uma **Cidade**. A primeira é Natal/RN (incluindo Parnamirim, São Gonçalo do Amarante, Macaíba e Extremoz).
 _Avoid_: Região, praça, local
 
 **Perfil-fonte**:
@@ -53,7 +53,7 @@ Ocorrência de um **Evento** num momento e lugar específicos (início, fim opci
 _Avoid_: Data, horário, ocorrência, apresentação
 
 **Local**:
-Lugar confirmado por busca em mapa (nome, endereço, coordenadas), pertencente a uma **Cidade** e reaproveitado entre **Sessões**. Quando não é encontrado, a **Sessão** guarda o local em texto livre até um **Curador** convertê-lo em **Local**.
+Lugar confirmado por busca em mapa (nome, endereço, município, coordenadas), pertencente a uma **Cidade** e reaproveitado entre **Sessões**. Quando não é encontrado, a **Sessão** guarda o local em texto livre até um **Curador** convertê-lo em **Local**.
 _Avoid_: Venue, espaço, endereço
 
 **Status do Evento**:

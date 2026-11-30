@@ -4,6 +4,8 @@ Agregador de agendas culturais por cidade (começando por Natal/RN), em PWA com 
 
 ## Decisões
 
+- **Stack**: Next.js (App Router, TypeScript) + Serwist para PWA/service worker; Supabase (Postgres, auth, storage, cron); Vercel; Web Push (VAPID) ([ADR 0002](./docs/adr/0002-nextjs-com-serwist.md)).
+- **Cidade**: abrange a região metropolitana (Natal inclui Parnamirim, São Gonçalo do Amarante, Macaíba, Extremoz); Local guarda o município real; um Evento pertence a uma única Cidade.
 - **Coleta**: Instagram Graph API (Business Discovery), uma vez por dia; "colar link" manual como fallback; sem scraping ([ADR 0001](./docs/adr/0001-coleta-via-business-discovery-sem-scraping.md)).
 - **Extração**: LLM com visão lê flyer + legenda e gera Rascunhos; um Post coletado pode gerar vários.
 - **Deduplicação de coleta**: Posts coletados indexados pelo ID do Instagram com status `pendente | processado | descartado`; coleta ignora IDs já vistos.
@@ -19,8 +21,6 @@ Agregador de agendas culturais por cidade (começando por Natal/RN), em PWA com 
 
 ## Pendentes
 
-- Stack (Next.js vs SvelteKit; TanStack Start e Astro descartados por ora).
 - Crédito ao Perfil-fonte e pedido de permissão antes de coletar.
-- Se uma Cidade cobre a região metropolitana e se um Evento pode aparecer em mais de uma Cidade.
 - Campos adicionais do Evento.
 - Lista final de Categorias.

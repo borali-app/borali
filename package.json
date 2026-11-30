@@ -1,0 +1,40 @@
+{
+  "name": "borali",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "db:start": "supabase start -x studio,imgproxy,logflare,vector,edge-runtime,supavisor,mailpit,realtime,postgres-meta",
+    "db:stop": "supabase stop"
+  },
+  "dependencies": {
+    "@serwist/turbopack": "^9.6.0",
+    "@supabase/supabase-js": "^2.120.0",
+    "next": "16.4.6",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "serwist": "^9.6.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^24.19.4",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "esbuild": "^0.28.2",
+    "eslint": "^9",
+    "eslint-config-next": "16.4.6",
+    "supabase": "^3.4.0",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
+  },
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=24"
+  }
+}

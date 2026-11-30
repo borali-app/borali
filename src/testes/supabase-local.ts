@@ -1,0 +1,18 @@
+import { execFileSync } from "node:child_process";
+import type { TestProject } from "vitest/node";
+
+declare module "vitest" {
+  export interface ProvidedContext {
+    supabaseUrl: string;
+    supabaseSecretKey: string;
+  }
+}
+
+export default function setup(project: TestProject) {
+  const saida = execFileSync("pnpm", ["exec", "supabase", "status", "-o", "json"], {
+    encoding: "utf-8",
+  });
+  const status = JSON.parse(saida.slice(saida.indexOf("{")));
+  project.provide("supabaseUrl", status.API_URL);
+  project.provide("supabaseSecretKey", status.SECRET_KEY);
+}

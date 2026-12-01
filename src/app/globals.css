@@ -1,0 +1,17 @@
+:root {
+  --fundo: #ffffff;
+  --texto: #171717;
+  --destaque: #e8590c;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 1rem;
+  font-family: system-ui, sans-serif;
+  color: var(--texto);
+  background: var(--fundo);
+}

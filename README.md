@@ -45,3 +45,22 @@ Fora de escopo: compra de ingresso, caronas, espaço de dúvidas, avaliação de
 - **Outros**: destaque pago, filtro por distância, mapa, newsletter por e-mail.
 
 Pesquisa original de requisitos: [docs/pesquisa.md](./docs/pesquisa.md). Plano de custos: [docs/custos.md](./docs/custos.md).
+
+## Desenvolvimento
+
+Requisitos: Node 24+, pnpm e Docker.
+
+```sh
+pnpm install
+pnpm db:start          # Supabase local (aplica as migrações de supabase/migrations)
+cp .env.example .env.local   # preencha com os valores de `pnpm supabase status`
+pnpm dev
+```
+
+Testes:
+
+- `pnpm test`: casos de uso contra o Postgres do Supabase local, com relógio e integrações externas falsos
+- `pnpm build && pnpm test:e2e`: Playwright
+- `pnpm lint` e `pnpm typecheck`
+
+Jobs agendados ficam em `vercel.json` (plano Hobby: no máximo 1x/dia) e exigem o cabeçalho `Authorization: Bearer $CRON_SECRET`.

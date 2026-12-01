@@ -39,7 +39,8 @@ async function Agenda({ params }: Pick<PageProps<"/[cidade]">, "params">) {
       {sessoes.length === 0 ? (
         <p>Nenhum evento por enquanto.</p>
       ) : (
-        <ol className="agenda">
+        // role explícito: o Safari tira a semântica de lista com list-style: none.
+        <ol className="agenda" role="list">
           {sessoes.map((sessao) => (
             <li key={`${sessao.evento.id}-${sessao.inicio.toISOString()}`}>
               <article>

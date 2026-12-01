@@ -17,7 +17,10 @@ describe("consultarEvento", () => {
       categorias: ["Música", "Dança"],
       status: "cancelado",
       sessoes: [
-        { inicio: "2026-12-12T22:00:00Z", local: { nome: "Arena das Dunas", municipio: "Natal" } },
+        {
+          inicio: "2026-12-12T22:00:00Z",
+          local: { nome: "Arena das Dunas", municipio: "Natal", endereco: "Av. Prudente de Morais, 5121" },
+        },
         { inicio: "2026-11-12T22:00:00Z", fim: "2026-11-13T03:00:00Z", local: "Ribeira" },
       ],
     });
@@ -37,12 +40,12 @@ describe("consultarEvento", () => {
         {
           inicio: new Date("2026-11-12T22:00:00Z"),
           fim: new Date("2026-11-13T03:00:00Z"),
-          local: { nome: "Ribeira", municipio: null },
+          local: { nome: "Ribeira", municipio: null, endereco: null },
         },
         {
           inicio: new Date("2026-12-12T22:00:00Z"),
           fim: null,
-          local: { nome: "Arena das Dunas", municipio: "Natal" },
+          local: { nome: "Arena das Dunas", municipio: "Natal", endereco: "Av. Prudente de Morais, 5121" },
         },
       ],
     });

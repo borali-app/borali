@@ -17,7 +17,7 @@ export async function criarCidade(supabase: SupabaseClient): Promise<CidadeDeTes
 type SessaoDeTeste = {
   inicio: string;
   fim?: string;
-  local?: { nome: string; municipio: string } | string;
+  local?: { nome: string; municipio: string; endereco?: string } | string;
 };
 
 export async function criarEvento(
@@ -78,7 +78,12 @@ export async function criarEvento(
     if (typeof sessao.local === "object") {
       const { data: local, error } = await supabase
         .from("local")
-        .insert({ cidade_id: cidade.id, nome: sessao.local.nome, municipio: sessao.local.municipio })
+        .insert({
+          cidade_id: cidade.id,
+          nome: sessao.local.nome,
+          municipio: sessao.local.municipio,
+          endereco: sessao.local.endereco ?? null,
+        })
         .select("id")
         .single();
       if (error) throw error;

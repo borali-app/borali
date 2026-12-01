@@ -109,7 +109,12 @@ function dadosEstruturados(evento: Evento) {
     location: {
       "@type": "Place",
       name: sessao.local.nome,
-      address: sessao.local.municipio ?? evento.cidade.nome,
+      address: {
+        "@type": "PostalAddress",
+        streetAddress: sessao.local.endereco ?? undefined,
+        addressLocality: sessao.local.municipio ?? evento.cidade.nome,
+        addressCountry: "BR",
+      },
     },
   }));
 }

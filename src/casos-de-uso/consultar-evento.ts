@@ -13,7 +13,7 @@ export type Evento = {
   sessoes: {
     inicio: Date;
     fim: Date | null;
-    local: { nome: string; municipio: string | null };
+    local: { nome: string; municipio: string | null; endereco: string | null };
   }[];
 };
 
@@ -30,7 +30,7 @@ type LinhaDoEvento = {
     inicio: string;
     fim: string | null;
     local_texto: string | null;
-    local: { nome: string; municipio: string } | null;
+    local: { nome: string; municipio: string; endereco: string | null } | null;
   }[];
 };
 
@@ -46,7 +46,7 @@ export async function consultarEvento({
   const { data, error } = await supabase
     .from("evento")
     .select(
-      "id, titulo, descricao, imagem_url, status, cidade!inner(slug, nome, fuso_horario), formato(nome), categoria(nome), sessao(inicio, fim, local_texto, local(nome, municipio))",
+      "id, titulo, descricao, imagem_url, status, cidade!inner(slug, nome, fuso_horario), formato(nome), categoria(nome), sessao(inicio, fim, local_texto, local(nome, municipio, endereco))",
     )
     .eq("id", id)
     .eq("cidade.slug", cidade)
@@ -68,7 +68,7 @@ export async function consultarEvento({
     sessoes: data.sessao.map((sessao) => ({
       inicio: new Date(sessao.inicio),
       fim: sessao.fim ? new Date(sessao.fim) : null,
-      local: sessao.local ?? { nome: sessao.local_texto ?? "", municipio: null },
+      local: sessao.local ?? { nome: sessao.local_texto ?? "", municipio: null, endereco: null },
     })),
   };
 }

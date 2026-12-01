@@ -15,3 +15,36 @@ body {
   color: var(--texto);
   background: var(--fundo);
 }
+
+.agenda {
+  list-style: none;
+  padding: 0;
+}
+
+.agenda h2 {
+  margin-bottom: 0.25rem;
+  font-size: 1.1rem;
+}
+
+.agenda p {
+  margin: 0.25rem 0;
+}
+
+.agenda a {
+  color: inherit;
+}
+
+.status-adiado,
+.status-cancelado {
+  color: var(--destaque);
+  font-weight: 600;
+}
+
+.flyer {
+  max-width: 100%;
+  height: auto;
+}
+
+.descricao {
+  white-space: pre-line;
+}

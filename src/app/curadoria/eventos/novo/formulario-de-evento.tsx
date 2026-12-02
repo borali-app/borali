@@ -112,8 +112,12 @@ export function FormularioDeEvento({ cidades, cidadeInicial, formatos, categoria
 function EscolhaDeLocal({ cidade, regioes }: { cidade: string; regioes: string[] }) {
   const [busca, setBusca] = useState("");
   const [resultado, setResultado] = useState<{ salvos: LocalSalvo[]; encontrados: LocalEncontrado[] } | null>(null);
-  const [escolha, setEscolha] = useState<string>("");
+  const [escolha, setEscolhaAtual] = useState<string>("");
   const [regiao, setRegiao] = useState("");
+  const setEscolha = (nova: string) => {
+    setEscolhaAtual(nova);
+    setRegiao("");
+  };
   const [procurando, iniciar] = useTransition();
 
   const procurar = () =>

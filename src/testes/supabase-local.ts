@@ -5,6 +5,7 @@ declare module "vitest" {
   export interface ProvidedContext {
     supabaseUrl: string;
     supabaseSecretKey: string;
+    supabasePublishableKey: string;
   }
 }
 
@@ -15,4 +16,5 @@ export default function setup(project: TestProject) {
   const status = JSON.parse(saida.slice(saida.indexOf("{")));
   project.provide("supabaseUrl", status.API_URL);
   project.provide("supabaseSecretKey", status.SECRET_KEY);
+  project.provide("supabasePublishableKey", status.PUBLISHABLE_KEY);
 }

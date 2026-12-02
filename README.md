@@ -57,6 +57,14 @@ cp .env.example .env.local   # preencha com os valores de `pnpm supabase status`
 pnpm dev
 ```
 
+Para entrar na curadoria (`/curadoria`), convide o primeiro Admin pelo SQL Editor; os próximos são convidados pela tela:
+
+```sql
+insert into public.membro (email, papel) values ('voce@exemplo.com', 'admin');
+```
+
+Localmente, o link de acesso por e-mail chega no Mailpit (`pnpm exec supabase start` sem `-x mailpit`). Em produção, configure no Supabase Auth o provedor Google, o SMTP, a URL do site com `/auth/confirmar` nas Redirect URLs e o hook `before_user_created` apontando para `public.so_convidados`.
+
 Testes:
 
 - `pnpm test`: casos de uso contra o Postgres do Supabase local, com relógio e integrações externas falsos

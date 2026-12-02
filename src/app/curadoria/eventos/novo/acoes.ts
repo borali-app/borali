@@ -26,6 +26,7 @@ export async function publicarEvento(_: EstadoDoEvento, formulario: FormData): P
 
   if (!titulo) return { erro: "Informe o título." };
   if (!formato) return { erro: "Escolha o Formato." };
+  if (formulario.getAll("categoria").length === 0) return { erro: "Escolha ao menos uma Categoria." };
   if (!local || (local.tipo === "texto" && !local.texto.trim())) return { erro: "Informe o Local." };
   if (sessoes.length === 0) return { erro: "Informe ao menos uma Sessão." };
   if (sessoes.some((sessao) => sessao.fim && sessao.fim <= sessao.inicio)) {

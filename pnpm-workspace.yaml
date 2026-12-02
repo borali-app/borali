@@ -1,6 +1,7 @@
-onlyBuiltDependencies:
-  - esbuild
-  - supabase
 ignoredBuiltDependencies:
   - sharp
   - unrs-resolver
+onlyBuiltDependencies:
+  - '@swc/core'
+  - esbuild
+  - supabase

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
+import { startTransition, useActionState, useState, useTransition } from "react";
 import type { LocalEncontrado, LocalSalvo } from "@/casos-de-uso/buscar-locais";
 import type { LocalDoEvento } from "@/casos-de-uso/criar-evento";
 import type { CidadeCurada } from "@/casos-de-uso/membros";
@@ -20,7 +20,15 @@ export function FormularioDeEvento({ cidades, cidadeInicial, formatos, categoria
   const [sessoes, setSessoes] = useState([0]);
 
   return (
-    <form action={publicar} className="formulario">
+    <form
+      className="formulario"
+      onSubmit={(evento) => {
+        // Sem a prop action, o React não limpa os campos quando o servidor devolve um erro.
+        evento.preventDefault();
+        const dados = new FormData(evento.currentTarget);
+        startTransition(() => publicar(dados));
+      }}
+    >
       {cidades.length > 1 ? (
         <label>
           Cidade

@@ -1,4 +1,10 @@
+import { execFileSync } from "node:child_process";
 import { defineConfig, devices } from "@playwright/test";
+
+const saida = execFileSync("pnpm", ["exec", "supabase", "status", "-o", "json"], { encoding: "utf-8" });
+const supabase = JSON.parse(saida.slice(saida.indexOf("{")));
+process.env.SUPABASE_URL = supabase.API_URL;
+process.env.SUPABASE_SECRET_KEY = supabase.SECRET_KEY;
 
 export default defineConfig({
   testDir: "e2e",

@@ -70,7 +70,7 @@ async function Fila({ searchParams }: Pick<PageProps<"/curadoria/revisao">, "sea
         </ul>
       )}
 
-      <h2>Posts recentes</h2>
+      <h2>Posts</h2>
       {posts.length === 0 ? (
         <p>Nenhum post registrado.</p>
       ) : (

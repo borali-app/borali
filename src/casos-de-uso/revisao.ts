@@ -121,6 +121,8 @@ export async function listarPosts({
     .from("post_coletado")
     .select("id, perfil, link, status, coletado_em, cidade!inner(slug)")
     .eq("cidade.slug", cidade)
+    // Pendentes primeiro (ordem do enum), para o "Extrair de novo" não sumir da lista.
+    .order("status")
     .order("coletado_em", { ascending: false })
     .order("id", { ascending: false })
     .limit(50);

@@ -8,3 +8,6 @@ export interface ArmazemDeImagens {
   apagarDoPost(caminho: string): Promise<void>;
   publicarFlyer(caminho: string): Promise<string>;
 }
+
+// A Vercel recusa requisições acima de 4,5 MB.
+export const LIMITE_DO_FLYER = 4 * 1024 * 1024;

@@ -1,6 +1,7 @@
 "use client";
 
 import { startTransition, useActionState } from "react";
+import { LIMITE_DO_FLYER } from "@/casos-de-uso/imagens";
 import type { CidadeCurada } from "@/casos-de-uso/membros";
 import { colarPost, type EstadoDoPost } from "./acoes";
 
@@ -40,7 +41,19 @@ export function FormularioDePost({ cidades, cidadeInicial }: { cidades: CidadeCu
       </label>
       <label>
         Flyer (JPG, PNG ou WebP, até 4 MB)
-        <input name="flyer" type="file" accept="image/jpeg,image/png,image/webp" required />
+        <input
+          name="flyer"
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          required
+          onChange={(evento) => {
+            // Acima do limite, a requisição nem chega ao servidor para devolver o erro.
+            const flyer = evento.currentTarget.files?.[0];
+            evento.currentTarget.setCustomValidity(
+              flyer && flyer.size > LIMITE_DO_FLYER ? "O flyer pode ter até 4 MB." : "",
+            );
+          }}
+        />
       </label>
       <label>
         Legenda do post

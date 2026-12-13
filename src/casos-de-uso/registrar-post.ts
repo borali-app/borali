@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
 import { SemPermissao } from "./criar-evento";
-import type { ArmazemDeImagens, Imagem } from "./imagens";
+import { LIMITE_DO_FLYER, type ArmazemDeImagens, type Imagem } from "./imagens";
 
 export class PostInvalido extends Error {}
 
@@ -9,8 +9,6 @@ export type DadosDoPost = { cidade: string; link: string; perfil: string; legend
 export type PostRegistrado = { id: number } | { jaRegistrado: true };
 
 const extensoes: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
-// A Vercel recusa requisições acima de 4,5 MB.
-const LIMITE_DO_FLYER = 4 * 1024 * 1024;
 const RLS_RECUSOU = "42501";
 const JA_EXISTE = "23505";
 

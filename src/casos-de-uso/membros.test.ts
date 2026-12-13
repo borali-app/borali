@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { criarCidade } from "@/testes/agenda-de-teste";
-import { emailDeTeste, entrarComo, membroQueEntrou } from "@/testes/membro-de-teste";
+import { emailDeTeste, entrarComo, membroQueEntrou, supabaseAnonimo } from "@/testes/membro-de-teste";
 import { supabaseDeTeste } from "@/testes/supabase-de-teste";
 import { SemPermissao } from "./criar-evento";
 import { convidarMembro, consultarMembro, listarMembros } from "./membros";
@@ -88,5 +88,11 @@ describe("membros", () => {
 
   it("e-mail não convidado não consegue entrar", async () => {
     await expect(entrarComo(emailDeTeste())).rejects.toThrow("Este e-mail não foi convidado.");
+  });
+
+  it("quem não entrou não consulta permissões pela API", async () => {
+    const anonimo = supabaseAnonimo();
+    expect((await anonimo.rpc("eh_admin")).error).not.toBeNull();
+    expect((await anonimo.rpc("pode_curar", { cidade: 1 })).error).not.toBeNull();
   });
 });

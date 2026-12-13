@@ -104,8 +104,7 @@ export async function extrairRascunhos({
     return { rascunhos: 0 };
   }
 
-  await assumir({ status: "processado" });
-  const { error: erroRascunhos } = await supabase.from("rascunho").insert(
+  const { data: salvos, error: erroRascunhos } = await supabase.from("rascunho").insert(
     rascunhos.map((rascunho) => ({
       post_id: post.id,
       cidade_id: post.cidade_id,
@@ -120,10 +119,13 @@ export async function extrairRascunhos({
       acessibilidade: rascunho.acessibilidade,
       redes: rascunho.redes,
     })),
-  );
-  if (erroRascunhos) {
-    await supabase.from("post_coletado").update({ status: "pendente" }).eq("id", post.id);
-    throw erroRascunhos;
+  ).select("id");
+  if (erroRascunhos) throw erroRascunhos;
+  try {
+    await assumir({ status: "processado" });
+  } catch (erro) {
+    await supabase.from("rascunho").delete().in("id", salvos.map((salvo) => salvo.id));
+    throw erro;
   }
   return { rascunhos: rascunhos.length };
 }

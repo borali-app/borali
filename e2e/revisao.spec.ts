@@ -21,7 +21,7 @@ test("Curador aprova um Rascunho extraído de post e o Evento aparece na agenda"
   await supabase.from("membro_cidade").insert({ email, cidade_id: natal!.id });
   await supabase.auth.admin.createUser({ email, email_confirm: true });
 
-  const imagem = `e2e-${sufixo}.png`;
+  const imagem = `E2E${sufixo}-flyer.png`;
   const { error: erroUpload } = await supabase.storage
     .from("posts")
     .upload(imagem, pngDeUmPixel, { contentType: "image/png" });

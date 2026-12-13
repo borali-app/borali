@@ -48,6 +48,11 @@ describe("consultarEvento", () => {
           local: { nome: "Arena das Dunas", municipio: "Natal", endereco: "Av. Prudente de Morais, 5121" },
         },
       ],
+      classificacaoIndicativa: null,
+      espacoKids: null,
+      acessibilidade: null,
+      redes: null,
+      fontes: [],
     });
   });
 

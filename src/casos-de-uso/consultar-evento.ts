@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { StatusDoEvento } from "./consultar-agenda";
+import type { ClassificacaoIndicativa, RecursoDeAcessibilidade } from "./revisao";
 
 export type Evento = {
   id: number;
@@ -15,6 +16,12 @@ export type Evento = {
     fim: Date | null;
     local: { nome: string; municipio: string | null; endereco: string | null };
   }[];
+  classificacaoIndicativa: ClassificacaoIndicativa | null;
+  espacoKids: boolean | null;
+  acessibilidade: RecursoDeAcessibilidade[] | null;
+  redes: string[] | null;
+  /** Perfis creditados, com o link do post de onde o Evento veio. */
+  fontes: { perfil: string; link: string | null }[];
 };
 
 type LinhaDoEvento = {
@@ -32,6 +39,11 @@ type LinhaDoEvento = {
     local_texto: string | null;
     local: { nome: string; municipio: string; endereco: string | null } | null;
   }[];
+  classificacao_indicativa: ClassificacaoIndicativa | null;
+  espaco_kids: boolean | null;
+  acessibilidade: RecursoDeAcessibilidade[] | null;
+  redes: string[] | null;
+  evento_fonte: { post_coletado: { perfil: string; link: string | null } }[];
 };
 
 export async function consultarEvento({
@@ -46,7 +58,7 @@ export async function consultarEvento({
   const { data, error } = await supabase
     .from("evento")
     .select(
-      "id, titulo, descricao, imagem_url, status, cidade!inner(slug, nome, fuso_horario), formato(nome), categoria(nome), sessao(inicio, fim, local_texto, local(nome, municipio, endereco))",
+      "id, titulo, descricao, imagem_url, status, cidade!inner(slug, nome, fuso_horario), formato(nome), categoria(nome), sessao(inicio, fim, local_texto, local(nome, municipio, endereco)), classificacao_indicativa, espaco_kids, acessibilidade, redes, evento_fonte(post_coletado(perfil, link))",
     )
     .eq("id", id)
     .eq("cidade.slug", cidade)
@@ -70,5 +82,10 @@ export async function consultarEvento({
       fim: sessao.fim ? new Date(sessao.fim) : null,
       local: sessao.local ?? { nome: sessao.local_texto ?? "", municipio: null, endereco: null },
     })),
+    classificacaoIndicativa: data.classificacao_indicativa,
+    espacoKids: data.espaco_kids,
+    acessibilidade: data.acessibilidade,
+    redes: data.redes,
+    fontes: data.evento_fonte.map(({ post_coletado }) => post_coletado),
   };
 }

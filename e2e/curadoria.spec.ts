@@ -24,7 +24,7 @@ test("Curador entra por link de acesso, cria um Evento e o vê na agenda de Nata
 
   const titulo = `Sarau no Beco ${Date.now()}`;
   await page.getByLabel("Título").fill(titulo);
-  await page.getByLabel("Descrição").fill("Poesia potiguar com microfone aberto.");
+  await page.getByLabel("Descrição", { exact: true }).fill("Poesia potiguar com microfone aberto.");
   await page.getByLabel("Formato").selectOption("Sarau");
   await page.getByLabel("Literatura").check();
   await page.getByLabel("Buscar Local").fill("Beco da Lama");

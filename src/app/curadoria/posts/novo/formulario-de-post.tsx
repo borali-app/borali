@@ -1,0 +1,47 @@
+"use client";
+
+import { useActionState } from "react";
+import type { CidadeCurada } from "@/casos-de-uso/membros";
+import { colarPost, type EstadoDoPost } from "./acoes";
+
+export function FormularioDePost({ cidades, cidadeInicial }: { cidades: CidadeCurada[]; cidadeInicial: string }) {
+  const [estado, enviar, enviando] = useActionState<EstadoDoPost, FormData>(colarPost, {});
+  return (
+    <form className="formulario" action={enviar}>
+      {cidades.length > 1 ? (
+        <label>
+          Cidade
+          <select name="cidade" defaultValue={cidadeInicial}>
+            {cidades.map((cidade) => (
+              <option key={cidade.slug} value={cidade.slug}>
+                {cidade.nome}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : (
+        <input type="hidden" name="cidade" value={cidadeInicial} />
+      )}
+      <label>
+        Link do post
+        <input name="link" type="url" required placeholder="https://www.instagram.com/p/…" />
+      </label>
+      <label>
+        Perfil que publicou (@)
+        <input name="perfil" required placeholder="@perfil" />
+      </label>
+      <label>
+        Flyer (JPG, PNG ou WebP, até 5 MB)
+        <input name="flyer" type="file" accept="image/jpeg,image/png,image/webp" required />
+      </label>
+      <label>
+        Legenda do post
+        <textarea name="legenda" rows={8} />
+      </label>
+      {estado.erro && <p role="alert">{estado.erro}</p>}
+      <button type="submit" disabled={enviando}>
+        {enviando ? "Extraindo Rascunhos…" : "Extrair Rascunhos"}
+      </button>
+    </form>
+  );
+}

@@ -85,3 +85,19 @@ body {
   padding-bottom: 0.5rem;
   border-bottom: 1px solid #ddd;
 }
+
+.revisao {
+  display: grid;
+  gap: 1.5rem;
+}
+
+@media (min-width: 60rem) {
+  .revisao {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 36rem);
+  }
+}
+
+.em-linha {
+  display: inline;
+  margin-left: 0.5rem;
+}

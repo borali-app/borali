@@ -68,6 +68,7 @@ async function DetalhesDoEvento({ params }: Pick<Props, "params">) {
         <span className={`status status-${evento.status}`}>{nomeDoStatus[evento.status]}</span>
       </p>
       {evento.descricao && <p className="descricao">{evento.descricao}</p>}
+      <Detalhes evento={evento} />
       <h2>Sessões</h2>
       <ul>
         {evento.sessoes.map((sessao) => (
@@ -78,7 +79,37 @@ async function DetalhesDoEvento({ params }: Pick<Props, "params">) {
           </li>
         ))}
       </ul>
+      {evento.fontes.length > 0 && (
+        <p>
+          Fonte:{" "}
+          {evento.fontes.map((fonte, indice) => (
+            <span key={fonte.perfil + indice}>
+              {indice > 0 && ", "}
+              {fonte.link ? <a href={fonte.link}>@{fonte.perfil}</a> : `@${fonte.perfil}`}
+            </span>
+          ))}
+        </p>
+      )}
     </article>
+  );
+}
+
+/** Mostra só o que foi informado. */
+function Detalhes({ evento }: { evento: Evento }) {
+  const itens = [
+    evento.classificacaoIndicativa &&
+      `Classificação: ${evento.classificacaoIndicativa === "L" ? "livre" : `${evento.classificacaoIndicativa} anos`}`,
+    evento.espacoKids !== null && `Espaço kids: ${evento.espacoKids ? "sim" : "não"}`,
+    evento.acessibilidade && `Acessibilidade: ${evento.acessibilidade.join(", ")}`,
+  ].filter(Boolean);
+  if (itens.length === 0 && !evento.redes) return null;
+  return (
+    <ul>
+      {itens.map((item) => (
+        <li key={String(item)}>{item}</li>
+      ))}
+      {evento.redes && <li>Redes: {evento.redes.join(", ")}</li>}
+    </ul>
   );
 }
 

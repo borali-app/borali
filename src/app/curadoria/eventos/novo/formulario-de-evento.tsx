@@ -3,8 +3,12 @@
 import { startTransition, useActionState, useState, useTransition } from "react";
 import type { LocalEncontrado, LocalSalvo } from "@/casos-de-uso/buscar-locais";
 import type { LocalDoEvento } from "@/casos-de-uso/criar-evento";
+import { classificacoesIndicativas, recursosDeAcessibilidade } from "@/casos-de-uso/extrair-rascunhos";
 import type { CidadeCurada } from "@/casos-de-uso/membros";
+import type { Rascunho } from "@/casos-de-uso/revisao";
 import { procurarLocais, publicarEvento, type EstadoDoEvento } from "./acoes";
+
+export type ValoresIniciais = Omit<Rascunho, "id" | "cidade" | "post">;
 
 type Props = {
   cidades: CidadeCurada[];
@@ -12,12 +16,26 @@ type Props = {
   formatos: string[];
   categorias: string[];
   regioesPorCidade: Record<string, string[]>;
+  inicial?: ValoresIniciais;
+  /** Na Revisão o flyer vem do Post, então o campo de URL some. */
+  acao?: (estado: EstadoDoEvento, formulario: FormData) => Promise<EstadoDoEvento>;
+  rotulo?: string;
 };
 
-export function FormularioDeEvento({ cidades, cidadeInicial, formatos, categorias, regioesPorCidade }: Props) {
-  const [estado, publicar, publicando] = useActionState<EstadoDoEvento, FormData>(publicarEvento, {});
+export function FormularioDeEvento({
+  cidades,
+  cidadeInicial,
+  formatos,
+  categorias,
+  regioesPorCidade,
+  inicial,
+  acao,
+  rotulo = "Publicar Evento",
+}: Props) {
+  const [estado, publicar, publicando] = useActionState<EstadoDoEvento, FormData>(acao ?? publicarEvento, {});
   const [cidade, setCidade] = useState(cidadeInicial);
-  const [sessoes, setSessoes] = useState([0]);
+  const sessoesIniciais = inicial?.sessoes ?? [];
+  const [sessoes, setSessoes] = useState(sessoesIniciais.length > 0 ? sessoesIniciais.map((_, indice) => indice) : [0]);
 
   return (
     <form
@@ -45,19 +63,21 @@ export function FormularioDeEvento({ cidades, cidadeInicial, formatos, categoria
       )}
       <label>
         Título
-        <input name="titulo" required />
+        <input name="titulo" required defaultValue={inicial?.titulo} />
       </label>
       <label>
         Descrição
-        <textarea name="descricao" rows={4} />
+        <textarea name="descricao" rows={4} defaultValue={inicial?.descricao} />
       </label>
-      <label>
-        Imagem (URL do flyer)
-        <input name="imagem" type="url" />
-      </label>
+      {!acao && (
+        <label>
+          Imagem (URL do flyer)
+          <input name="imagem" type="url" />
+        </label>
+      )}
       <label>
         Formato
-        <select name="formato" required defaultValue="">
+        <select name="formato" required defaultValue={inicial?.formato ?? ""}>
           <option value="" disabled>
             Escolha
           </option>
@@ -70,12 +90,23 @@ export function FormularioDeEvento({ cidades, cidadeInicial, formatos, categoria
         <legend>Categorias</legend>
         {categorias.map((categoria) => (
           <label key={categoria} className="opcao">
-            <input type="checkbox" name="categoria" value={categoria} /> {categoria}
+            <input
+              type="checkbox"
+              name="categoria"
+              value={categoria}
+              defaultChecked={inicial?.categorias.includes(categoria)}
+            />{" "}
+            {categoria}
           </label>
         ))}
       </fieldset>
 
-      <EscolhaDeLocal key={cidade} cidade={cidade} regioes={regioesPorCidade[cidade] ?? []} />
+      <EscolhaDeLocal
+        key={cidade}
+        cidade={cidade}
+        regioes={regioesPorCidade[cidade] ?? []}
+        localInicial={inicial?.local ?? ""}
+      />
 
       <fieldset>
         <legend>Sessões (horário de {cidades.find((c) => c.slug === cidade)?.nome})</legend>
@@ -83,11 +114,11 @@ export function FormularioDeEvento({ cidades, cidadeInicial, formatos, categoria
           <div key={chave} className="sessao">
             <label>
               Início da Sessão {indice + 1}
-              <input name="inicio" type="datetime-local" required />
+              <input name="inicio" type="datetime-local" required defaultValue={sessoesIniciais[chave]?.inicio} />
             </label>
             <label>
               Fim (opcional)
-              <input name="fim" type="datetime-local" />
+              <input name="fim" type="datetime-local" defaultValue={sessoesIniciais[chave]?.fim ?? undefined} />
             </label>
             {sessoes.length > 1 && (
               <button type="button" onClick={() => setSessoes(sessoes.filter((s) => s !== chave))}>
@@ -101,18 +132,69 @@ export function FormularioDeEvento({ cidades, cidadeInicial, formatos, categoria
         </button>
       </fieldset>
 
+      <CamposNaoInformados inicial={inicial} />
+
       {estado.erro && <p role="alert">{estado.erro}</p>}
       <button type="submit" disabled={publicando}>
-        {publicando ? "Publicando…" : "Publicar Evento"}
+        {publicando ? "Publicando…" : rotulo}
       </button>
     </form>
   );
 }
 
-function EscolhaDeLocal({ cidade, regioes }: { cidade: string; regioes: string[] }) {
-  const [busca, setBusca] = useState("");
-  const [resultado, setResultado] = useState<{ salvos: LocalSalvo[]; encontrados: LocalEncontrado[] } | null>(null);
-  const [escolha, setEscolhaAtual] = useState<string>("");
+/** Vazio quer dizer "não informado". */
+function CamposNaoInformados({ inicial }: { inicial?: ValoresIniciais }) {
+  const espacoKids = inicial?.espacoKids;
+  return (
+    <>
+      <label>
+        Classificação indicativa
+        <select name="classificacao" defaultValue={inicial?.classificacaoIndicativa ?? ""}>
+          <option value="">Não informado</option>
+          {classificacoesIndicativas.map((classificacao) => (
+            <option key={classificacao} value={classificacao}>
+              {classificacao === "L" ? "Livre" : `${classificacao} anos`}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Espaço kids
+        <select name="espaco-kids" defaultValue={espacoKids == null ? "" : espacoKids ? "sim" : "nao"}>
+          <option value="">Não informado</option>
+          <option value="sim">Sim</option>
+          <option value="nao">Não</option>
+        </select>
+      </label>
+      <fieldset>
+        <legend>Acessibilidade do Evento (nada marcado: não informado)</legend>
+        {recursosDeAcessibilidade.map((recurso) => (
+          <label key={recurso} className="opcao">
+            <input
+              type="checkbox"
+              name="acessibilidade"
+              value={recurso}
+              defaultChecked={inicial?.acessibilidade?.includes(recurso)}
+            />{" "}
+            {recurso}
+          </label>
+        ))}
+      </fieldset>
+      <label>
+        Redes (uma por linha; vazio: não informado)
+        <textarea name="redes" rows={2} defaultValue={inicial?.redes?.join("\n")} />
+      </label>
+    </>
+  );
+}
+
+function EscolhaDeLocal({ cidade, regioes, localInicial }: { cidade: string; regioes: string[]; localInicial: string }) {
+  const [busca, setBusca] = useState(localInicial);
+  const [resultado, setResultado] = useState<{ salvos: LocalSalvo[]; encontrados: LocalEncontrado[] } | null>(
+    localInicial ? { salvos: [], encontrados: [] } : null,
+  );
+  const [buscou, setBuscou] = useState(false);
+  const [escolha, setEscolhaAtual] = useState<string>(localInicial ? "texto" : "");
   const [regiao, setRegiao] = useState("");
   const setEscolha = (nova: string) => {
     setEscolhaAtual(nova);
@@ -123,6 +205,7 @@ function EscolhaDeLocal({ cidade, regioes }: { cidade: string; regioes: string[]
   const procurar = () =>
     iniciar(async () => {
       setResultado(await procurarLocais(cidade, busca));
+      setBuscou(true);
       setEscolha("");
     });
 
@@ -186,7 +269,7 @@ function EscolhaDeLocal({ cidade, regioes }: { cidade: string; regioes: string[]
               checked={escolha === "texto"}
               onChange={() => setEscolha("texto")}
             />{" "}
-            {resultado.salvos.length + resultado.encontrados.length === 0 ? "Nada encontrado. " : ""}Usar “{busca}”
+            {buscou && resultado.salvos.length + resultado.encontrados.length === 0 ? "Nada encontrado. " : ""}Usar “{busca}”
             como texto livre
           </label>
         </div>

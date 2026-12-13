@@ -65,9 +65,11 @@ insert into public.membro (email, papel) values ('voce@exemplo.com', 'admin');
 
 Localmente, o link de acesso por e-mail chega no Mailpit (`pnpm exec supabase start` sem `-x mailpit`). Em produção, configure no Supabase Auth o provedor Google, o SMTP, a URL do site com `/auth/confirmar` nas Redirect URLs e o hook `before_user_created` apontando para `public.so_convidados`. Mantenha **Confirm email** ligado: o hook só confere o convite, quem prova a posse do e-mail é a confirmação.
 
+Para extrair Rascunhos ao colar link de post, defina `GEMINI_API_KEY`. Sem ela, o post fica pendente e pode ser extraído de novo depois na tela de Revisão.
+
 Testes:
 
-- `pnpm test`: casos de uso contra o Postgres do Supabase local, com relógio e integrações externas falsos
+- `pnpm test`: casos de uso contra o Postgres do Supabase local, com relógio, LLM, storage e integrações externas falsos
 - `pnpm build && pnpm test:e2e`: Playwright
 - `pnpm lint` e `pnpm typecheck`
 

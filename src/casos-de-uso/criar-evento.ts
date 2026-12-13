@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { instanteNoFuso } from "@/lib/fuso";
 import type { LocalEncontrado } from "./buscar-locais";
+import type { ClassificacaoIndicativa, RecursoDeAcessibilidade } from "./revisao";
 
 export type LocalDoEvento =
   | { tipo: "texto"; texto: string }
@@ -16,9 +17,14 @@ export type DadosDoEvento = {
   categorias: string[];
   local: LocalDoEvento;
   sessoes: { inicio: string; fim?: string }[];
+  /** null = "não informado". */
+  classificacaoIndicativa?: ClassificacaoIndicativa | null;
+  espacoKids?: boolean | null;
+  acessibilidade?: RecursoDeAcessibilidade[] | null;
+  redes?: string[] | null;
 };
 
-const RLS_RECUSOU = "42501";
+export const RLS_RECUSOU = "42501";
 
 export class SemPermissao extends Error {
   constructor() {
@@ -33,6 +39,13 @@ export async function criarEvento({
   supabase: SupabaseClient;
   dados: DadosDoEvento;
 }): Promise<{ id: number }> {
+  const { data: id, error } = await supabase.rpc("criar_evento", { dados: await montarEvento(supabase, dados) });
+  if (error) throw error.code === RLS_RECUSOU ? new SemPermissao() : error;
+  return { id };
+}
+
+/** Resolve Cidade, Formato, Categorias e Local e converte as Sessões para o fuso da Cidade. */
+export async function montarEvento(supabase: SupabaseClient, dados: DadosDoEvento): Promise<Record<string, unknown>> {
   const cidade = await buscarUm(
     supabase.from("cidade").select("id, fuso_horario").eq("slug", dados.cidade).maybeSingle(),
   );
@@ -46,23 +59,23 @@ export async function criarEvento({
       : { local_id: await idDoLocal(supabase, cidade.id, dados.local), local_texto: null };
 
   const noFuso = (horario: string) => instanteNoFuso(horario, cidade.fuso_horario).toISOString();
-  const { data: id, error: erroCriacao } = await supabase.rpc("criar_evento", {
-    dados: {
-      cidade_id: cidade.id,
-      formato_id: formato.id,
-      titulo: dados.titulo,
-      descricao: dados.descricao ?? "",
-      imagem_url: dados.imagemUrl ?? null,
-      categorias: categorias.map((categoria) => categoria.id),
-      ...local,
-      sessoes: dados.sessoes.map((sessao) => ({
-        inicio: noFuso(sessao.inicio),
-        fim: sessao.fim ? noFuso(sessao.fim) : null,
-      })),
-    },
-  });
-  if (erroCriacao) throw erroCriacao.code === RLS_RECUSOU ? new SemPermissao() : erroCriacao;
-  return { id };
+  return {
+    cidade_id: cidade.id,
+    formato_id: formato.id,
+    titulo: dados.titulo,
+    descricao: dados.descricao ?? "",
+    imagem_url: dados.imagemUrl ?? null,
+    categorias: categorias.map((categoria) => categoria.id),
+    ...local,
+    sessoes: dados.sessoes.map((sessao) => ({
+      inicio: noFuso(sessao.inicio),
+      fim: sessao.fim ? noFuso(sessao.fim) : null,
+    })),
+    classificacao_indicativa: dados.classificacaoIndicativa ?? null,
+    espaco_kids: dados.espacoKids ?? null,
+    acessibilidade: dados.acessibilidade ?? null,
+    redes: dados.redes ?? null,
+  };
 }
 
 async function idDoLocal(

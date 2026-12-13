@@ -38,7 +38,9 @@ async function Painel() {
           {membro.cidades.map((cidade) => (
             <li key={cidade.slug}>
               {cidade.nome}: <Link href={`/${cidade.slug}`}>ver agenda</Link> ·{" "}
-              <Link href={`/curadoria/eventos/novo?cidade=${cidade.slug}`}>criar Evento</Link>
+              <Link href={`/curadoria/eventos/novo?cidade=${cidade.slug}`}>criar Evento</Link> ·{" "}
+              <Link href={`/curadoria/posts/novo?cidade=${cidade.slug}`}>colar link de post</Link> ·{" "}
+              <Link href={`/curadoria/revisao?cidade=${cidade.slug}`}>Revisão</Link>
             </li>
           ))}
         </ul>

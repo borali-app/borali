@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { consultarMembro, type Membro } from "@/casos-de-uso/membros";
 
 export function configuracaoDoSupabase(): { url: string; chave: string } {
@@ -15,6 +16,8 @@ export function configuracaoDoSupabase(): { url: string; chave: string } {
 
 /** Cliente com a sessão de quem entrou: as permissões vêm do RLS. */
 export async function supabaseDaSessao(): Promise<SupabaseClient> {
+  // O cliente de Auth lê o relógio ao validar a sessão.
+  await connection();
   const loja = await cookies();
   const { url, chave } = configuracaoDoSupabase();
   return createServerClient(url, chave, {

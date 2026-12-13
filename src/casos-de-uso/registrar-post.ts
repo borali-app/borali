@@ -9,7 +9,8 @@ export type DadosDoPost = { cidade: string; link: string; perfil: string; legend
 export type PostRegistrado = { id: number } | { jaRegistrado: true };
 
 const extensoes: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
-const LIMITE_DO_FLYER = 5 * 1024 * 1024;
+// A Vercel recusa requisições acima de 4,5 MB.
+const LIMITE_DO_FLYER = 4 * 1024 * 1024;
 const RLS_RECUSOU = "42501";
 const JA_EXISTE = "23505";
 
@@ -33,7 +34,7 @@ export async function registrarPostPorLink({
   if (!/^[\w.]+$/.test(perfil)) throw new PostInvalido("Informe o @ do perfil que publicou o post.");
   const extensao = extensoes[dados.imagem.tipo];
   if (!extensao) throw new PostInvalido("O flyer precisa ser JPG, PNG ou WebP.");
-  if (dados.imagem.bytes.byteLength > LIMITE_DO_FLYER) throw new PostInvalido("O flyer pode ter até 5 MB.");
+  if (dados.imagem.bytes.byteLength > LIMITE_DO_FLYER) throw new PostInvalido("O flyer pode ter até 4 MB.");
 
   const { data: cidade, error: erroCidade } = await supabase
     .from("cidade")

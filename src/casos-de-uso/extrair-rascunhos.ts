@@ -6,7 +6,12 @@ import type { ArmazemDeImagens, Imagem } from "./imagens";
 export const classificacoesIndicativas = ["L", "10", "12", "14", "16", "18"] as const;
 export const recursosDeAcessibilidade = ["Libras", "Audiodescrição", "Legendas", "Sessão relaxada"] as const;
 
-const horario = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "AAAA-MM-DDTHH:MM no horário da Cidade");
+const horario = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/)
+  .refine((valor) => !Number.isNaN(Date.parse(`${valor}:00Z`)) && new Date(`${valor}:00Z`).toISOString().startsWith(valor), {
+    error: "AAAA-MM-DDTHH:MM válido no horário da Cidade",
+  });
 
 /** Saída esperada do extrator. null quer dizer "não informado" no post. */
 export const esquemaDaExtracao = z.object({
@@ -81,16 +86,25 @@ export async function extrairRascunhos({
   if (!extracao.success) throw new ExtracaoInvalida(z.prettifyError(extracao.error));
   const { rascunhos } = extracao.data;
 
-  if (rascunhos.length === 0) {
-    const { error: erroDescarte } = await supabase
+  // Só uma extração concorrente do mesmo Post consegue tirá-lo de pendente.
+  const assumir = async (mudanca: Record<string, unknown>) => {
+    const { data, error: erroStatus } = await supabase
       .from("post_coletado")
-      .update({ status: "descartado", link: null, legenda: null, imagem: null })
-      .eq("id", post.id);
-    if (erroDescarte) throw erroDescarte;
+      .update(mudanca)
+      .eq("id", post.id)
+      .eq("status", "pendente")
+      .select("id");
+    if (erroStatus) throw erroStatus;
+    if (data.length === 0) throw new Error(`O Post ${postId} já foi extraído.`);
+  };
+
+  if (rascunhos.length === 0) {
+    await assumir({ status: "descartado", link: null, legenda: null, imagem: null });
     await armazem.apagarDoPost(post.imagem);
     return { rascunhos: 0 };
   }
 
+  await assumir({ status: "processado" });
   const { error: erroRascunhos } = await supabase.from("rascunho").insert(
     rascunhos.map((rascunho) => ({
       post_id: post.id,
@@ -107,9 +121,10 @@ export async function extrairRascunhos({
       redes: rascunho.redes,
     })),
   );
-  if (erroRascunhos) throw erroRascunhos;
-  const { error: erroStatus } = await supabase.from("post_coletado").update({ status: "processado" }).eq("id", post.id);
-  if (erroStatus) throw erroStatus;
+  if (erroRascunhos) {
+    await supabase.from("post_coletado").update({ status: "pendente" }).eq("id", post.id);
+    throw erroRascunhos;
+  }
   return { rascunhos: rascunhos.length };
 }
 

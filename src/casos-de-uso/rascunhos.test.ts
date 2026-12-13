@@ -174,7 +174,7 @@ describe("colar link de post", () => {
       dados: { cidade: cidade.slug, link: linkDePost(), perfil: "agendanatal", legenda: "", imagem: flyerDeTeste },
     });
     if (!("id" in post)) throw new Error("deveria registrar");
-    const extrator = extratorFalso({ rascunhos: [rascunhoExtraido({ sessoes: [{ inicio: "sábado", fim: null }] })] });
+    const extrator = extratorFalso({ rascunhos: [rascunhoExtraido({ sessoes: [{ inicio: "2026-12-20T25:00", fim: null }] })] });
 
     await expect(extrairRascunhos({ supabase, armazem, extrator, relogio, postId: post.id })).rejects.toThrow(
       ExtracaoInvalida,
@@ -267,5 +267,30 @@ describe("colar link de post", () => {
       }),
     ).rejects.toThrow(SemPermissao);
     expect(await listarRevisao({ supabase: curador.supabase, cidade: curador.cidade.slug })).toHaveLength(1);
+  });
+
+  it("não deixa o Post apontar para o flyer de outro Post nem ligar Rascunho e Evento a Post de outra Cidade", async () => {
+    const curador = await prepararCurador();
+    await postExtraido(curador, [rascunhoExtraido()]);
+    const [{ id: postId }] = await listarPosts({ supabase: curador.supabase, cidade: curador.cidade.slug });
+    const outro = await prepararCurador();
+    await postExtraido(outro, [rascunhoExtraido()]);
+    const [rascunhoDoOutro] = await listarRevisao({ supabase: outro.supabase, cidade: outro.cidade.slug });
+    const { data: postDoOutro } = await admin
+      .from("rascunho")
+      .select("post_id, post_coletado(imagem)")
+      .eq("id", rascunhoDoOutro.id)
+      .single()
+      .overrideTypes<{ post_id: number; post_coletado: { imagem: string } }, { merge: false }>();
+
+    const desvio = await curador.supabase
+      .from("post_coletado")
+      .update({ imagem: postDoOutro!.post_coletado.imagem })
+      .eq("id", postId);
+    expect(desvio.error).not.toBeNull();
+    const rascunhoAlheio = await curador.supabase
+      .from("rascunho")
+      .insert({ post_id: postDoOutro!.post_id, cidade_id: curador.cidade.id, titulo: "x" });
+    expect(rascunhoAlheio.error).not.toBeNull();
   });
 });

@@ -19,7 +19,9 @@ create table public.post_coletado (
   legenda text,
   imagem text,
   status public.status_do_post not null default 'pendente',
-  coletado_em timestamptz not null default now()
+  coletado_em timestamptz not null default now(),
+  -- O caminho no storage começa pelo código do post, que é único: um Post não aponta para o flyer de outro.
+  check (imagem is null or starts_with(imagem, instagram_id || '-'))
 );
 
 create table public.rascunho (
@@ -55,14 +57,23 @@ alter table public.evento_fonte enable row level security;
 create policy "Curador cuida dos Posts das suas Cidades" on public.post_coletado
   for all to authenticated using (public.pode_curar(cidade_id)) with check (public.pode_curar(cidade_id));
 create policy "Curador cuida dos Rascunhos das suas Cidades" on public.rascunho
-  for all to authenticated using (public.pode_curar(cidade_id)) with check (public.pode_curar(cidade_id));
+  for all to authenticated using (public.pode_curar(cidade_id))
+  with check (
+    public.pode_curar(cidade_id)
+    and exists (select 1 from public.post_coletado where post_coletado.id = post_id and post_coletado.cidade_id = rascunho.cidade_id)
+  );
 create policy "Curador cuida das fontes dos Eventos das suas Cidades" on public.evento_fonte
   for all to authenticated
   using (exists (select 1 from public.evento where evento.id = evento_id and public.pode_curar(evento.cidade_id)))
-  with check (exists (select 1 from public.evento where evento.id = evento_id and public.pode_curar(evento.cidade_id)));
+  with check (exists (
+    select 1 from public.evento join public.post_coletado on post_coletado.cidade_id = evento.cidade_id
+    where evento.id = evento_id and post_coletado.id = post_id and public.pode_curar(evento.cidade_id)
+  ));
 
-grant select, insert, update, delete on public.post_coletado, public.rascunho, public.evento_fonte
-to authenticated, service_role;
+grant select, insert, delete on public.post_coletado to authenticated;
+grant update (status, link, legenda, imagem) on public.post_coletado to authenticated;
+grant select, insert, update, delete on public.rascunho, public.evento_fonte to authenticated;
+grant select, insert, update, delete on public.post_coletado, public.rascunho, public.evento_fonte to service_role;
 
 create or replace function public.criar_evento(dados jsonb) returns bigint
 language plpgsql security invoker
@@ -112,6 +123,8 @@ begin
   if post is null then
     raise exception 'Rascunho % não encontrado', rascunho_id using errcode = 'P0002';
   end if;
+  -- Serializa a Revisão dos Rascunhos do mesmo Post (ver rejeitar_rascunho).
+  perform 1 from public.post_coletado where id = post for update;
   novo := public.criar_evento(dados);
   insert into public.evento_fonte (evento_id, post_id) values (novo, post);
   update public.post_coletado set status = 'processado' where id = post;
@@ -132,6 +145,8 @@ begin
   if post is null then
     raise exception 'Rascunho % não encontrado', rascunho_id using errcode = 'P0002';
   end if;
+  -- Com o Post travado, a consulta abaixo já enxerga a Revisão concorrente dos outros Rascunhos dele.
+  perform 1 from public.post_coletado where id = post for update;
   if exists (select 1 from public.rascunho where post_id = post)
     or exists (select 1 from public.evento_fonte where post_id = post) then
     return null;
@@ -150,5 +165,5 @@ grant execute on function public.aprovar_rascunho, public.rejeitar_rascunho to a
 -- Flyers dos Posts ficam privados até a aprovação; os dos Eventos são públicos.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values
-  ('posts', 'posts', false, 5242880, array['image/jpeg', 'image/png', 'image/webp']),
-  ('flyers', 'flyers', true, 5242880, array['image/jpeg', 'image/png', 'image/webp']);
+  ('posts', 'posts', false, 4194304, array['image/jpeg', 'image/png', 'image/webp']),
+  ('flyers', 'flyers', true, 4194304, array['image/jpeg', 'image/png', 'image/webp']);

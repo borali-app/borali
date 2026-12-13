@@ -5,6 +5,7 @@ const saida = execFileSync("pnpm", ["exec", "supabase", "status", "-o", "json"],
 const supabase = JSON.parse(saida.slice(saida.indexOf("{")));
 process.env.SUPABASE_URL = supabase.API_URL;
 process.env.SUPABASE_SECRET_KEY = supabase.SECRET_KEY;
+process.env.SUPABASE_PUBLISHABLE_KEY = supabase.PUBLISHABLE_KEY;
 
 export default defineConfig({
   testDir: "e2e",

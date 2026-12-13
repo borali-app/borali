@@ -1,13 +1,21 @@
 "use client";
 
-import { useActionState } from "react";
+import { startTransition, useActionState } from "react";
 import type { CidadeCurada } from "@/casos-de-uso/membros";
 import { colarPost, type EstadoDoPost } from "./acoes";
 
 export function FormularioDePost({ cidades, cidadeInicial }: { cidades: CidadeCurada[]; cidadeInicial: string }) {
   const [estado, enviar, enviando] = useActionState<EstadoDoPost, FormData>(colarPost, {});
   return (
-    <form className="formulario" action={enviar}>
+    <form
+      className="formulario"
+      onSubmit={(evento) => {
+        // Sem a prop action, o React não limpa os campos quando o servidor devolve um erro.
+        evento.preventDefault();
+        const dados = new FormData(evento.currentTarget);
+        startTransition(() => enviar(dados));
+      }}
+    >
       {cidades.length > 1 ? (
         <label>
           Cidade
@@ -31,7 +39,7 @@ export function FormularioDePost({ cidades, cidadeInicial }: { cidades: CidadeCu
         <input name="perfil" required placeholder="@perfil" />
       </label>
       <label>
-        Flyer (JPG, PNG ou WebP, até 5 MB)
+        Flyer (JPG, PNG ou WebP, até 4 MB)
         <input name="flyer" type="file" accept="image/jpeg,image/png,image/webp" required />
       </label>
       <label>

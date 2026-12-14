@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { armazemSupabase } from "@/adaptadores/armazem-supabase";
 import { ExtratorIndisponivel, extratorGemini } from "@/adaptadores/gemini";
+import { instagramMeta } from "@/adaptadores/instagram-meta";
 import { SemPermissao } from "@/casos-de-uso/criar-evento";
 import { ExtracaoInvalida, extrairRascunhos } from "@/casos-de-uso/extrair-rascunhos";
 import { PostInvalido, registrarPostPorLink } from "@/casos-de-uso/registrar-post";
@@ -16,7 +17,7 @@ export async function colarPost(_: EstadoDoPost, formulario: FormData): Promise<
   const texto = (campo: string) => String(formulario.get(campo) ?? "").trim();
   const cidade = texto("cidade");
   const flyer = formulario.get("flyer");
-  if (!(flyer instanceof File) || flyer.size === 0) return { erro: "Anexe o flyer do post." };
+  const anexou = flyer instanceof File && flyer.size > 0;
 
   const supabase = await supabaseDaSessao();
   const armazem = armazemSupabase(supabaseServidor());
@@ -25,12 +26,13 @@ export async function colarPost(_: EstadoDoPost, formulario: FormData): Promise<
     const post = await registrarPostPorLink({
       supabase,
       armazem,
+      instagram: instagramMeta() ?? undefined,
       dados: {
         cidade,
         link: texto("link"),
         perfil: texto("perfil"),
         legenda: texto("legenda"),
-        imagem: { bytes: new Uint8Array(await flyer.arrayBuffer()), tipo: flyer.type },
+        imagem: anexou ? { bytes: new Uint8Array(await flyer.arrayBuffer()), tipo: flyer.type } : undefined,
       },
     });
     if ("jaRegistrado" in post) return { erro: "Este post já foi registrado." };

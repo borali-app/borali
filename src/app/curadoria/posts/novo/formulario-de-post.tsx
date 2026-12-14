@@ -40,12 +40,11 @@ export function FormularioDePost({ cidades, cidadeInicial }: { cidades: CidadeCu
         <input name="perfil" required placeholder="@perfil" />
       </label>
       <label>
-        Flyer (JPG, PNG ou WebP, até 4 MB)
+        Flyer (JPG, PNG ou WebP, até 4 MB; opcional para perfil Business ou Creator)
         <input
           name="flyer"
           type="file"
           accept="image/jpeg,image/png,image/webp"
-          required
           onChange={(evento) => {
             // Acima do limite, a requisição nem chega ao servidor para devolver o erro.
             const flyer = evento.currentTarget.files?.[0];

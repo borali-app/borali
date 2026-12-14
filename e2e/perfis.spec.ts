@@ -26,6 +26,13 @@ test("Curador cadastra e pausa Perfil-fonte e vê no painel a falha da coleta", 
   await expect(page.getByRole("alert", { name: "Falhas na coleta" })).toContainText(`@${quebrado}`);
 
   await page.getByRole("link", { name: "Perfis-fonte" }).click();
+  await page.getByLabel("Perfil (@)").fill(`recusou_${sufixo}`);
+  await page.getByLabel("Resposta do perfil").selectOption("recusou");
+  await page.getByRole("button", { name: "Cadastrar" }).click();
+  await expect(page.getByRole("status")).toHaveText(`@recusou_${sufixo} foi cadastrado.`);
+  await expect(page.getByLabel("Resposta do perfil")).toHaveValue("autorizado");
+  await expect(page.getByLabel("Perfil (@)")).toHaveValue("");
+
   const agenda = `agenda_${sufixo}`;
   await page.getByLabel("Perfil (@)").fill(`@${agenda}`);
   await page.getByRole("button", { name: "Cadastrar" }).click();

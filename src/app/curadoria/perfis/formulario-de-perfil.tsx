@@ -1,12 +1,18 @@
 "use client";
 
-import { startTransition, useActionState } from "react";
+import { startTransition, useActionState, useEffect, useRef } from "react";
 import { cadastrar, type EstadoDoCadastro } from "./acoes";
 
 export function FormularioDePerfil({ cidade }: { cidade: string }) {
   const [estado, enviar, enviando] = useActionState<EstadoDoCadastro, FormData>(cadastrar, {});
+  const formulario = useRef<HTMLFormElement>(null);
+  // Depois de cadastrar, o próximo perfil começa do zero, sem herdar o "Recusou" do anterior.
+  useEffect(() => {
+    if (estado.cadastrado) formulario.current?.reset();
+  }, [estado]);
   return (
     <form
+      ref={formulario}
       className="formulario"
       onSubmit={(evento) => {
         // Sem a prop action, o React não limpa os campos (nem volta para "Autorizou") quando há erro.

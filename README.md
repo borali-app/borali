@@ -67,7 +67,7 @@ Localmente, o link de acesso por e-mail chega no Mailpit (`pnpm exec supabase st
 
 Para extrair Rascunhos ao colar link de post, defina `GEMINI_API_KEY`. Sem ela, o post fica pendente e pode ser extraído de novo depois na tela de Revisão.
 
-A coleta diária (`/api/cron/coletar`) busca pelo Business Discovery os Posts dos últimos 7 dias de cada Perfil-fonte autorizado e extrai os pendentes até perto do limite de 300 s da função; o que sobrar fica para o dia seguinte. Ela precisa de `INSTAGRAM_ACCESS_TOKEN` (permissões `instagram_basic`, `instagram_manage_insights` e `pages_read_engagement`) e `INSTAGRAM_BUSINESS_ID`, da conta Instagram Business ou Creator do Borali. Com eles, colar link de perfil Business ou Creator também dispensa o flyer e a legenda.
+A coleta (`/api/cron/coletar`) busca pelo Business Discovery os Posts dos últimos 7 dias de cada Perfil-fonte autorizado e extrai os pendentes até perto do limite de 300 s da função. Cada execução extrai ~40 Posts, no ritmo do plano grátis do Gemini; por isso o job está agendado 4 vezes por dia, e o que sobrar fica para a próxima execução. Ela precisa de `INSTAGRAM_ACCESS_TOKEN` (permissões `instagram_basic`, `instagram_manage_insights` e `pages_read_engagement`) e `INSTAGRAM_BUSINESS_ID`, da conta Instagram Business ou Creator do Borali. Com eles, colar link de perfil Business ou Creator também dispensa o flyer e a legenda.
 
 Testes:
 

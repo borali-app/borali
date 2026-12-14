@@ -51,6 +51,17 @@ describe("Perfis-fonte", () => {
     ).rejects.toThrow(PerfilInvalido);
   });
 
+  it("o Curador não grava dados da coleta nem o autor do cadastro", async () => {
+    const { cidade, supabase } = await prepararCurador();
+    const linha = { cidade_id: cidade.id, usuario: usuario(), estado: "autorizado" };
+
+    for (const forjado of [{ falha: "inventada" }, { coletado_em: "2026-12-01T00:00:00Z" }, { registrado_por: "outra@exemplo.com" }]) {
+      expect((await supabase.from("perfil_fonte").insert({ ...linha, ...forjado })).error).not.toBeNull();
+    }
+    const { data: perfil } = await supabase.from("perfil_fonte").insert(linha).select("id").single();
+    expect((await supabase.from("perfil_fonte").update({ falha: "inventada" }).eq("id", perfil!.id)).error).not.toBeNull();
+  });
+
   it("Curador de outra Cidade não vê nem cadastra Perfis-fonte", async () => {
     const { cidade, supabase } = await prepararCurador();
     const outro = await prepararCurador();

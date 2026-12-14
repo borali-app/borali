@@ -1,12 +1,20 @@
 "use client";
 
-import { useActionState } from "react";
+import { startTransition, useActionState } from "react";
 import { cadastrar, type EstadoDoCadastro } from "./acoes";
 
 export function FormularioDePerfil({ cidade }: { cidade: string }) {
   const [estado, enviar, enviando] = useActionState<EstadoDoCadastro, FormData>(cadastrar, {});
   return (
-    <form action={enviar} className="formulario">
+    <form
+      className="formulario"
+      onSubmit={(evento) => {
+        // Sem a prop action, o React não limpa os campos (nem volta para "Autorizou") quando há erro.
+        evento.preventDefault();
+        const dados = new FormData(evento.currentTarget);
+        startTransition(() => enviar(dados));
+      }}
+    >
       <input type="hidden" name="cidade" value={cidade} />
       <label>
         Perfil (@)

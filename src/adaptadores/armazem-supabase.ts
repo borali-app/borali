@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ArmazemDeImagens } from "@/casos-de-uso/imagens";
+import { reduzirFlyer } from "./reduzir-flyer";
 
 const POSTS = "posts";
 const FLYERS = "flyers";
@@ -9,7 +10,10 @@ export function armazemSupabase(supabase: SupabaseClient): ArmazemDeImagens {
   const posts = () => supabase.storage.from(POSTS);
   return {
     async guardarDoPost(nome, imagem) {
-      const { data, error } = await posts().upload(nome, imagem.bytes, { contentType: imagem.tipo });
+      const reduzida = await reduzirFlyer(imagem);
+      const { data, error } = await posts().upload(nome.replace(/\.\w+$/, ".webp"), reduzida.bytes, {
+        contentType: reduzida.tipo,
+      });
       if (error) throw error;
       return data.path;
     },

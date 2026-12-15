@@ -45,7 +45,7 @@ A fase de produto com produtores não soma custo enquanto o Resend ficar em até
 ## Estimativas de uso em Natal
 
 - **LLM**: supondo 30 Perfis-fonte com ~3 posts/dia, são ~2.700 posts/mês. Com ~2.500 tokens de entrada (imagem + legenda + instruções) e ~500 de saída por post, o custo pago seria ~US$ 5/mês (~R$ 28). O plano grátis deve cobrir esse volume, desde que a coleta espalhe as chamadas dentro dos limites por minuto.
-- **Armazenamento**: só flyers de Eventos aprovados são copiados. Com ~150 Eventos/semana e imagens em WebP (~150 KB), são ~100 MB/mês: 1 GB dura cerca de 10 meses.
+- **Armazenamento**: todo flyer é guardado em WebP de até 1080 px de largura (~150 KB). O do Post fica só até a Revisão do último Rascunho; ficam os dos Eventos aprovados. Com ~150 Eventos/semana, são ~100 MB/mês: 1 GB dura cerca de 10 meses.
 - **Tráfego de imagens**: é o limite que deve estourar primeiro. 5 GB comportam ~33 mil visualizações de flyer em tamanho cheio por mês. Para adiar, gerar miniaturas (~30 KB) no upload para a lista da agenda e servir com cache de CDN de longa duração.
 - **Banco**: Eventos ocupam pouco; 500 MB dão para anos.
 - **Google Places**: algumas centenas de buscas/mês, longe das 10 mil grátis.

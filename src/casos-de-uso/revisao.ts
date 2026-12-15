@@ -158,10 +158,10 @@ export async function aprovarRascunho({
 }): Promise<{ id: number }> {
   const { data: rascunho, error } = await supabase
     .from("rascunho")
-    .select("post_coletado(imagem)")
+    .select("post_id, post_coletado(imagem)")
     .eq("id", id)
     .maybeSingle()
-    .overrideTypes<{ post_coletado: { imagem: string | null } }, { merge: false }>();
+    .overrideTypes<{ post_id: number; post_coletado: { imagem: string | null } }, { merge: false }>();
   if (error) throw error;
   if (!rascunho) throw new RascunhoNaoEncontrado();
 
@@ -172,6 +172,7 @@ export async function aprovarRascunho({
     dados: await montarEvento(supabase, { ...dados, imagemUrl }),
   });
   if (erroAprovacao) throw erroDaRevisao(erroAprovacao);
+  await apagarFlyerRevisado({ supabase, armazem, postId: rascunho.post_id, imagem });
   return { id: evento };
 }
 
@@ -184,9 +185,39 @@ export async function rejeitarRascunho({
   armazem: ArmazemDeImagens;
   id: number;
 }): Promise<void> {
-  const { data: imagemDescartada, error } = await supabase.rpc("rejeitar_rascunho", { rascunho_id: id });
+  const { data: rascunho, error: erroRascunho } = await supabase
+    .from("rascunho")
+    .select("post_id, post_coletado(imagem)")
+    .eq("id", id)
+    .maybeSingle()
+    .overrideTypes<{ post_id: number; post_coletado: { imagem: string | null } }, { merge: false }>();
+  if (erroRascunho) throw erroRascunho;
+  if (!rascunho) throw new RascunhoNaoEncontrado();
+
+  const { error } = await supabase.rpc("rejeitar_rascunho", { rascunho_id: id });
   if (error) throw erroDaRevisao(error);
-  if (imagemDescartada) await armazem.apagarDoPost(imagemDescartada);
+  await apagarFlyerRevisado({ supabase, armazem, postId: rascunho.post_id, imagem: rascunho.post_coletado.imagem });
+}
+
+/** Revisado o último Rascunho, o flyer do Post já não é lido: o dos Eventos aprovados tem cópia pública. */
+async function apagarFlyerRevisado({
+  supabase,
+  armazem,
+  postId,
+  imagem,
+}: {
+  supabase: SupabaseClient;
+  armazem: ArmazemDeImagens;
+  postId: number;
+  imagem: string | null;
+}) {
+  if (!imagem) return;
+  const { count, error } = await supabase
+    .from("rascunho")
+    .select("id", { count: "exact", head: true })
+    .eq("post_id", postId);
+  if (error) throw error;
+  if (count === 0) await armazem.apagarDoPost(imagem);
 }
 
 function erroDaRevisao(erro: { code: string }) {

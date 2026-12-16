@@ -210,6 +210,30 @@ describe("colar link de post", () => {
     expect(await listarPosts({ supabase: curador.supabase, cidade: curador.cidade.slug })).toEqual([
       expect.objectContaining({ link, status: "processado" }),
     ]);
+    expect(curador.armazem.guardados()).toBe(0);
+  });
+
+  it("guarda o flyer do Post até a Revisão do último Rascunho dele", async () => {
+    const curador = await prepararCurador();
+    await postExtraido(curador, [rascunhoExtraido({ titulo: "A" }), rascunhoExtraido({ titulo: "B" })]);
+    const [primeiro, segundo] = await listarRevisao({ supabase: curador.supabase, cidade: curador.cidade.slug });
+
+    await aprovarRascunho({
+      supabase: curador.supabase,
+      armazem: curador.armazem,
+      id: primeiro.id,
+      dados: dadosAprovados(curador.cidade.slug),
+    });
+    expect(curador.armazem.guardados()).toBe(1);
+
+    await aprovarRascunho({
+      supabase: curador.supabase,
+      armazem: curador.armazem,
+      id: segundo.id,
+      dados: dadosAprovados(curador.cidade.slug),
+    });
+    expect(curador.armazem.guardados()).toBe(0);
+    expect(curador.armazem.publicados).toHaveLength(2);
   });
 
   it("rejeitar apaga o Rascunho e deixa o Post descartado com dados mínimos", async () => {
@@ -242,6 +266,7 @@ describe("colar link de post", () => {
     expect(await listarPosts({ supabase: curador.supabase, cidade: curador.cidade.slug })).toEqual([
       expect.objectContaining({ link, status: "processado" }),
     ]);
+    expect(curador.armazem.guardados()).toBe(0);
   });
 
   it("não deixa o Curador de outra Cidade ver, aprovar, rejeitar nem registrar Posts", async () => {

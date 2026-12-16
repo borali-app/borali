@@ -12,7 +12,10 @@ export default function NovoPost({ searchParams }: PageProps<"/curadoria/posts/n
   return (
     <main>
       <h1>Colar link de post</h1>
-      <p>Anexe o flyer e cole a legenda do post. O Borali extrai os Rascunhos para você revisar.</p>
+      <p>
+        Anexe o flyer e cole a legenda do post. Se o perfil for Business ou Creator, deixe em branco que o Borali
+        busca no Instagram. Depois, o Borali extrai os Rascunhos para você revisar.
+      </p>
       <Suspense fallback={<p>Carregando…</p>}>
         <Formulario searchParams={searchParams} />
       </Suspense>

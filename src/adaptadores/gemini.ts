@@ -73,3 +73,16 @@ Regras:
 - classificacaoIndicativa, espacoKids, acessibilidade e redes: use null quando o post não disser nada. redes são links ou @ de perfis citados.
 - Não invente dados que não estão no flyer nem na legenda.`;
 }
+
+/** Espaça as chamadas para caber no limite por minuto do plano grátis. */
+export function comIntervalo(extrator: ExtratorDeRascunhos, intervaloMs: number): ExtratorDeRascunhos {
+  let proxima = 0;
+  return {
+    async extrair(entrada) {
+      const espera = proxima - Date.now();
+      if (espera > 0) await new Promise((resolve) => setTimeout(resolve, espera));
+      proxima = Date.now() + intervaloMs;
+      return extrator.extrair(entrada);
+    },
+  };
+}

@@ -3,14 +3,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { supabaseImageStore } from "@/adapters/supabase-image-store";
-import { getEvent, type EventDetails } from "@/use-cases/get-event";
+import { getCuratedEvent } from "@/use-cases/get-event";
 import { mergeSessions } from "@/use-cases/similar-events";
 import { getDraft } from "@/use-cases/review";
-import { formatAgeRating, formatDateTime, formatMoney, formatPrice, formatVenue } from "@/lib/format";
-import { formatLineup } from "@/lib/lineup";
 import { currentMember } from "@/lib/session";
 import { serverSupabase } from "@/lib/server-supabase";
-import { EventForm, type CurrentEvent } from "../../../../eventos/novo/event-form";
+import { describeEvent } from "../../../../eventos/describe-event";
+import { EventForm } from "../../../../eventos/novo/event-form";
 import { approveUpdate } from "../../../actions";
 import { OriginalPost } from "../../original-post";
 
@@ -43,8 +42,8 @@ async function UpdateReview({ params }: Pick<Props, "params">) {
   });
   const city = member.cities.find((c) => c.slug === draft?.city);
   if (!draft || !city) notFound();
-  const event = await getEvent({ supabase, city: city.slug, id: Number(eventId) });
-  if (!event) notFound();
+  const event = await getCuratedEvent({ supabase, id: Number(eventId) });
+  if (event?.city.slug !== city.slug) notFound();
 
   const [formats, categories, regions] = await Promise.all([
     supabase.from("format").select("name").order("name"),
@@ -71,7 +70,7 @@ async function UpdateReview({ params }: Pick<Props, "params">) {
             categories={categories.data!.map((category) => category.name)}
             regionsByCity={{ [city.slug]: regions.data!.map((region) => region.name) }}
             initial={{ ...values, sessions: mergeSessions(event.sessions, draft.sessions, event.city.timeZone) }}
-            current={describeEvent(event, post.imageUrls.length > 0)}
+            current={describeEvent(event, post.imageUrls.length > 0 ? "post" : null)}
             action={approveUpdate.bind(null, draft.id, city.slug, event.id)}
             label="Aplicar Atualização"
           />
@@ -79,36 +78,4 @@ async function UpdateReview({ params }: Pick<Props, "params">) {
       </div>
     </>
   );
-}
-
-function describeEvent(event: EventDetails, hasNewFlyer: boolean): CurrentEvent {
-  const { ageRating, kidsArea } = event;
-  return {
-    status: event.status,
-    hasNewFlyer,
-    values: {
-      title: event.title,
-      description: event.description,
-      format: event.format,
-      categories: event.categories.join(", "),
-      venue: [...new Set(event.sessions.map((session) => formatVenue(session.venue)))].join("; "),
-      sessions: event.sessions
-        .map(({ start, end }) =>
-          [start, end].flatMap((instant) => (instant ? formatDateTime(instant, event.city.timeZone) : [])),
-        )
-        .map((times) => times.join(" até "))
-        .join("; "),
-      price: formatPrice(event) ?? "",
-      coverCharge: event.coverCharge === null ? "" : formatMoney(event.coverCharge),
-      ticketUrl: event.ticketUrl ?? "",
-      lineup: formatLineup(event.lineup),
-      layout: event.layoutImageUrl ? "há uma imagem" : "",
-      ageRating: ageRating ? formatAgeRating(ageRating) : "",
-      kidsArea: kidsArea === null ? "" : kidsArea ? "Sim" : "Não",
-      parking: event.parking?.join(", ") ?? "",
-      contact: event.contact ?? "",
-      accessibility: event.accessibility?.join(", ") ?? "",
-      socials: event.socials?.join(", ") ?? "",
-    },
-  };
 }

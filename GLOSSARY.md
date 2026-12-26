@@ -86,6 +86,14 @@ _Avoid_: Estado, situação
 **Evento** cuja última **Sessão** já passou; sai da agenda e passa a ser listado só no arquivo do **Curador** e na página do **Produtor cultural**. O link da página continua abrindo; as imagens são apagadas 7 dias depois da última **Sessão**, exceto as de **Evento** Adiado, que espera nova data.
 _Avoid_: Evento passado, arquivado, expirado
 
+**Retirado do ar** (`Unpublished`):
+**Evento** que um **Curador** tirou da agenda e da página pública; o registro continua no painel e pode voltar ao ar. É moderação, não informação ao público: um evento que não vai acontecer tem **Status do Evento** Cancelado.
+_Avoid_: Excluído, oculto, despublicado
+
+**Mudança de Evento** (`EventChange`):
+Registro de que o **Status do Evento** ou as **Sessões** de um **Evento** publicado mudaram, com o antes e o depois; é o que dispara o aviso a quem salvou o **Evento**.
+_Avoid_: Histórico, log, notificação
+
 **Categoria** (`Category`):
 Linguagem ou tema cultural de um **Evento** (ex.: Música, Teatro, Cultura Black), de uma lista única para todas as **Cidades**, mantida pelo **Admin**; um **Evento** pode ter várias.
 _Avoid_: Tag, gênero, tipo, linguagem

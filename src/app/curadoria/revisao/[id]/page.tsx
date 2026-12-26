@@ -108,11 +108,15 @@ function AlreadyPublished({
     <ul className="similar">
       {events.map((event) => (
         <li key={event.id}>
-          <a href={`/${draft.city}/eventos/${event.id}`} target="_blank">
+          <a
+            href={event.isPublished ? `/${draft.city}/eventos/${event.id}` : `/curadoria/eventos/${event.id}`}
+            target="_blank"
+          >
             {event.title}
           </a>
           {event.session && ` · ${formatDateTime(event.session.start, timeZone)} · ${event.session.venue}`}
-          {event.status !== "confirmed" && ` · ${statusLabel[event.status]}`}{" "}
+          {event.status !== "confirmed" && ` · ${statusLabel[event.status]}`}
+          {!event.isPublished && " · fora do ar"}{" "}
           <form action={approveDuplicate.bind(null, draft.id, draft.city, event.id)}>
             <button type="submit">É duplicata</button>
           </form>{" "}

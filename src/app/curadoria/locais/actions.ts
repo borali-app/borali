@@ -1,22 +1,37 @@
 "use server";
 
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import { venueAccessibilityFeatures } from "@/use-cases/extract-drafts";
-import { updateVenueAccessibility, VenueNotFound } from "@/use-cases/venues";
+import { InvalidVenue, updateVenue, VenueNotFound } from "@/use-cases/venues";
 import { userSupabase } from "@/lib/session";
 
-export async function saveAccessibility(id: number, city: string, form: FormData): Promise<void> {
+export type VenueFormState = { error?: string };
+
+export async function saveVenue(id: number, _: VenueFormState, form: FormData): Promise<VenueFormState> {
+  const text = (field: string) => String(form.get(field) ?? "").trim();
+  // What is not a number becomes NaN, which the use case refuses.
+  const coordinate = (field: string) => (text(field) ? Number(text(field).replace(",", ".")) : null);
   const checked = form.getAll("accessibility");
-  const accessibility = venueAccessibilityFeatures.filter((feature) => checked.includes(feature));
+
+  let city: string;
   try {
-    await updateVenueAccessibility({
+    ({ city } = await updateVenue({
       supabase: await userSupabase(),
       id,
-      accessibility: accessibility.length > 0 ? accessibility : null,
-    });
+      input: {
+        name: text("name"),
+        address: text("address") || null,
+        municipality: text("municipality"),
+        latitude: coordinate("latitude"),
+        longitude: coordinate("longitude"),
+        region: text("region") || null,
+        accessibility: venueAccessibilityFeatures.filter((feature) => checked.includes(feature)),
+      },
+    }));
   } catch (error) {
-    if (error instanceof VenueNotFound) notFound();
-    throw error;
+    if (error instanceof InvalidVenue || error instanceof VenueNotFound) return { error: error.message };
+    console.error(error);
+    return { error: "Não foi possível salvar o Local." };
   }
   redirect(`/curadoria/locais?cidade=${city}&salvo=1`);
 }

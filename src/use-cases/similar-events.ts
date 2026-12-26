@@ -6,6 +6,7 @@ export type SimilarEvent = {
   id: number;
   title: string;
   status: EventStatus;
+  isPublished: boolean;
   session: { start: Date; venue: string } | null;
 };
 
@@ -21,7 +22,7 @@ type SessionRow = {
   starts_at: string;
   venue_text: string | null;
   venue: ({ name: string } & Coordinates) | null;
-  event: { id: number; title: string; status: EventStatus };
+  event: { id: number; title: string; status: EventStatus; unpublished_at: string | null };
 };
 
 // Better to suggest too much than to hide a duplicate: the Curator is the one who decides.
@@ -53,7 +54,7 @@ export async function suggestDuplicates({
   const days = [...new Set(draft.sessions.map((session) => session.start.slice(0, 10)))].sort().slice(0, MAX_DAYS);
   const { data: sessions, error: sessionsError } = await supabase
     .from("session")
-    .select("starts_at, venue_text, venue(name, latitude, longitude), event!inner(id, title, status)")
+    .select("starts_at, venue_text, venue(name, latitude, longitude), event!inner(id, title, status, unpublished_at)")
     .eq("event.city_id", draft.city_id)
     .or(days.map((day) => onDay(day, zone)).join(","))
     .order("starts_at")
@@ -69,7 +70,8 @@ export async function suggestDuplicates({
   const similar = new Map<number, SimilarEvent>();
   for (const { session } of withSimilarTitle.sort((a, b) => b.similarity - a.similarity)) {
     if (similar.has(session.event.id) || !isSamePlace(session)) continue;
-    similar.set(session.event.id, { ...session.event, session: summarize(session) });
+    const { unpublished_at, ...event } = session.event;
+    similar.set(event.id, { ...event, isPublished: unpublished_at === null, session: summarize(session) });
   }
   return [...similar.values()];
 }
@@ -84,25 +86,28 @@ export async function searchEventsByTitle({
   city: string;
   text: string;
 }): Promise<SimilarEvent[]> {
-  const term = text.trim().replace(/[\\%_]/g, (character) => `\\${character}`);
-  if (!term) return [];
+  if (!text.trim()) return [];
   const { data, error } = await supabase
     .from("event")
-    .select("id, title, status, city!inner(slug), session(starts_at, venue_text, venue(name, latitude, longitude))")
+    .select("id, title, status, unpublished_at, city!inner(slug), session(starts_at, venue_text, venue(name, latitude, longitude))")
     .eq("city.slug", city)
-    .ilike("title", `%${term}%`)
+    .ilike("title", containing(text))
     .order("id", { ascending: false })
     .order("starts_at", { referencedTable: "session" })
     .limit(10)
     .overrideTypes<(SessionRow["event"] & { session: Omit<SessionRow, "event">[] })[], { merge: false }>();
   if (error) throw error;
-  return data.map(({ id, title, status, session }) => ({
+  return data.map(({ id, title, status, unpublished_at, session }) => ({
     id,
     title,
     status,
+    isPublished: unpublished_at === null,
     session: session[0] ? summarize(session[0]) : null,
   }));
 }
+
+/** LIKE pattern for the text anywhere, taken literally. */
+export const containing = (text: string) => `%${text.trim().replace(/[\\%_]/g, (character) => `\\${character}`)}%`;
 
 function summarize(session: Omit<SessionRow, "event">) {
   return { start: new Date(session.starts_at), venue: venueName(session) };

@@ -32,7 +32,7 @@ async function VenueList({ searchParams }: Pick<PageProps<"/curadoria/locais">, 
       <p>
         <Link href="/curadoria">Curadoria</Link> · {city.name}
       </p>
-      {query.salvo && <p role="status">Acessibilidade do Local salva.</p>}
+      {query.salvo && <p role="status">Local salvo.</p>}
       {venues.length === 0 ? (
         <p>Nenhum Local cadastrado. Eles entram aqui quando você escolhe um resultado da busca ao criar um Evento.</p>
       ) : (

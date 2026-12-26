@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { EventStatus } from "./get-agenda";
-import { buildEventPayload, withLayoutImage, RLS_DENIED, PermissionDenied, type EventInput } from "./create-event";
+import { buildEventPayload, withImages, RLS_DENIED, PermissionDenied, type EventInput } from "./create-event";
 import type { LineupItem } from "@/lib/lineup";
 import type { ageRatings, accessibilityFeatures, parkingOptions } from "./extract-drafts";
 import type { ImageStore } from "./images";
@@ -189,10 +189,10 @@ export async function approveDraft({
 }): Promise<{ id: number }> {
   const { postId, images, flyer } = await draftPost(supabase, id);
   const imageUrl = flyer ? await imageStore.publishFlyer(flyer) : null;
-  const event = await withLayoutImage({ supabase, imageStore, city: input.city, image: input.layoutImage }, async (layoutImageUrl) => {
+  const event = await withImages({ supabase, imageStore, city: input.city, images: { layout: input.layoutImage } }, async (urls) => {
     const { data, error } = await supabase.rpc("approve_draft", {
       draft_id: id,
-      input: await buildEventPayload(supabase, { ...input, imageUrl, layoutImageUrl }),
+      input: await buildEventPayload(supabase, { ...input, imageUrl, layoutImageUrl: urls.layout }),
     });
     if (error) throw reviewError(error);
     return data as number;
@@ -243,11 +243,11 @@ export async function approveAsUpdate({
 }): Promise<void> {
   const { postId, images, flyer } = await draftPost(supabase, id);
   const imageUrl = useFlyer && flyer ? await imageStore.publishFlyer(flyer) : undefined;
-  await withLayoutImage({ supabase, imageStore, city, image: fields.layoutImage }, async (layoutImageUrl) => {
+  await withImages({ supabase, imageStore, city, images: { layout: fields.layoutImage } }, async (urls) => {
     const { error } = await supabase.rpc("approve_as_update", {
       draft_id: id,
       target_event: eventId,
-      changes: { ...(await buildEventPayload(supabase, { ...fields, city, imageUrl, layoutImageUrl })), status },
+      changes: { ...(await buildEventPayload(supabase, { ...fields, city, imageUrl, layoutImageUrl: urls.layout })), status },
     });
     if (error) throw reviewError(error);
   });

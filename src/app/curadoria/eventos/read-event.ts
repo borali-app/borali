@@ -1,6 +1,7 @@
 import type { EventInput, EventVenue } from "@/use-cases/create-event";
 import { parseLineup } from "@/lib/lineup";
 import { ageRatings, accessibilityFeatures, parkingOptions } from "@/use-cases/extract-drafts";
+import type { EventEdit } from "@/use-cases/curated-events";
 import type { EventChanges } from "@/use-cases/review";
 
 type Parsed<T> = { input: T } | { error: string };
@@ -12,6 +13,15 @@ const oneOf = <T extends string>(value: string, allowed: readonly T[]): T | null
   allowed.find((item) => item === value) ?? null;
 
 const yesOrNo = (value: string): boolean | null => (value === "yes" ? true : value === "no" ? false : null);
+
+const INVALID_IMAGE = "A imagem precisa ser JPG, PNG ou WebP.";
+
+/** null without a file, which takes the current image away. */
+function imageFile(form: FormData, field: string): File | "invalid" | null {
+  const file = form.get(field);
+  if (!(file instanceof File) || file.size === 0) return null;
+  return ["image/jpeg", "image/png", "image/webp"].includes(file.type) ? file : "invalid";
+}
 
 /** null when empty, NaN when it is not a valid amount. */
 function money(form: FormData, field: string): number | null {
@@ -81,12 +91,8 @@ const readers = {
   },
   lineup: (form) => ({ input: { lineup: parseLineup(text(form, "lineup")) } }),
   layout: (form) => {
-    const file = form.get("layout");
-    if (!(file instanceof File) || file.size === 0) return { input: { layoutImage: null } };
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      return { error: "A imagem do layout precisa ser JPG, PNG ou WebP." };
-    }
-    return { input: { layoutImage: file } };
+    const image = imageFile(form, "layout");
+    return image === "invalid" ? { error: INVALID_IMAGE } : { input: { layoutImage: image } };
   },
   kidsArea: (form) => ({ input: { kidsArea: yesOrNo(text(form, "kids-area")) } }),
   parking: (form) => {
@@ -141,17 +147,22 @@ export function readEvent(form: FormData): Parsed<EventInput> {
 }
 
 /** Reads and validates only the fields the Curator checked to change in the published Event. */
-export function readChanges(form: FormData): Parsed<EventChanges> {
+export function readChanges(form: FormData): Parsed<EventChanges & Pick<EventEdit, "image">> {
   const checkedFields = form.getAll("apply").map(String);
   if (checkedFields.length === 0) return { error: "Marque ao menos uma mudança para aplicar." };
   const parsed = readFields(form, allFields.filter((field) => checkedFields.includes(field)));
   if ("error" in parsed) return parsed;
-  const changes = parsed.input;
+  const changes: EventChanges & Pick<EventEdit, "image"> = parsed.input;
   if (checkedFields.includes("status")) {
     const status = oneOf(text(form, "status"), ["confirmed", "postponed", "cancelled"]);
     if (!status) return { error: "Escolha o Status do Evento." };
     changes.status = status;
   }
   if (checkedFields.includes("flyer")) changes.flyer = true;
+  if (checkedFields.includes("image")) {
+    const image = imageFile(form, "flyer-file");
+    if (image === "invalid") return { error: INVALID_IMAGE };
+    changes.image = image;
+  }
   return { input: changes };
 }

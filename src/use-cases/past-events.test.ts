@@ -2,9 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { createCity, createEvent } from "@/testing/test-agenda";
 import { fakeClock } from "@/testing/fake-clock";
 import { fakeImageStore, testFlyer } from "@/testing/fake-image-store";
-import { signedInMember } from "@/testing/test-member";
 import { testSupabase } from "@/testing/test-supabase";
-import { listPastEvents, removePastEventImages } from "./past-events";
+import { removePastEventImages } from "./past-events";
 
 const admin = testSupabase();
 // Long before any other test's data, since the cleanup looks at every City.
@@ -17,38 +16,6 @@ async function imagesOf(id: number) {
   const { data } = await admin.from("event").select("image_url, layout_image_url").eq("id", id).single();
   return [data!.image_url, data!.layout_image_url];
 }
-
-describe("listPastEvents", () => {
-  it("lists only the City's Events with no Session left", async () => {
-    const city = await createCity(admin);
-    await eventOver(await createCity(admin), "Outra cidade");
-    await eventOver(city, "Encerrado", {
-      sessions: [
-        { start: "2020-03-01T20:00:00Z", venue: "Ribeira" },
-        { start: "2020-03-19T20:00:00Z", end: "2020-03-20T11:00:00Z", venue: "Ribeira" },
-      ],
-    });
-    await eventOver(city, "Ainda tem Sessão", {
-      sessions: [
-        { start: "2020-03-01T20:00:00Z", venue: "Ribeira" },
-        { start: "2020-03-25T20:00:00Z", venue: "Ribeira" },
-      ],
-    });
-    await eventOver(city, "Acontecendo", {
-      sessions: [{ start: "2020-03-19T20:00:00Z", end: "2020-03-20T13:00:00Z", venue: "Ribeira" }],
-    });
-    const { supabase } = await signedInMember(admin, { cities: [city] });
-
-    expect(await listPastEvents({ supabase, clock, city: city.slug })).toEqual({
-      events: [
-        expect.objectContaining({ title: "Encerrado", status: "confirmed", lastSession: new Date("2020-03-19T20:00:00Z") }),
-      ],
-      hasMore: false,
-    });
-    const other = await signedInMember(admin, { cities: [await createCity(admin)] });
-    expect((await listPastEvents({ supabase: other.supabase, clock, city: city.slug })).events).toEqual([]);
-  });
-});
 
 describe("removePastEventImages", () => {
   it("deletes the images 7 days after the last Session, sparing files and Events still in use", async () => {

@@ -55,37 +55,49 @@ export async function createEvent({
   imageStore: ImageStore;
   input: EventInput;
 }): Promise<{ id: number }> {
-  return withLayoutImage({ supabase, imageStore, city: input.city, image: input.layoutImage }, async (layoutImageUrl) => {
+  return withImages({ supabase, imageStore, city: input.city, images: { layout: input.layoutImage } }, async (urls) => {
     const { data: id, error } = await supabase.rpc("create_event", {
-      input: await buildEventPayload(supabase, { ...input, layoutImageUrl }),
+      input: await buildEventPayload(supabase, { ...input, layoutImageUrl: urls.layout }),
     });
     if (error) throw error.code === RLS_DENIED ? new PermissionDenied() : error;
     return { id };
   });
 }
 
-/** Publishes the layout image, if there is a new one, and takes it back when the Event is not saved. */
-export async function withLayoutImage<T>(
+type ImageInput = Blob | null | undefined;
+
+/** Publishes the new images and takes them back when the Event is not saved. null and undefined pass through. */
+export async function withImages<Key extends string, T>(
   {
     supabase,
     imageStore,
     city,
-    image,
-  }: { supabase: SupabaseClient; imageStore: ImageStore; city: string; image: Blob | null | undefined },
-  save: (layoutImageUrl: string | null | undefined) => Promise<T>,
+    images,
+  }: { supabase: SupabaseClient; imageStore: ImageStore; city: string; images: Record<Key, ImageInput> },
+  save: (urls: Record<Key, string | null | undefined>) => Promise<T>,
 ): Promise<T> {
-  if (!image) return save(image);
+  const entries = Object.entries(images) as [Key, ImageInput][];
   // The storage does not go through RLS: without this, anyone could put an image in the public bucket.
-  await requireCurator(supabase, city);
-  const name = `layout-${randomUUID()}.webp`;
-  const url = await imageStore.publishImage(name, {
-    bytes: new Uint8Array(await image.arrayBuffer()),
-    type: image.type,
-  });
+  if (entries.some(([, image]) => image)) await requireCurator(supabase, city);
+
+  const published: string[] = [];
   try {
-    return await save(url);
+    const urls = {} as Record<Key, string | null | undefined>;
+    for (const [key, image] of entries) {
+      if (!image) {
+        urls[key] = image;
+        continue;
+      }
+      const name = `${key}-${randomUUID()}.webp`;
+      urls[key] = await imageStore.publishImage(name, {
+        bytes: new Uint8Array(await image.arrayBuffer()),
+        type: image.type,
+      });
+      published.push(name);
+    }
+    return await save(urls);
   } catch (error) {
-    await imageStore.deletePublishedImage(name);
+    for (const name of published) await imageStore.deletePublishedImage(name);
     throw error;
   }
 }

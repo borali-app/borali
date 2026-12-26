@@ -10,7 +10,7 @@ import { extractDrafts } from "./extract-drafts";
 import { getEvent, upcomingSessions } from "./get-event";
 import { registerPostByLink } from "./register-post";
 import { approveAsUpdate, getDraft, listReviewQueue } from "./review";
-import { getVenue, listVenues, updateVenueAccessibility, VenueNotFound } from "./venues";
+import { getVenue, InvalidVenue, listVenues, updateVenue, VenueNotFound, type VenueInput } from "./venues";
 
 const admin = testSupabase();
 
@@ -185,8 +185,51 @@ describe("Event page fields", () => {
   });
 });
 
-describe("Venue Accessibility", () => {
-  it("is edited in the Venue and holds for all its Events", async () => {
+const venueInput = (fields: Partial<VenueInput> = {}): VenueInput => ({
+  name: "Teatro",
+  address: null,
+  municipality: "Natal",
+  latitude: null,
+  longitude: null,
+  region: null,
+  accessibility: null,
+  ...fields,
+});
+
+describe("Venue", () => {
+  it("is corrected for all its Events, and Google's record goes away when it moves", async () => {
+    const { city, supabase } = await setUpCurator();
+    await admin.from("region").insert({ city_id: city.id, name: "Zona Leste" });
+    const { data: venue } = await admin
+      .from("venue")
+      .insert({ city_id: city.id, name: "Teatro", municipality: "Natal", latitude: -5, longitude: -35, google_place_id: "g1" })
+      .select("id")
+      .single();
+    const id = venue!.id;
+    const google = async () => (await admin.from("venue").select("google_place_id").eq("id", id).single()).data;
+    const renamed = venueInput({ name: " Teatro Novo ", address: "Rua A, 1", latitude: -5, longitude: -35, region: "Zona Leste" });
+
+    expect(await updateVenue({ supabase, id, input: renamed })).toEqual({ city: city.slug });
+    expect(await getVenue({ supabase, id })).toEqual({ ...renamed, id, name: "Teatro Novo", city: city.slug });
+    expect(await google()).toEqual({ google_place_id: "g1" });
+
+    await updateVenue({ supabase, id, input: { ...renamed, latitude: -5.5 } });
+    expect(await google()).toEqual({ google_place_id: null });
+
+    for (const invalid of [
+      { name: " " },
+      { municipality: "" },
+      { latitude: null },
+      { latitude: NaN },
+      { longitude: 200 },
+      { region: "Região de outra Cidade" },
+    ]) {
+      await expect(updateVenue({ supabase, id, input: { ...renamed, ...invalid } })).rejects.toThrow(InvalidVenue);
+    }
+  });
+
+
+  it("has its accessibility edited once and held for all its Events", async () => {
     const { city, supabase } = await setUpCurator();
     const { data: venue } = await admin
       .from("venue")
@@ -199,7 +242,7 @@ describe("Venue Accessibility", () => {
       ids.push((await createEvent({ supabase, imageStore: fakeImageStore(), input: event })).id);
     }
 
-    await updateVenueAccessibility({ supabase, id: venue!.id, accessibility: ["Elevador", "Piso tátil"] });
+    await updateVenue({ supabase, id: venue!.id, input: venueInput({ accessibility: ["Elevador", "Piso tátil"] }) });
 
     expect(await listVenues({ supabase, city: city.slug })).toEqual([
       expect.objectContaining({ name: "Teatro", accessibility: ["Elevador", "Piso tátil"] }),
@@ -220,7 +263,7 @@ describe("Venue Accessibility", () => {
       .single();
 
     await expect(
-      updateVenueAccessibility({ supabase: other.supabase, id: venue!.id, accessibility: ["Elevador"] }),
+      updateVenue({ supabase: other.supabase, id: venue!.id, input: venueInput({ accessibility: ["Elevador"] }) }),
     ).rejects.toThrow(VenueNotFound);
     expect(await getVenue({ supabase: other.supabase, id: venue!.id })).toBeNull();
     expect((await getVenue({ supabase: admin, id: venue!.id }))!.accessibility).toBeNull();

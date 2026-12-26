@@ -15,7 +15,7 @@ export const metadata: Metadata = {
     title: "Borali",
   },
   icons: {
-    apple: [{ url: "/icones/apple-touch-icon.png", sizes: "180x180" }],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
   },
 };
 

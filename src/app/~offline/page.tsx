@@ -4,7 +4,7 @@ export const metadata: Metadata = {
   title: "Sem conexão",
 };
 
-export default function SemConexao() {
+export default function Offline() {
   return (
     <main>
       <h1>Sem conexão</h1>

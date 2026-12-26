@@ -1,0 +1,385 @@
+"use client";
+
+import { startTransition, useActionState, useState, useTransition, type ReactNode } from "react";
+import type { FoundVenue, SavedVenue } from "@/use-cases/search-venues";
+import type { EventStatus } from "@/use-cases/get-agenda";
+import type { EventVenue } from "@/use-cases/create-event";
+import { ageRatings, accessibilityFeatures } from "@/use-cases/extract-drafts";
+import type { CuratedCity } from "@/use-cases/members";
+import type { Draft } from "@/use-cases/review";
+import { statusLabel } from "@/lib/format";
+import type { EventField } from "../read-event";
+import { findVenues, publishEvent, type EventFormState } from "./actions";
+
+export type InitialValues = Omit<Draft, "id" | "city" | "post">;
+
+/** The published Event, as the Curator sees it next to each field of an Update. */
+export type CurrentEvent = { status: EventStatus; values: Record<EventField, string>; hasNewFlyer: boolean };
+
+type Props = {
+  cities: CuratedCity[];
+  initialCity: string;
+  formats: string[];
+  categories: string[];
+  regionsByCity: Record<string, string[]>;
+  initial?: InitialValues;
+  /** In a Review the flyer comes from the Post, so the URL field goes away. */
+  action?: (state: EventFormState, form: FormData) => Promise<EventFormState>;
+  label?: string;
+  /** In an Update, only the checked fields are submitted. */
+  current?: CurrentEvent;
+};
+
+export function EventForm({
+  cities,
+  initialCity,
+  formats,
+  categories,
+  regionsByCity,
+  initial,
+  action,
+  label = "Publicar Evento",
+  current,
+}: Props) {
+  const [state, submit, submitting] = useActionState<EventFormState, FormData>(action ?? publishEvent, {});
+  const [city, setCity] = useState(initialCity);
+  const initialSessions = initial?.sessions ?? [];
+  const [sessions, setSessions] = useState(initialSessions.length > 0 ? initialSessions.map((_, index) => index) : [0]);
+
+  return (
+    <form
+      className="form"
+      onSubmit={(event) => {
+        // Without the action prop, React does not clear the fields when the server returns an error.
+        event.preventDefault();
+        const input = new FormData(event.currentTarget);
+        startTransition(() => submit(input));
+      }}
+    >
+      {cities.length > 1 ? (
+        <label>
+          Cidade
+          <select name="city" value={city} onChange={(event) => setCity(event.target.value)}>
+            {cities.map((c) => (
+              <option key={c.slug} value={c.slug}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : (
+        <input type="hidden" name="city" value={city} />
+      )}
+      {current && <EventOnlyChanges current={current} />}
+      <Field field="title" name="o título" current={current}>
+        <label>
+          Título
+          <input name="title" required defaultValue={initial?.title} />
+        </label>
+      </Field>
+      <Field field="description" name="a descrição" current={current}>
+        <label>
+          Descrição
+          <textarea name="description" rows={4} defaultValue={initial?.description} />
+        </label>
+      </Field>
+      {!action && (
+        <label>
+          Imagem (URL do flyer)
+          <input name="image" type="url" />
+        </label>
+      )}
+      <Field field="format" name="o Formato" current={current}>
+        <label>
+          Formato
+          <select name="format" required defaultValue={initial?.format ?? ""}>
+            <option value="" disabled>
+              Escolha
+            </option>
+            {formats.map((format) => (
+              <option key={format}>{format}</option>
+            ))}
+          </select>
+        </label>
+      </Field>
+      <Field field="categories" name="as Categorias" current={current}>
+        <fieldset>
+          <legend>Categorias</legend>
+          {categories.map((category) => (
+            <label key={category} className="option">
+              <input
+                type="checkbox"
+                name="category"
+                value={category}
+                defaultChecked={initial?.categories.includes(category)}
+              />{" "}
+              {category}
+            </label>
+          ))}
+        </fieldset>
+      </Field>
+
+      <Field field="venue" name="o Local de todas as Sessões" current={current}>
+        <VenuePicker
+          key={city}
+          city={city}
+          regions={regionsByCity[city] ?? []}
+          initialVenue={initial?.venue ?? ""}
+        />
+      </Field>
+
+      <Field field="sessions" name="as Sessões" current={current}>
+        <fieldset>
+          <legend>Sessões (horário de {cities.find((c) => c.slug === city)?.name})</legend>
+          {sessions.map((key, index) => (
+            <div key={key} className="session">
+              <label>
+                Início da Sessão {index + 1}
+                <input name="start" type="datetime-local" required defaultValue={initialSessions[key]?.start} />
+              </label>
+              <label>
+                Fim (opcional)
+                <input name="end" type="datetime-local" defaultValue={initialSessions[key]?.end ?? undefined} />
+              </label>
+              {sessions.length > 1 && (
+                <button type="button" onClick={() => setSessions(sessions.filter((s) => s !== key))}>
+                  Remover Sessão {index + 1}
+                </button>
+              )}
+            </div>
+          ))}
+          <button type="button" onClick={() => setSessions([...sessions, Math.max(...sessions) + 1])}>
+            Adicionar Sessão
+          </button>
+        </fieldset>
+      </Field>
+
+      <OptionalFields initial={initial} current={current} />
+
+      {state.error && <p role="alert">{state.error}</p>}
+      <button type="submit" disabled={submitting}>
+        {submitting ? "Publicando…" : label}
+      </button>
+    </form>
+  );
+}
+
+/** In an Update, a field only counts if checked: while disabled, the browser neither validates nor submits it. */
+function Field({
+  field,
+  name,
+  current,
+  children,
+}: {
+  field: EventField;
+  name: string;
+  current?: CurrentEvent;
+  children: ReactNode;
+}) {
+  if (!current) return children;
+  return (
+    <Change field={field} name={name} today={current.values[field]}>
+      {children}
+    </Change>
+  );
+}
+
+function Change({ field, name, today, children }: { field: string; name: string; today?: string; children?: ReactNode }) {
+  const [checked, setChecked] = useState(false);
+  return (
+    <div className="change">
+      <label className="option">
+        <input
+          type="checkbox"
+          name="apply"
+          value={field}
+          checked={checked}
+          onChange={(event) => setChecked(event.target.checked)}
+        />{" "}
+        Mudar {name}
+      </label>
+      {today !== undefined && <p className="today">Hoje: {today || "não informado"}</p>}
+      {children && (
+        <fieldset disabled={!checked} aria-label={`Mudar ${name}`}>
+          {children}
+        </fieldset>
+      )}
+    </div>
+  );
+}
+
+/** What only exists in an already published Event: the Status and the flyer swap. */
+function EventOnlyChanges({ current }: { current: CurrentEvent }) {
+  return (
+    <>
+      <Change field="status" name="o Status" today={statusLabel[current.status]}>
+        <label>
+          Status do Evento
+          <select name="status" defaultValue={current.status}>
+            {Object.entries(statusLabel).map(([status, name]) => (
+              <option key={status} value={status}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
+      </Change>
+      {current.hasNewFlyer && <Change field="flyer" name="a imagem para o flyer deste post" />}
+    </>
+  );
+}
+
+/** Empty means "not informed". */
+function OptionalFields({ initial, current }: { initial?: InitialValues; current?: CurrentEvent }) {
+  const kidsArea = initial?.kidsArea;
+  return (
+    <>
+      <Field field="ageRating" name="a classificação indicativa" current={current}>
+        <label>
+          Classificação indicativa
+          <select name="ageRating" defaultValue={initial?.ageRating ?? ""}>
+            <option value="">Não informado</option>
+            {ageRatings.map((ageRating) => (
+              <option key={ageRating} value={ageRating}>
+                {ageRating === "L" ? "Livre" : `${ageRating} anos`}
+              </option>
+            ))}
+          </select>
+        </label>
+      </Field>
+      <Field field="kidsArea" name="o espaço kids" current={current}>
+        <label>
+          Espaço kids
+          <select name="kids-area" defaultValue={kidsArea == null ? "" : kidsArea ? "yes" : "no"}>
+            <option value="">Não informado</option>
+            <option value="yes">Sim</option>
+            <option value="no">Não</option>
+          </select>
+        </label>
+      </Field>
+      <Field field="accessibility" name="a Acessibilidade do Evento" current={current}>
+        <fieldset>
+          <legend>Acessibilidade do Evento (nada marcado: não informado)</legend>
+          {accessibilityFeatures.map((feature) => (
+            <label key={feature} className="option">
+              <input
+                type="checkbox"
+                name="accessibility"
+                value={feature}
+                defaultChecked={initial?.accessibility?.includes(feature)}
+              />{" "}
+              {feature}
+            </label>
+          ))}
+        </fieldset>
+      </Field>
+      <Field field="socials" name="as redes" current={current}>
+        <label>
+          Redes (uma por linha; vazio: não informado)
+          <textarea name="socials" rows={2} defaultValue={initial?.socials?.join("\n")} />
+        </label>
+      </Field>
+    </>
+  );
+}
+
+function VenuePicker({ city, regions, initialVenue }: { city: string; regions: string[]; initialVenue: string }) {
+  const [search, setSearch] = useState(initialVenue);
+  const [result, setResult] = useState<{ saved: SavedVenue[]; found: FoundVenue[] } | null>(
+    initialVenue ? { saved: [], found: [] } : null,
+  );
+  const [hasSearched, setHasSearched] = useState(false);
+  const [choice, setCurrentChoice] = useState<string>(initialVenue ? "text" : "");
+  const [region, setRegion] = useState("");
+  const setChoice = (nova: string) => {
+    setCurrentChoice(nova);
+    setRegion("");
+  };
+  const [searching, startSearch] = useTransition();
+
+  const runSearch = () =>
+    startSearch(async () => {
+      setResult(await findVenues(city, search));
+      setHasSearched(true);
+      setChoice("");
+    });
+
+  const found = result?.found.find((venue) => `found:${venue.googlePlaceId}` === choice);
+  const venue: EventVenue | null = choice.startsWith("saved:")
+    ? { type: "saved", id: Number(choice.slice("saved:".length)) }
+    : found
+      ? { type: "found", venue: found, region: region || null }
+      : choice === "text"
+        ? { type: "text", text: search }
+        : null;
+
+  return (
+    <fieldset>
+      <legend>Local</legend>
+      <input type="hidden" name="venue" value={venue ? JSON.stringify(venue) : ""} />
+      <label>
+        Buscar Local
+        <input
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              runSearch();
+            }
+          }}
+        />
+      </label>
+      <button type="button" onClick={runSearch} disabled={searching || !search.trim()}>
+        {searching ? "Buscando…" : "Buscar"}
+      </button>
+      {result && (
+        <div role="radiogroup" aria-label="Resultados da busca de Local">
+          {result.saved.map((saved) => (
+            <label key={saved.id} className="option">
+              <input
+                type="radio"
+                name="venue-choice"
+                checked={choice === `saved:${saved.id}`}
+                onChange={() => setChoice(`saved:${saved.id}`)}
+              />{" "}
+              {saved.name} ({saved.municipality}) · já cadastrado
+            </label>
+          ))}
+          {result.found.map((found) => (
+            <label key={found.googlePlaceId} className="option">
+              <input
+                type="radio"
+                name="venue-choice"
+                checked={choice === `found:${found.googlePlaceId}`}
+                onChange={() => setChoice(`found:${found.googlePlaceId}`)}
+              />{" "}
+              {found.name}, {found.address}
+            </label>
+          ))}
+          <label className="option">
+            <input
+              type="radio"
+              name="venue-choice"
+              checked={choice === "text"}
+              onChange={() => setChoice("text")}
+            />{" "}
+            {hasSearched && result.saved.length + result.found.length === 0 ? "Nada encontrado. " : ""}Usar “{search}”
+            como texto livre
+          </label>
+        </div>
+      )}
+      {found && regions.length > 0 && (
+        <label>
+          Região
+          <select value={region} onChange={(event) => setRegion(event.target.value)}>
+            <option value="">Sem Região</option>
+            {regions.map((name) => (
+              <option key={name}>{name}</option>
+            ))}
+          </select>
+        </label>
+      )}
+    </fieldset>
+  );
+}

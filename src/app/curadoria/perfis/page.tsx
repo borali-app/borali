@@ -1,77 +1,77 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { listarPerfisFonte, type EstadoDoPerfil } from "@/casos-de-uso/perfis-fonte";
-import { formatarDataHora } from "@/lib/formatar";
-import { membroAtual } from "@/lib/sessao";
-import { mudarEstado } from "./acoes";
-import { FormularioDePerfil } from "./formulario-de-perfil";
+import { listSourceProfiles, type ProfileState } from "@/use-cases/source-profiles";
+import { formatDateTime } from "@/lib/format";
+import { currentMember } from "@/lib/session";
+import { changeState } from "./actions";
+import { ProfileForm } from "./profile-form";
 
 export const metadata: Metadata = {
   title: "Perfis-fonte",
   robots: { index: false },
 };
 
-const nomesDosEstados: Record<EstadoDoPerfil, string> = {
-  autorizado: "coleta ativa",
-  pausado: "pausado",
-  recusou: "recusou",
+const stateLabels: Record<ProfileState, string> = {
+  authorized: "coleta ativa",
+  paused: "pausado",
+  declined: "recusou",
 };
 
-export default function PerfisFonte({ searchParams }: PageProps<"/curadoria/perfis">) {
+export default function SourceProfiles({ searchParams }: PageProps<"/curadoria/perfis">) {
   return (
     <main>
       <h1>Perfis-fonte</h1>
       <p>Perfis do Instagram que autorizaram a coleta diária. Quem recusou nunca é coletado.</p>
       <Suspense fallback={<p>Carregando…</p>}>
-        <Perfis searchParams={searchParams} />
+        <Profiles searchParams={searchParams} />
       </Suspense>
     </main>
   );
 }
 
-async function Perfis({ searchParams }: Pick<PageProps<"/curadoria/perfis">, "searchParams">) {
-  const { supabase, membro } = await membroAtual();
-  const parametros = await searchParams;
-  const cidade = membro.cidades.find((c) => c.slug === parametros.cidade) ?? membro.cidades[0];
-  if (!cidade) return <p>Nenhuma Cidade atribuída ainda. Fale com um Admin.</p>;
-  const perfis = await listarPerfisFonte({ supabase, cidade: cidade.slug });
+async function Profiles({ searchParams }: Pick<PageProps<"/curadoria/perfis">, "searchParams">) {
+  const { supabase, member } = await currentMember();
+  const query = await searchParams;
+  const city = member.cities.find((c) => c.slug === query.cidade) ?? member.cities[0];
+  if (!city) return <p>Nenhuma Cidade atribuída ainda. Fale com um Admin.</p>;
+  const profiles = await listSourceProfiles({ supabase, city: city.slug });
 
   return (
     <>
       <p>
-        <Link href="/curadoria">Curadoria</Link> · {cidade.nome}
+        <Link href="/curadoria">Curadoria</Link> · {city.name}
       </p>
-      <FormularioDePerfil cidade={cidade.slug} />
+      <ProfileForm city={city.slug} />
 
-      <h2>Cadastrados ({perfis.length})</h2>
-      {perfis.length === 0 ? (
+      <h2>Cadastrados ({profiles.length})</h2>
+      {profiles.length === 0 ? (
         <p>Nenhum Perfil-fonte cadastrado.</p>
       ) : (
         <ul>
-          {perfis.map((perfil) => (
-            <li key={perfil.id}>
-              <a href={`https://www.instagram.com/${perfil.usuario}/`}>@{perfil.usuario}</a> ·{" "}
-              {nomesDosEstados[perfil.estado]}
-              {perfil.coletadoEm &&
-                ` · última coleta em ${formatarDataHora(new Date(perfil.coletadoEm), cidade.fusoHorario)}`}
-              {perfil.estado === "autorizado" && perfil.falha && (
+          {profiles.map((profile) => (
+            <li key={profile.id}>
+              <a href={`https://www.instagram.com/${profile.username}/`}>@{profile.username}</a> ·{" "}
+              {stateLabels[profile.state]}
+              {profile.collectedAt &&
+                ` · última coleta em ${formatDateTime(new Date(profile.collectedAt), city.timeZone)}`}
+              {profile.state === "authorized" && profile.failure && (
                 <p role="alert">
-                  Falhou em {formatarDataHora(new Date(perfil.falhouEm!), cidade.fusoHorario)}: {perfil.falha}
+                  Falhou em {formatDateTime(new Date(profile.failedAt!), city.timeZone)}: {profile.failure}
                 </p>
               )}
-              {perfil.estado === "autorizado" && (
-                <form action={mudarEstado.bind(null, perfil.id, "pausado")} className="em-linha">
+              {profile.state === "authorized" && (
+                <form action={changeState.bind(null, profile.id, "paused")} className="inline">
                   <button type="submit">Pausar</button>
                 </form>
               )}
-              {perfil.estado !== "autorizado" && (
-                <form action={mudarEstado.bind(null, perfil.id, "autorizado")} className="em-linha">
-                  <button type="submit">{perfil.estado === "pausado" ? "Retomar" : "Autorizou"}</button>
+              {profile.state !== "authorized" && (
+                <form action={changeState.bind(null, profile.id, "authorized")} className="inline">
+                  <button type="submit">{profile.state === "paused" ? "Retomar" : "Autorizou"}</button>
                 </form>
               )}
-              {perfil.estado !== "recusou" && (
-                <form action={mudarEstado.bind(null, perfil.id, "recusou")} className="em-linha">
+              {profile.state !== "declined" && (
+                <form action={changeState.bind(null, profile.id, "declined")} className="inline">
                   <button type="submit">Recusou</button>
                 </form>
               )}

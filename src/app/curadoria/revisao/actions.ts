@@ -1,0 +1,87 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { supabaseImageStore } from "@/adapters/supabase-image-store";
+import { PermissionDenied } from "@/use-cases/create-event";
+import {
+  approveAsUpdate,
+  approveAsDuplicate,
+  approveDraft,
+  DraftNotFound,
+  rejectDraft,
+} from "@/use-cases/review";
+import { userSupabase } from "@/lib/session";
+import { serverSupabase } from "@/lib/server-supabase";
+import type { EventFormState } from "../eventos/novo/actions";
+import { readEvent, readChanges } from "../eventos/read-event";
+
+export async function approve(id: number, _: EventFormState, form: FormData): Promise<EventFormState> {
+  const parsed = readEvent(form);
+  if ("error" in parsed) return parsed;
+
+  let event: number;
+  try {
+    ({ id: event } = await approveDraft({
+      supabase: await userSupabase(),
+      imageStore: supabaseImageStore(serverSupabase()),
+      id,
+      input: parsed.input,
+    }));
+  } catch (error) {
+    if (error instanceof DraftNotFound || error instanceof PermissionDenied) return { error: error.message };
+    console.error(error);
+    return { error: "Não foi possível aprovar o Rascunho." };
+  }
+  redirect(`/${parsed.input.city}/eventos/${event}`);
+}
+
+export async function approveDuplicate(id: number, city: string, eventId: number): Promise<void> {
+  try {
+    await approveAsDuplicate({
+      supabase: await userSupabase(),
+      imageStore: supabaseImageStore(serverSupabase()),
+      id,
+      eventId,
+    });
+  } catch (error) {
+    if (!(error instanceof DraftNotFound)) throw error;
+    redirect(`/curadoria/revisao?cidade=${city}`);
+  }
+  redirect(`/${city}/eventos/${eventId}`);
+}
+
+export async function approveUpdate(
+  id: number,
+  city: string,
+  eventId: number,
+  _: EventFormState,
+  form: FormData,
+): Promise<EventFormState> {
+  const parsed = readChanges(form);
+  if ("error" in parsed) return parsed;
+
+  try {
+    await approveAsUpdate({
+      supabase: await userSupabase(),
+      imageStore: supabaseImageStore(serverSupabase()),
+      id,
+      city,
+      eventId,
+      changes: parsed.input,
+    });
+  } catch (error) {
+    if (error instanceof DraftNotFound || error instanceof PermissionDenied) return { error: error.message };
+    console.error(error);
+    return { error: "Não foi possível atualizar o Evento." };
+  }
+  redirect(`/${city}/eventos/${eventId}`);
+}
+
+export async function reject(id: number, city: string): Promise<void> {
+  try {
+    await rejectDraft({ supabase: await userSupabase(), imageStore: supabaseImageStore(serverSupabase()), id });
+  } catch (error) {
+    if (!(error instanceof DraftNotFound)) throw error;
+  }
+  redirect(`/curadoria/revisao?cidade=${city}`);
+}

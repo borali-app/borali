@@ -10,8 +10,8 @@ Agregador de agendas culturais por cidade (começando por Natal/RN), em PWA com 
 - **Mapa Cultural de Natal** (Cadastro cultural da Funcarte): entra no MVP se a Funcarte liberar acesso à API a tempo, sem bloquear o lançamento. Eventos viram Rascunhos (com Revisão e deduplicação); Espaços viram Locais pré-cadastrados, sincronizados periodicamente e corrigíveis pelo Curador; Agentes não geram páginas em massa: a página de Produtor é criada ao associar o Agente a um Evento, e o ID do Agente serve para a verificação.
 - **Origem do Rascunho**: Post coletado, Envio de Produtor ou Importação do Cadastro cultural; o crédito no Evento segue a origem (Perfil-fonte, Produtor ou Mapa Cultural de Natal).
 - **Extração**: LLM com visão lê flyer + legenda e gera Rascunhos; um Post coletado pode gerar vários.
-- **Deduplicação de coleta**: Posts coletados indexados pelo ID do Instagram com status `pendente | processado | descartado`; coleta ignora IDs já vistos.
-- **Revisão**: obrigatória para tudo, exceto Eventos e edições de Produtor verificado, publicados direto e moderados depois ([ADR 0004](./docs/adr/0004-produtor-verificado-publica-sem-revisao.md)). Curador aprova como novo Evento, duplicata ou Atualização, ou rejeita. Rascunho rejeitado é apagado; o Post fica `descartado` com dados mínimos.
+- **Deduplicação de coleta**: Posts coletados indexados pelo ID do Instagram com status `pending | processed | discarded`; coleta ignora IDs já vistos.
+- **Revisão**: obrigatória para tudo, exceto Eventos e edições de Produtor verificado, publicados direto e moderados depois ([ADR 0004](./docs/adr/0004-produtor-verificado-publica-sem-revisao.md)). Curador aprova como novo Evento, duplicata ou Atualização, ou rejeita. Rascunho rejeitado é apagado; o Post fica `discarded` com dados mínimos.
 - **Papéis**: Admin (global: Cidades, Categorias, Curadores); Curador (por Cidade: Revisão e Perfis-fonte); Produtor cultural (fase 2; cadastro com nome, e-mail, telefone, CPF, CNPJ opcional e registro cultural opcional, que torna Produtor verificado); público sem conta. Login de Curador, Admin e Produtor: Google (principal, sem custo de e-mail) e magic link como alternativa para quem não tem conta Google.
 - **Evento**: uma ou mais Sessões; Local via busca em mapa (Google Places) com fallback para texto livre; uma ou mais Categorias e exatamente um Formato, de listas globais; Status Confirmado/Adiado/Cancelado; encerrado sai da agenda mas a página continua no ar.
 - **Campos do Evento**: título, descrição (inclui serviços extras), imagem/banner (JPG/PNG/WebP, ≤ 5 MB, ≥ 1080 px de largura; recomendado 1080×1350; cópia no nosso storage), gratuito sim/não + valor mínimo e máximo opcional, couvert artístico, link de ingresso, link de origem / redes sociais, Produtor cultural.
@@ -60,10 +60,10 @@ pnpm dev
 Para entrar na curadoria (`/curadoria`), convide o primeiro Admin pelo SQL Editor; os próximos são convidados pela tela:
 
 ```sql
-insert into public.membro (email, papel) values ('voce@exemplo.com', 'admin');
+insert into public.member (email, role) values ('voce@exemplo.com', 'admin');
 ```
 
-Localmente, o link de acesso por e-mail chega no Mailpit (`pnpm exec supabase start` sem `-x mailpit`). Em produção, configure no Supabase Auth o provedor Google, o SMTP, a URL do site com `/auth/confirmar` nas Redirect URLs e o hook `before_user_created` apontando para `public.so_convidados`. Mantenha **Confirm email** ligado: o hook só confere o convite, quem prova a posse do e-mail é a confirmação.
+Localmente, o link de acesso por e-mail chega no Mailpit (`pnpm exec supabase start` sem `-x mailpit`). Em produção, configure no Supabase Auth o provedor Google, o SMTP, a URL do site com `/auth/confirmar` nas Redirect URLs e o hook `before_user_created` apontando para `public.only_invited`. Mantenha **Confirm email** ligado: o hook só confere o convite, quem prova a posse do e-mail é a confirmação.
 
 Para extrair Rascunhos ao colar link de post, defina `GEMINI_API_KEY`. Sem ela, o post fica pendente e pode ser extraído de novo depois na tela de Revisão.
 

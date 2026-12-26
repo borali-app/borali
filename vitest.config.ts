@@ -7,6 +7,6 @@ export default defineConfig({
   },
   test: {
     include: ["src/**/*.test.ts"],
-    globalSetup: ["src/testes/supabase-local.ts"],
+    globalSetup: ["src/testing/local-supabase.ts"],
   },
 });

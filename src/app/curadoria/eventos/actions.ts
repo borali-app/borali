@@ -3,8 +3,10 @@
 import { notFound, redirect } from "next/navigation";
 import { supabaseImageStore } from "@/adapters/supabase-image-store";
 import { PermissionDenied } from "@/use-cases/create-event";
-import { editEvent, EventNotFound, setEventPublished } from "@/use-cases/curated-events";
+import { editEvent, setEventPublished } from "@/use-cases/curated-events";
+import { EventNotFound } from "@/use-cases/event-not-found";
 import { removeUnusedImages } from "@/use-cases/past-events";
+import { changeRecurrence, frequencies, InvalidRecurrence, type RecurrenceChanges } from "@/use-cases/recurrence";
 import { systemClock } from "@/lib/clock";
 import { serverSupabase } from "@/lib/server-supabase";
 import { userSupabase } from "@/lib/session";
@@ -46,4 +48,34 @@ export async function changePublication(id: number, published: boolean): Promise
     throw error;
   }
   redirect(`/curadoria/eventos/${id}`);
+}
+
+export type RecurrenceFormState = { error?: string };
+
+export async function saveRecurrence(id: number, _: RecurrenceFormState, form: FormData): Promise<RecurrenceFormState> {
+  const text = (field: string) => String(form.get(field) ?? "").trim();
+  const frequency = frequencies.find((option) => option === text("frequency"));
+  if (!frequency) return { error: "Escolha de quanto em quanto tempo o Evento se repete." };
+  return applyRecurrence(id, {
+    rule: { frequency, start: text("start"), end: text("end") || null, until: text("until") || null },
+  });
+}
+
+export async function pauseRecurrence(id: number, paused: boolean): Promise<RecurrenceFormState> {
+  return applyRecurrence(id, { paused });
+}
+
+export async function endRecurrence(id: number): Promise<RecurrenceFormState> {
+  return applyRecurrence(id, { end: "today" });
+}
+
+async function applyRecurrence(id: number, changes: RecurrenceChanges): Promise<RecurrenceFormState> {
+  try {
+    await changeRecurrence({ supabase: await userSupabase(), clock: systemClock, id, changes });
+  } catch (error) {
+    if (error instanceof EventNotFound || error instanceof InvalidRecurrence) return { error: error.message };
+    console.error(error);
+    return { error: "Não foi possível salvar a Recorrência." };
+  }
+  redirect(`/curadoria/eventos/${id}?salvo=1`);
 }

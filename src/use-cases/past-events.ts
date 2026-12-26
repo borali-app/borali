@@ -11,7 +11,7 @@ export const notOverAt = (instant: Date) =>
 
 /**
  * Deletes the images of Events over for more than 7 days, to save storage. Runs with the secret key, from the cron.
- * Postponed Events keep theirs: they are waiting for a new date.
+ * Postponed Events and those with a paused Recurrence keep theirs: they are waiting for new dates.
  */
 export async function removePastEventImages({
   supabase,
@@ -25,11 +25,13 @@ export async function removePastEventImages({
   const limit = new Date(clock.now().getTime() - IMAGE_RETENTION_MS);
   const { data, error } = await supabase
     .from("event")
-    .select("id, image_url, layout_image_url, session!inner(id), current:session()")
+    .select("id, image_url, layout_image_url, session!inner(id), current:session(), paused:recurrence()")
     .neq("status", "postponed")
     .or("image_url.not.is.null,layout_image_url.not.is.null")
     .or(notOverAt(limit), { referencedTable: "current" })
     .is("current", null)
+    .eq("paused.paused", true)
+    .is("paused", null)
     .order("id")
     .limit(CLEANUP_BATCH)
     .overrideTypes<{ id: number; image_url: string | null; layout_image_url: string | null }[], { merge: false }>();

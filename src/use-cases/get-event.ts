@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { LineupItem } from "@/lib/lineup";
 import type { EventStatus, VenueAccessibilityFeature } from "./get-agenda";
+import { toRecurrence, type Recurrence, type RecurrenceRow } from "./recurrence";
 import type { AgeRating, AccessibilityFeature, ParkingOption } from "./review";
 
 /** Without an id, it is a free-text place that has not become a Venue. */
@@ -28,6 +29,7 @@ export type EventDetails = {
   categories: string[];
   city: { slug: string; name: string; timeZone: string };
   sessions: EventSession[];
+  recurrence: Recurrence | null;
   ageRating: AgeRating | null;
   kidsArea: boolean | null;
   isFree: boolean | null;
@@ -61,6 +63,7 @@ type EventRow = {
     venue_text: string | null;
     venue: (Omit<SessionVenue, "id" | "googlePlaceId"> & { id: number; google_place_id: string | null }) | null;
   }[];
+  recurrence: RecurrenceRow | null;
   age_rating: AgeRating | null;
   kids_area: boolean | null;
   is_free: boolean | null;
@@ -106,7 +109,7 @@ async function fetchEvent(supabase: SupabaseClient, id: number): Promise<EventDe
   const { data, error } = await supabase
     .from("event")
     .select(
-      "id, unpublished_at, title, description, image_url, status, city!inner(slug, name, time_zone), format(name), category(name), session(starts_at, ends_at, venue_text, venue(id, name, municipality, address, latitude, longitude, google_place_id, accessibility)), age_rating, kids_area, is_free, price_min, price_max, cover_charge, ticket_url, lineup, parking, contact, layout_image_url, accessibility, socials, event_source(collected_post(profile, link))",
+      "id, unpublished_at, title, description, image_url, status, city!inner(slug, name, time_zone), format(name), category(name), session(starts_at, ends_at, venue_text, venue(id, name, municipality, address, latitude, longitude, google_place_id, accessibility)), recurrence(frequency, start_day, start_time, end_time, until, paused), age_rating, kids_area, is_free, price_min, price_max, cover_charge, ticket_url, lineup, parking, contact, layout_image_url, accessibility, socials, event_source(collected_post(profile, link))",
     )
     .eq("id", id)
     .order("starts_at", { referencedTable: "session" })
@@ -131,6 +134,7 @@ async function fetchEvent(supabase: SupabaseClient, id: number): Promise<EventDe
       end: session.ends_at ? new Date(session.ends_at) : null,
       venue: sessionVenue(session),
     })),
+    recurrence: data.recurrence && toRecurrence(data.recurrence),
     ageRating: data.age_rating,
     kidsArea: data.kids_area,
     isFree: data.is_free,

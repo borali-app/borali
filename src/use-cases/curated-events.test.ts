@@ -5,7 +5,8 @@ import { fakeImageStore, testFlyer } from "@/testing/fake-image-store";
 import { fakeExtractor, extractedDraft } from "@/testing/fake-extractor";
 import { anonymousSupabase, signedInMember } from "@/testing/test-member";
 import { testSupabase } from "@/testing/test-supabase";
-import { editEvent, EventNotFound, listCuratedEvents, setEventPublished } from "./curated-events";
+import { editEvent, listCuratedEvents, setEventPublished } from "./curated-events";
+import { EventNotFound } from "./event-not-found";
 import { extractDrafts } from "./extract-drafts";
 import { getAgenda } from "./get-agenda";
 import { getCuratedEvent, getEvent } from "./get-event";
@@ -64,7 +65,7 @@ describe("listCuratedEvents", () => {
 
     expect(await listCuratedEvents({ supabase, clock, city: city.slug, filter: "past" })).toEqual({
       events: [
-        expect.objectContaining({ title: "Encerrado", status: "confirmed", isPublished: true, session: new Date("2031-03-19T20:00:00Z") }),
+        expect.objectContaining({ title: "Encerrado", status: "confirmed", isPublished: true, isPaused: false, session: new Date("2031-03-19T20:00:00Z") }),
       ],
       hasMore: false,
     });
@@ -88,7 +89,7 @@ describe("listCuratedEvents", () => {
       (await listCuratedEvents({ supabase, clock, city: city.slug, filter })).events;
 
     expect(await list("current")).toEqual([
-      { id, title: "Forró 100% novo", status: "confirmed", isPublished: false, session: new Date("2031-03-25T20:00:00Z") },
+      { id, title: "Forró 100% novo", status: "confirmed", isPublished: false, isPaused: false, session: new Date("2031-03-25T20:00:00Z") },
     ]);
     expect((await list({ title: "forró" })).map((event) => event.title)).toEqual(["Forró 100% novo", "Forró antigo"]);
     expect((await list({ title: "0%" })).map((event) => event.title)).toEqual(["Forró 100% novo"]);

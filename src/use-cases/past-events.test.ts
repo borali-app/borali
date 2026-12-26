@@ -38,6 +38,15 @@ describe("removePastEventImages", () => {
       sessions: [{ start: "2020-03-10T20:00:00Z", end: "2020-03-13T12:00:01Z", venue: "Ribeira" }],
     });
     const waiting = await eventOver(city, "Adiado", { imageUrl: postponed, status: "postponed" });
+    const paused = await eventOver(city, "Programação pausada", { imageUrl: "https://exemplo.com/pausada.jpg" });
+    await admin.from("recurrence").insert({
+      event_id: paused.id,
+      frequency: "weekly",
+      start_day: "2020-03-10",
+      start_time: "20:00",
+      paused: true,
+      venue_text: "Ribeira",
+    });
     const deleted = vi.spyOn(imageStore, "deletePublishedImage");
 
     expect(await removePastEventImages({ supabase: admin, imageStore, clock })).toEqual({ cleaned: 3, failures: 0 });
@@ -46,6 +55,7 @@ describe("removePastEventImages", () => {
     expect(await imagesOf(current.id)).toEqual([shared, null]);
     expect(await imagesOf(lastWeek.id)).toEqual([recent, null]);
     expect(await imagesOf(waiting.id)).toEqual([postponed, null]);
+    expect(await imagesOf(paused.id)).toEqual(["https://exemplo.com/pausada.jpg", null]);
     expect(deleted.mock.calls.map(([name]) => name).sort()).toEqual([`flyer-${city.id}.webp`, `layout-${city.id}.webp`]);
 
     // Once the last Event using the shared file is over, it goes too; a failure leaves the link for the next run.

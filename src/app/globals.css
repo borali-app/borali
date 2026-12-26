@@ -60,6 +60,18 @@ body {
   gap: 0.25rem;
 }
 
+/* A long option in a select must not make the page wider than the phone. */
+.form,
+.form label,
+.form fieldset,
+.session {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.form fieldset {
+  min-width: 0;
+}
+
 .form label.option {
   display: flex;
   align-items: center;

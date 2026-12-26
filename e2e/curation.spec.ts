@@ -29,6 +29,7 @@ test("a Curator signs in by link, creates an Event and sees it in the Natal agen
   await page.getByLabel("Literatura").check();
   await page.getByLabel("Buscar Local").fill("Beco da Lama");
   await page.getByRole("button", { name: "Buscar", exact: true }).click();
+  await expect(page.getByText("A busca no Google falhou")).toBeVisible();
   await page.getByLabel(/Usar “Beco da Lama” como texto livre/).check();
   await page.getByLabel("Início da Sessão 1").fill(`${dayInFortaleza(1)}T19:00`);
   await page.getByRole("button", { name: "Adicionar Sessão" }).click();

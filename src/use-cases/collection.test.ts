@@ -88,7 +88,7 @@ describe("daily collection", () => {
       fakeInstagram({
         [agenda]: [
           post,
-          instagramPost({ imageUrl: null }),
+          instagramPost({ imageUrls: [] }),
           instagramPost({ publishedAt: "2026-11-30T12:00:00Z" }),
         ],
       }),
@@ -125,7 +125,7 @@ describe("daily collection", () => {
     await registerPostByLink({
       supabase,
       imageStore: fakeImageStore(),
-      input: { city: city.slug, link: `https://www.instagram.com/reel/${pasted.code}/`, profile: agenda, caption: "", image: testFlyer },
+      input: { city: city.slug, link: `https://www.instagram.com/reel/${pasted.code}/`, profile: agenda, caption: "", images: [testFlyer] },
     });
     const instagram = fakeInstagram({ [agenda]: [pasted, instagramPost()] });
 
@@ -175,12 +175,15 @@ describe("daily collection", () => {
 });
 
 describe("pasting a link from a Business profile", () => {
-  it("fetches flyer and caption from Instagram when the Curator attaches none", async () => {
+  it("fetches every image and the caption from Instagram when the Curator attaches none", async () => {
     const { city, supabase } = await setUpCurator();
     const agenda = username();
-    const post = instagramPost({ caption: "Sarau quinta!" });
+    const post = instagramPost({
+      caption: "Sarau quinta!",
+      imageUrls: ["https://cdn.instagram.exemplo/capa.jpg", "https://cdn.instagram.exemplo/sarau.jpg"],
+    });
     const imageStore = fakeImageStore();
-    const instagram = fakeInstagram({ [agenda]: [instagramPost(), post] }, { [post.imageUrl!]: testFlyer });
+    const instagram = fakeInstagram({ [agenda]: [instagramPost(), post] }, { [post.imageUrls[1]]: testFlyer });
 
     const registered = await registerPostByLink({
       supabase,
@@ -192,10 +195,13 @@ describe("pasting a link from a Business profile", () => {
     expect(registered).toHaveProperty("id");
     const extractor = fakeExtractor({ drafts: [] });
     await extractPending({ supabase, imageStore, extractor, clock, city: city.slug, deadline: new Date("2026-12-15") });
-    expect(extractor.inputs[0]).toMatchObject({ image: testFlyer, caption: "Sarau quinta!" });
+    expect(extractor.inputs[0]).toMatchObject({
+      images: [{ type: "image/jpeg" }, testFlyer],
+      caption: "Sarau quinta!",
+    });
   });
 
-  it("asks for the flyer when the post is not among the profile's recent ones or the profile is not Business", async () => {
+  it("asks for the images when the post is not among the profile's recent ones or the profile is not Business", async () => {
     const { city, supabase } = await setUpCurator();
     const agenda = username();
     const input = { city: city.slug, link: "https://www.instagram.com/p/Cnaoachado/", profile: agenda };
@@ -205,7 +211,7 @@ describe("pasting a link from a Business profile", () => {
     ).rejects.toThrow(InvalidPost);
     await expect(
       registerPostByLink({ supabase, imageStore: fakeImageStore(), instagram: fakeInstagram({}), input }),
-    ).rejects.toThrow(/Anexe o flyer/);
-    await expect(registerPostByLink({ supabase, imageStore: fakeImageStore(), input })).rejects.toThrow(/Anexe o flyer/);
+    ).rejects.toThrow(/Anexe as imagens/);
+    await expect(registerPostByLink({ supabase, imageStore: fakeImageStore(), input })).rejects.toThrow(/Anexe as imagens/);
   });
 });

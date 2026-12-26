@@ -20,6 +20,8 @@ export default defineConfig({
   webServer: {
     command: "pnpm start",
     url: "http://localhost:3000",
+    // Tests never reach the real extractor.
+    env: { GEMINI_API_KEY: "" },
     reuseExistingServer: !process.env.CI,
   },
 });

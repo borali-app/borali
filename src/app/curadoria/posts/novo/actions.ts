@@ -16,8 +16,7 @@ export type PostFormState = { error?: string };
 export async function pastePost(_: PostFormState, form: FormData): Promise<PostFormState> {
   const text = (field: string) => String(form.get(field) ?? "").trim();
   const city = text("city");
-  const flyer = form.get("flyer");
-  const hasFlyer = flyer instanceof File && flyer.size > 0;
+  const files = form.getAll("images").filter((file) => file instanceof File && file.size > 0) as File[];
 
   const supabase = await userSupabase();
   const imageStore = supabaseImageStore(serverSupabase());
@@ -32,7 +31,9 @@ export async function pastePost(_: PostFormState, form: FormData): Promise<PostF
         link: text("link"),
         profile: text("profile"),
         caption: text("caption"),
-        image: hasFlyer ? { bytes: new Uint8Array(await flyer.arrayBuffer()), type: flyer.type } : undefined,
+        images: await Promise.all(
+          files.map(async (file) => ({ bytes: new Uint8Array(await file.arrayBuffer()), type: file.type })),
+        ),
       },
     });
     if ("alreadyRegistered" in post) return { error: "Este post já foi registrado." };

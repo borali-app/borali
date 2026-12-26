@@ -24,7 +24,8 @@ export type Draft = {
   isFree: boolean | null;
   accessibility: AccessibilityFeature[] | null;
   socials: string[] | null;
-  post: { profile: string; link: string | null; caption: string | null; imageUrl: string | null };
+  /** The image the Draft came from is the first. */
+  post: { profile: string; link: string | null; caption: string | null; imageUrls: string[] };
 };
 
 export type ListedPost = { id: number; profile: string; link: string | null; status: PostStatus; collectedAt: Date };
@@ -43,7 +44,8 @@ type DraftRow = {
   accessibility: AccessibilityFeature[] | null;
   socials: string[] | null;
   city: { slug: string };
-  collected_post: { profile: string; link: string | null; caption: string | null; image: string | null };
+  collected_post: { profile: string; link: string | null; caption: string | null; images: string[] };
+  image_index: number;
 };
 
 /** The City's Review queue, by first Session; Drafts without a Session go last. */
@@ -83,7 +85,7 @@ export async function getDraft({
   const { data, error } = await supabase
     .from("draft")
     .select(
-      "id, title, description, format, categories, venue_text, sessions, age_rating, kids_area, is_free, accessibility, socials, city(slug), collected_post(profile, link, caption, image)",
+      "id, title, description, format, categories, venue_text, sessions, age_rating, kids_area, is_free, accessibility, socials, image_index, city(slug), collected_post(profile, link, caption, images)",
     )
     .eq("id", id)
     .maybeSingle()
@@ -91,6 +93,8 @@ export async function getDraft({
   if (error) throw error;
   if (!data) return null;
   const post = data.collected_post;
+  const flyer = flyerOf(post.images, data.image_index);
+  const images = flyer ? [flyer, ...post.images.filter((path) => path !== flyer)] : [];
   return {
     id: data.id,
     city: data.city.slug,
@@ -109,7 +113,7 @@ export async function getDraft({
       profile: post.profile,
       link: post.link,
       caption: post.caption,
-      imageUrl: post.image ? await imageStore.postImageUrl(post.image) : null,
+      imageUrls: await Promise.all(images.map((path) => imageStore.postImageUrl(path))),
     },
   };
 }
@@ -160,14 +164,14 @@ export async function approveDraft({
   id: number;
   input: Omit<EventInput, "imageUrl">;
 }): Promise<{ id: number }> {
-  const { postId, image } = await draftPost(supabase, id);
-  const imageUrl = image ? await imageStore.publishFlyer(image) : null;
+  const { postId, images, flyer } = await draftPost(supabase, id);
+  const imageUrl = flyer ? await imageStore.publishFlyer(flyer) : null;
   const { data: event, error: approvalError } = await supabase.rpc("approve_draft", {
     draft_id: id,
     input: await buildEventPayload(supabase, { ...input, imageUrl }),
   });
   if (approvalError) throw reviewError(approvalError);
-  await deleteReviewedFlyer({ supabase, imageStore, postId, image });
+  await deleteReviewedImages({ supabase, imageStore, postId, images });
   return { id: event };
 }
 
@@ -183,15 +187,15 @@ export async function approveAsDuplicate({
   id: number;
   eventId: number;
 }): Promise<void> {
-  const { postId, image } = await draftPost(supabase, id);
+  const { postId, images } = await draftPost(supabase, id);
   const { error } = await supabase.rpc("approve_as_duplicate", { draft_id: id, target_event: eventId });
   if (error) throw reviewError(error);
-  await deleteReviewedFlyer({ supabase, imageStore, postId, image });
+  await deleteReviewedImages({ supabase, imageStore, postId, images });
 }
 
 export type EventChanges = Partial<Omit<EventInput, "city" | "imageUrl">> & {
   status?: EventStatus;
-  /** Replaces the Event's image with the Post's flyer. */
+  /** Replaces the Event's image with the one the Draft came from. */
   flyer?: boolean;
 };
 
@@ -202,7 +206,7 @@ export async function approveAsUpdate({
   id,
   city,
   eventId,
-  changes: { status, flyer, ...fields },
+  changes: { status, flyer: useFlyer, ...fields },
 }: {
   supabase: SupabaseClient;
   imageStore: ImageStore;
@@ -211,15 +215,15 @@ export async function approveAsUpdate({
   eventId: number;
   changes: EventChanges;
 }): Promise<void> {
-  const { postId, image } = await draftPost(supabase, id);
-  const imageUrl = flyer && image ? await imageStore.publishFlyer(image) : undefined;
+  const { postId, images, flyer } = await draftPost(supabase, id);
+  const imageUrl = useFlyer && flyer ? await imageStore.publishFlyer(flyer) : undefined;
   const { error } = await supabase.rpc("approve_as_update", {
     draft_id: id,
     target_event: eventId,
     changes: { ...(await buildEventPayload(supabase, { ...fields, city, imageUrl })), status },
   });
   if (error) throw reviewError(error);
-  await deleteReviewedFlyer({ supabase, imageStore, postId, image });
+  await deleteReviewedImages({ supabase, imageStore, postId, images });
 }
 
 export async function rejectDraft({
@@ -231,43 +235,49 @@ export async function rejectDraft({
   imageStore: ImageStore;
   id: number;
 }): Promise<void> {
-  const { postId, image } = await draftPost(supabase, id);
+  const { postId, images } = await draftPost(supabase, id);
   const { error } = await supabase.rpc("reject_draft", { draft_id: id });
   if (error) throw reviewError(error);
-  await deleteReviewedFlyer({ supabase, imageStore, postId, image });
+  await deleteReviewedImages({ supabase, imageStore, postId, images });
 }
 
-async function draftPost(supabase: SupabaseClient, id: number): Promise<{ postId: number; image: string | null }> {
+async function draftPost(
+  supabase: SupabaseClient,
+  id: number,
+): Promise<{ postId: number; images: string[]; flyer: string | null }> {
   const { data, error } = await supabase
     .from("draft")
-    .select("post_id, collected_post(image)")
+    .select("post_id, image_index, collected_post(images)")
     .eq("id", id)
     .maybeSingle()
-    .overrideTypes<{ post_id: number; collected_post: { image: string | null } }, { merge: false }>();
+    .overrideTypes<{ post_id: number; image_index: number; collected_post: { images: string[] } }, { merge: false }>();
   if (error) throw error;
   if (!data) throw new DraftNotFound();
-  return { postId: data.post_id, image: data.collected_post.image };
+  const { images } = data.collected_post;
+  return { postId: data.post_id, images, flyer: flyerOf(images, data.image_index) };
 }
 
-/** Once the last Draft is reviewed, the Post's flyer is no longer read: approved Events have a public copy. */
-async function deleteReviewedFlyer({
+const flyerOf = (images: string[], index: number): string | null => images[index] ?? images[0] ?? null;
+
+/** Once the last Draft is reviewed, the Post's images are no longer read: approved Events have a public copy. */
+async function deleteReviewedImages({
   supabase,
   imageStore,
   postId,
-  image,
+  images,
 }: {
   supabase: SupabaseClient;
   imageStore: ImageStore;
   postId: number;
-  image: string | null;
+  images: string[];
 }) {
-  if (!image) return;
+  if (images.length === 0) return;
   const { count, error } = await supabase
     .from("draft")
     .select("id", { count: "exact", head: true })
     .eq("post_id", postId);
   if (error) throw error;
-  if (count === 0) await imageStore.deletePostImage(image);
+  if (count === 0) await imageStore.deletePostImages(images);
 }
 
 function reviewError(error: { code: string }) {

@@ -1,5 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
+import { randomBytes } from "node:crypto";
+import sharp from "sharp";
 
 const supabase = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, {
   auth: { persistSession: false },
@@ -34,7 +36,7 @@ test("a Curator approves a Draft extracted from a post and the Event shows up in
       profile: "coletivo_potiguar",
       link: `https://www.instagram.com/p/E2E${suffix}/`,
       caption: "Sarau de fim de ano no Beco da Lama!",
-      image,
+      images: [image],
       status: "processed",
     })
     .select("id")
@@ -150,4 +152,58 @@ test("a Curator applies a Draft as an Update to the suggested Event, changing on
   await expect(page.getByRole("listitem").filter({ hasText: "21:30" })).toContainText("Beco da Lama");
   await expect(page.getByRole("listitem").filter({ hasText: "19:00" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "@beco_da_lama" })).toBeVisible();
+});
+
+test("a Curator pastes a carousel and reviews a Draft next to the image it came from", async ({ page }) => {
+  const suffix = Date.now().toString(36);
+  const email = `carrossel-${suffix}@exemplo.com`;
+  const { data: natal } = await supabase.from("city").select("id").eq("slug", "natal").single();
+  await supabase.from("member").insert({ email, role: "curator" });
+  await supabase.from("member_city").insert({ email, city_id: natal!.id });
+  await supabase.auth.admin.createUser({ email, email_confirm: true });
+  // Noise barely compresses: together, the originals are above what Vercel accepts.
+  const [width, height] = [1200, 1500];
+  const slides = await Promise.all(
+    [1, 2, 3].map(async (number) => ({
+      name: `slide-${number}.png`,
+      mimeType: "image/png",
+      buffer: await sharp(randomBytes(width * height * 3), { raw: { width, height, channels: 3 } }).png().toBuffer(),
+    })),
+  );
+  expect(slides.reduce((total, slide) => total + slide.buffer.length, 0)).toBeGreaterThan(4.5 * 1024 * 1024);
+
+  const { data: link } = await supabase.auth.admin.generateLink({ type: "magiclink", email });
+  await page.goto(`/auth/confirmar?token_hash=${link.properties!.hashed_token}&type=magiclink`);
+  await expect(page.getByText(`Você entrou como ${email}`)).toBeVisible();
+  await page.goto("/curadoria/posts/novo?cidade=natal");
+  await page.getByLabel("Link do post").fill(`https://www.instagram.com/p/CAR${suffix}/?img_index=1`);
+  await page.getByLabel("Perfil que publicou (@)").fill("@agenda_potiguar");
+  await page.getByLabel("Imagens do post").setInputFiles(slides);
+  await page.getByRole("button", { name: "Extrair Rascunhos" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "O post foi registrado" })).toBeVisible({ timeout: 15_000 });
+
+  const { data: post } = await supabase
+    .from("collected_post")
+    .select("id, images")
+    .eq("instagram_id", `CAR${suffix}`)
+    .single();
+  expect(post!.images).toHaveLength(3);
+  const { data: draft } = await supabase
+    .from("draft")
+    .insert({ post_id: post!.id, city_id: natal!.id, title: `Cortejo ${suffix}`, image_index: 2 })
+    .select("id")
+    .single();
+  await page.goto(`/curadoria/revisao/${draft!.id}`);
+
+  const original = page.getByRole("region", { name: "Post original" });
+  await expect(original.getByRole("img", { name: "Flyer do post" })).toHaveAttribute(
+    "src",
+    new RegExp(post!.images[2].replace(".", "\\.")),
+  );
+  await original.getByText("Outras 2 imagens do post").click();
+  const others = original.getByRole("img", { name: /Outra imagem do post/ });
+  await expect(others).toHaveCount(2);
+  await expect
+    .poll(() => others.first().evaluate((image: HTMLImageElement) => image.naturalWidth), { timeout: 10_000 })
+    .toBe(1080);
 });

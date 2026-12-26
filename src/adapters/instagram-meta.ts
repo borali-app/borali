@@ -43,7 +43,7 @@ export function instagramMeta(
       return (body.business_discovery?.media?.data ?? []).flatMap((media): InstagramPost[] => {
         const code = postCode(media.permalink);
         if (!code) return [];
-        return [{ code, caption: media.caption ?? "", imageUrl: imageOf(media), publishedAt: media.timestamp }];
+        return [{ code, caption: media.caption ?? "", imageUrls: imagesOf(media), publishedAt: media.timestamp }];
       });
     },
     async downloadImage(url): Promise<Image> {
@@ -57,11 +57,8 @@ export function instagramMeta(
   };
 }
 
-/** Videos are left out; for a carousel, the first image counts. */
-function imageOf(media: Media): string | null {
-  if (media.media_type === "IMAGE") return media.media_url ?? null;
-  if (media.media_type === "CAROUSEL_ALBUM") {
-    return media.children?.data.find((child) => child.media_type === "IMAGE")?.media_url ?? null;
-  }
-  return null;
+/** Videos are left out, including those inside a carousel. */
+function imagesOf(media: Media): string[] {
+  const items = media.media_type === "CAROUSEL_ALBUM" ? (media.children?.data ?? []) : [media];
+  return items.flatMap((item) => (item.media_type === "IMAGE" && item.media_url ? [item.media_url] : []));
 }

@@ -33,7 +33,7 @@ async function draftsFromPost({ city, supabase, imageStore }: Curator, fields: R
   const post = await registerPostByLink({
     supabase,
     imageStore,
-    input: { city: city.slug, link, profile, caption: "caption", image: testFlyer },
+    input: { city: city.slug, link, profile, caption: "caption", images: [testFlyer] },
   });
   if (!("id" in post)) throw new Error("should register");
   const extractor = fakeExtractor({ drafts: fields.map(extractedDraft) });

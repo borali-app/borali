@@ -17,8 +17,8 @@ export function fakeImageStore(): ImageStore & { published: string[]; storedCoun
     },
     readPostImage: async (path) => read(path),
     postImageUrl: async (path) => (read(path), `https://posts.exemplo/${path}`),
-    async deletePostImage(path) {
-      posts.delete(path);
+    async deletePostImages(paths) {
+      for (const path of paths) posts.delete(path);
     },
     async publishFlyer(path) {
       read(path);

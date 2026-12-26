@@ -9,7 +9,7 @@ import { getAgenda } from "./get-agenda";
 import { getEvent } from "./get-event";
 import { PermissionDenied } from "./create-event";
 import { InvalidExtraction, extractDrafts } from "./extract-drafts";
-import { registerPostByLink } from "./register-post";
+import { InvalidPost, registerPostByLink } from "./register-post";
 import {
   approveDraft,
   getDraft,
@@ -36,7 +36,7 @@ async function extractedPost(
   const post = await registerPostByLink({
     supabase,
     imageStore,
-    input: { city: city.slug, link, profile: "agendanatal", caption: "caption", image: testFlyer },
+    input: { city: city.slug, link, profile: "agendanatal", caption: "caption", images: [testFlyer] },
   });
   if (!("id" in post)) throw new Error("should register");
   await extractDrafts({ supabase, imageStore, extractor: fakeExtractor({ drafts }), clock, postId: post.id });
@@ -70,14 +70,14 @@ describe("pasting a post link", () => {
     const post = await registerPostByLink({
       supabase,
       imageStore,
-      input: { city: city.slug, link, profile: "@AgendaNatal", caption: "Forró sábado!", image: testFlyer },
+      input: { city: city.slug, link, profile: "@AgendaNatal", caption: "Forró sábado!", images: [testFlyer] },
     });
     if (!("id" in post)) throw new Error("should register");
     const { drafts } = await extractDrafts({ supabase, imageStore, extractor, clock, postId: post.id });
 
     expect(drafts).toBe(1);
     expect(extractor.inputs[0]).toMatchObject({
-      image: testFlyer,
+      images: [testFlyer],
       caption: "Forró sábado!",
       today: "2026-12-13",
       formats: expect.arrayContaining(["Show", "Sarau"]),
@@ -105,7 +105,7 @@ describe("pasting a post link", () => {
         profile: "agendanatal",
         link: link.split("?")[0],
         caption: "Forró sábado!",
-        imageUrl: expect.stringMatching(/^https:\/\/posts\.exemplo\//),
+        imageUrls: [expect.stringMatching(/^https:\/\/posts\.exemplo\//)],
       },
     });
     expect(await listPosts({ supabase, city: city.slug })).toEqual([
@@ -158,7 +158,7 @@ describe("pasting a post link", () => {
         link: link.replace("www.", "") + "?img_index=2",
         profile: "agendanatal",
         caption: "",
-        image: testFlyer,
+        images: [testFlyer],
       },
     });
 
@@ -172,7 +172,7 @@ describe("pasting a post link", () => {
     const post = await registerPostByLink({
       supabase,
       imageStore,
-      input: { city: city.slug, link: postLink(), profile: "agendanatal", caption: "", image: testFlyer },
+      input: { city: city.slug, link: postLink(), profile: "agendanatal", caption: "", images: [testFlyer] },
     });
     if (!("id" in post)) throw new Error("should register");
     const extractor = fakeExtractor({ drafts: [extractedDraft({ sessions: [{ start: "2026-12-20T25:00", end: null }] })] });
@@ -270,6 +270,71 @@ describe("pasting a post link", () => {
     expect(curator.imageStore.storedCount()).toBe(0);
   });
 
+  it("reads the whole carousel and publishes each Event with the image it came from", async () => {
+    const curator = await setUpCurator();
+    const { city, supabase, imageStore } = curator;
+    const slides = [1, 2, 3].map((byte) => ({ bytes: new Uint8Array([byte]), type: "image/png" }));
+    const post = await registerPostByLink({
+      supabase,
+      imageStore,
+      input: { city: city.slug, link: postLink(), profile: "agendanatal", caption: "", images: slides },
+    });
+    if (!("id" in post)) throw new Error("should register");
+    const extractor = fakeExtractor({
+      drafts: [
+        extractedDraft({ title: "A", image: 3 }),
+        extractedDraft({ title: "B", image: 9 }),
+        extractedDraft({ title: "C", image: null }),
+      ],
+    });
+    await extractDrafts({ supabase, imageStore, extractor, clock, postId: post.id });
+    expect(extractor.inputs[0].images).toEqual(slides);
+
+    const { data } = await supabase.from("collected_post").select("images").eq("id", post.id).single();
+    const [cover, second, third] = data!.images.map((path: string) => `https://posts.exemplo/${path}`);
+    const queue = await listReviewQueue({ supabase, city: city.slug });
+    const imagesOf = async (title: string) =>
+      (await getDraft({ supabase, imageStore, id: queue.find((draft) => draft.title === title)!.id }))!.post.imageUrls;
+    expect(await imagesOf("A")).toEqual([third, cover, second]);
+    // An image that does not exist falls back to the cover.
+    expect(await imagesOf("B")).toEqual([cover, second, third]);
+    expect(await imagesOf("C")).toEqual([cover, second, third]);
+
+    for (const draft of queue) {
+      await approveDraft({ supabase, imageStore, id: draft.id, input: approvedInput(city.slug) });
+    }
+    expect(imageStore.published.map((path) => `https://posts.exemplo/${path}`)).toEqual([third, cover, cover]);
+    expect(imageStore.storedCount()).toBe(0);
+  });
+
+  it("lets a discarded Post be pasted again, with more images", async () => {
+    const curator = await setUpCurator();
+    const { city, supabase, imageStore } = curator;
+    const link = postLink();
+    await extractedPost(curator, [], link);
+    const input = { city: city.slug, link, profile: "@outro_perfil", caption: "Agora vai", images: [testFlyer, testFlyer] };
+
+    const again = await registerPostByLink({ supabase, imageStore, input });
+
+    expect(again).toHaveProperty("id");
+    expect(await listPosts({ supabase, city: city.slug })).toEqual([
+      expect.objectContaining({ profile: "outro_perfil", link: link.split("?")[0], status: "pending" }),
+    ]);
+    expect(imageStore.storedCount()).toBe(2);
+    expect(await registerPostByLink({ supabase, imageStore, input })).toEqual({ alreadyRegistered: true });
+    expect(imageStore.storedCount()).toBe(2);
+  });
+
+  it("does not register more images than a carousel has", async () => {
+    const { city, supabase, imageStore } = await setUpCurator();
+    const images = Array.from({ length: 21 }, () => testFlyer);
+
+    await expect(
+      registerPostByLink({ supabase, imageStore, input: { city: city.slug, link: postLink(), profile: "x", images } }),
+    ).rejects.toThrow(InvalidPost);
+    expect(imageStore.storedCount()).toBe(0);
+  });
+
   it("does not let the Curator of another City see, approve, reject or register Posts", async () => {
     const curator = await setUpCurator();
     await extractedPost(curator, [extractedDraft()]);
@@ -289,7 +354,7 @@ describe("pasting a post link", () => {
       registerPostByLink({
         supabase: other.supabase,
         imageStore,
-        input: { city: curator.city.slug, link: postLink(), profile: "x", caption: "", image: testFlyer },
+        input: { city: curator.city.slug, link: postLink(), profile: "x", caption: "", images: [testFlyer] },
       }),
     ).rejects.toThrow(PermissionDenied);
     expect(await listReviewQueue({ supabase: curator.supabase, city: curator.city.slug })).toHaveLength(1);
@@ -304,14 +369,14 @@ describe("pasting a post link", () => {
     const [othersDraft] = await listReviewQueue({ supabase: other.supabase, city: other.city.slug });
     const { data: othersPost } = await admin
       .from("draft")
-      .select("post_id, collected_post(image)")
+      .select("post_id, collected_post(images)")
       .eq("id", othersDraft.id)
       .single()
-      .overrideTypes<{ post_id: number; collected_post: { image: string } }, { merge: false }>();
+      .overrideTypes<{ post_id: number; collected_post: { images: string[] } }, { merge: false }>();
 
     const hijack = await curator.supabase
       .from("collected_post")
-      .update({ image: othersPost!.collected_post.image })
+      .update({ images: othersPost!.collected_post.images })
       .eq("id", postId);
     expect(hijack.error).not.toBeNull();
     const foreignDraft = await curator.supabase

@@ -1,13 +1,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
 import { PermissionDenied } from "./create-event";
-import { FLYER_SIZE_LIMIT, type ImageStore, type Image } from "./images";
+import { POST_IMAGES_LIMIT, UPLOAD_SIZE_LIMIT, type ImageStore, type Image } from "./images";
 import { normalizeProfile, ProfileUnavailable, type InstagramClient } from "./instagram";
 
 export class InvalidPost extends Error {}
 
-/** Without an image, the flyer and the caption come from Instagram, if the profile is Business/Creator. */
-export type PostInput = { city: string; link: string; profile: string; caption?: string; image?: Image };
+/** Without images, they and the caption come from Instagram, if the profile is Business/Creator. */
+export type PostInput = { city: string; link: string; profile: string; caption?: string; images?: Image[] };
 export type RegisteredPost = { id: number } | { alreadyRegistered: true };
 
 const extensions: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
@@ -34,8 +34,9 @@ export async function registerPostByLink({
   if (!code) throw new InvalidPost("Cole o link de um post do Instagram (instagram.com/p/…).");
   const profile = normalizeProfile(input.profile);
   if (!profile) throw new InvalidPost("Informe o @ do perfil que publicou o post.");
-  if (input.image) validateFlyer(input.image);
-  if (!input.image && !instagram) throw new InvalidPost("Anexe o flyer do post.");
+  const attached = input.images?.length ? input.images : null;
+  if (attached) validateImages(attached);
+  if (!attached && !instagram) throw new InvalidPost("Anexe as imagens do post.");
 
   const { data: city, error: cityError } = await supabase
     .from("city")
@@ -47,59 +48,80 @@ export async function registerPostByLink({
 
   const { data: existing, error: existingError } = await supabase
     .from("collected_post")
-    .select("id")
+    .select("id, status")
     .eq("instagram_id", code)
     .maybeSingle();
   if (existingError) throw existingError;
-  if (existing) return { alreadyRegistered: true };
+  // A discarded Post may have been missing images: pasting it again gives it another chance.
+  if (existing && existing.status !== "discarded") return { alreadyRegistered: true };
 
-  const { image, caption } = input.image
-    ? { image: input.image, caption: input.caption ?? "" }
+  const { images, caption } = attached
+    ? { images: attached, caption: input.caption ?? "" }
     : await fetchFromInstagram(instagram!, profile, code);
-  const path = await imageStore.storePostImage(`${code}-${randomUUID()}.${validateFlyer(image)}`, image);
-  const { data: post, error } = await supabase
-    .from("collected_post")
-    .insert({
-      city_id: city.id,
-      instagram_id: code,
-      profile,
-      link: `https://www.instagram.com/p/${code}/`,
-      caption: caption.trim(),
-      image: path,
-    })
+  const paths = await storeImages(imageStore, code, images);
+  const content = {
+    profile,
+    link: `https://www.instagram.com/p/${code}/`,
+    caption: caption.trim(),
+    images: paths,
+  };
+  const posts = supabase.from("collected_post");
+  const { data: post, error } = await (existing
+    ? posts.update({ ...content, status: "pending" }).eq("id", existing.id).eq("status", "discarded")
+    : posts.insert({ city_id: city.id, instagram_id: code, ...content })
+  )
     .select("id")
-    .single();
-  if (error) {
-    await imageStore.deletePostImage(path);
+    .maybeSingle();
+  if (error || !post) {
+    await imageStore.deletePostImages(paths);
     // A Post from another City does not show up in the query above, but the unique key stops the duplicate.
-    if (error.code === ALREADY_EXISTS) return { alreadyRegistered: true };
+    // Without a row, someone else has just pasted the same discarded Post.
+    if (!error || error.code === ALREADY_EXISTS) return { alreadyRegistered: true };
     throw error.code === RLS_DENIED ? new PermissionDenied() : error;
   }
   return { id: post.id };
 }
 
-function validateFlyer(image: Image): string {
-  const extension = extensions[image.type];
-  if (!extension) throw new InvalidPost("O flyer precisa ser JPG, PNG ou WebP.");
-  if (image.bytes.byteLength > FLYER_SIZE_LIMIT) throw new InvalidPost("O flyer pode ter até 4 MB.");
-  return extension;
+async function storeImages(imageStore: ImageStore, code: string, images: Image[]): Promise<string[]> {
+  validateImages(images);
+  const results = await Promise.allSettled(
+    images.map((image) => imageStore.storePostImage(`${code}-${randomUUID()}.${extensions[image.type]}`, image)),
+  );
+  const paths = results.flatMap((result) => (result.status === "fulfilled" ? [result.value] : []));
+  const failure = results.find((result) => result.status === "rejected");
+  if (failure) {
+    if (paths.length > 0) await imageStore.deletePostImages(paths);
+    throw failure.reason;
+  }
+  return paths;
+}
+
+function validateImages(images: Image[]) {
+  if (images.length > POST_IMAGES_LIMIT) throw new InvalidPost(`Um post tem no máximo ${POST_IMAGES_LIMIT} imagens.`);
+  for (const image of images) {
+    if (!extensions[image.type]) throw new InvalidPost("As imagens precisam ser JPG, PNG ou WebP.");
+    if (image.bytes.byteLength > UPLOAD_SIZE_LIMIT) throw new InvalidPost("Cada imagem pode ter até 4 MB.");
+  }
 }
 
 async function fetchFromInstagram(
   instagram: InstagramClient,
   profile: string,
   code: string,
-): Promise<{ image: Image; caption: string }> {
+): Promise<{ images: Image[]; caption: string }> {
   let recentPosts;
   try {
     recentPosts = await instagram.recentPosts(profile);
   } catch (error) {
     if (!(error instanceof ProfileUnavailable)) throw error;
-    throw new InvalidPost(`${error.message} Anexe o flyer e cole a legenda.`);
+    throw new InvalidPost(`${error.message} Anexe as imagens e cole a legenda.`);
   }
   const post = recentPosts.find((recentPost) => recentPost.code === code);
-  if (!post?.imageUrl) {
-    throw new InvalidPost(`Não achei a imagem desse post entre os recentes de @${profile}. Anexe o flyer e cole a legenda.`);
+  if (!post?.imageUrls.length) {
+    throw new InvalidPost(`Não achei as imagens desse post entre os recentes de @${profile}. Anexe as imagens e cole a legenda.`);
   }
-  return { image: await instagram.downloadImage(post.imageUrl), caption: post.caption };
+  return {
+    images: await Promise.all(post.imageUrls.map((url) => instagram.downloadImage(url))),
+    caption: post.caption,
+  };
 }

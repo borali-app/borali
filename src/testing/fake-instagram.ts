@@ -26,7 +26,7 @@ export function instagramPost(fields: Partial<InstagramPost> = {}): InstagramPos
   return {
     code,
     caption: "Forró sábado na Ribeira!",
-    imageUrl: `https://cdn.instagram.exemplo/${code}.jpg`,
+    imageUrls: [`https://cdn.instagram.exemplo/${code}.jpg`],
     publishedAt: "2026-12-13T12:00:00Z",
     ...fields,
   };

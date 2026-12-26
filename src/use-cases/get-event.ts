@@ -30,6 +30,7 @@ export type EventDetails = {
   city: { slug: string; name: string; timeZone: string };
   sessions: EventSession[];
   recurrence: Recurrence | null;
+  producers: { id: number; name: string; company: string | null }[];
   ageRating: AgeRating | null;
   kidsArea: boolean | null;
   isFree: boolean | null;
@@ -64,6 +65,7 @@ type EventRow = {
     venue: (Omit<SessionVenue, "id" | "googlePlaceId"> & { id: number; google_place_id: string | null }) | null;
   }[];
   recurrence: RecurrenceRow | null;
+  event_producer: { producer: EventDetails["producers"][number] }[];
   age_rating: AgeRating | null;
   kids_area: boolean | null;
   is_free: boolean | null;
@@ -109,10 +111,11 @@ async function fetchEvent(supabase: SupabaseClient, id: number): Promise<EventDe
   const { data, error } = await supabase
     .from("event")
     .select(
-      "id, unpublished_at, title, description, image_url, status, city!inner(slug, name, time_zone), format(name), category(name), session(starts_at, ends_at, venue_text, venue(id, name, municipality, address, latitude, longitude, google_place_id, accessibility)), recurrence(frequency, start_day, start_time, end_time, until, paused), age_rating, kids_area, is_free, price_min, price_max, cover_charge, ticket_url, lineup, parking, contact, layout_image_url, accessibility, socials, event_source(collected_post(profile, link))",
+      "id, unpublished_at, title, description, image_url, status, city!inner(slug, name, time_zone), format(name), category(name), session(starts_at, ends_at, venue_text, venue(id, name, municipality, address, latitude, longitude, google_place_id, accessibility)), recurrence(frequency, start_day, start_time, end_time, until, paused), event_producer(producer(id, name, company)), age_rating, kids_area, is_free, price_min, price_max, cover_charge, ticket_url, lineup, parking, contact, layout_image_url, accessibility, socials, event_source(collected_post(profile, link))",
     )
     .eq("id", id)
     .order("starts_at", { referencedTable: "session" })
+    .order("position", { referencedTable: "event_producer" })
     .order("post_id", { referencedTable: "event_source" })
     .maybeSingle()
     .overrideTypes<EventRow, { merge: false }>();
@@ -135,6 +138,7 @@ async function fetchEvent(supabase: SupabaseClient, id: number): Promise<EventDe
       venue: sessionVenue(session),
     })),
     recurrence: data.recurrence && toRecurrence(data.recurrence),
+    producers: data.event_producer.map(({ producer }) => producer),
     ageRating: data.age_rating,
     kidsArea: data.kids_area,
     isFree: data.is_free,

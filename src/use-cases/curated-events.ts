@@ -1,10 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Clock } from "@/lib/clock";
-import { buildEventPayload, PermissionDenied, RLS_DENIED, withImages, type EventInput } from "./create-event";
+import { buildEventPayload, saveError, withImages, type EventInput } from "./create-event";
 import { EventNotFound } from "./event-not-found";
 import type { EventStatus } from "./get-agenda";
 import type { ImageStore } from "./images";
-import { notOverAt } from "./past-events";
+import { nextOrLast, notOverAt } from "./past-events";
 import { containing } from "./similar-events";
 
 export type CuratedEvent = {
@@ -74,13 +74,6 @@ export async function listCuratedEvents({
   };
 }
 
-function nextOrLast(sessions: Row["session"], now: Date): Date | null {
-  if (sessions.length === 0) return null;
-  const starts = (list: Row["session"]) => list.map(({ starts_at }) => Date.parse(starts_at));
-  const upcoming = sessions.filter(({ starts_at, ends_at }) => new Date(ends_at ?? starts_at) >= now);
-  return new Date(upcoming.length > 0 ? Math.min(...starts(upcoming)) : Math.max(...starts(sessions)));
-}
-
 export type EventEdit = Partial<Omit<EventInput, "city" | "imageUrl">> & {
   status?: EventStatus;
   /** The flyer. null takes the current one away. */
@@ -129,7 +122,7 @@ export async function editEvent({
     });
     const { error } = await supabase.rpc("update_event", { target_event: id, changes: { ...payload, status } });
     if (error?.code === NOT_FOUND) throw new EventNotFound();
-    if (error) throw error.code === RLS_DENIED ? new PermissionDenied() : error;
+    if (error) throw saveError(error);
   });
   const replacedImages = [
     image !== undefined && event.image_url,

@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { supabaseImageStore } from "@/adapters/supabase-image-store";
+import { DuplicateProducer } from "@/use-cases/producers";
 import { PermissionDenied } from "@/use-cases/create-event";
 import {
   approveAsUpdate,
@@ -29,7 +30,9 @@ export async function approve(id: number, _: EventFormState, form: FormData): Pr
       input: parsed.input,
     }));
   } catch (error) {
-    if (error instanceof DraftNotFound || error instanceof PermissionDenied) return { error: error.message };
+    if (error instanceof DraftNotFound || error instanceof PermissionDenied || error instanceof DuplicateProducer) {
+      return { error: error.message };
+    }
     console.error(error);
     return { error: "Não foi possível aprovar o Rascunho." };
   }
@@ -71,7 +74,9 @@ export async function approveUpdate(
       changes: parsed.input,
     });
   } catch (error) {
-    if (error instanceof DraftNotFound || error instanceof PermissionDenied) return { error: error.message };
+    if (error instanceof DraftNotFound || error instanceof PermissionDenied || error instanceof DuplicateProducer) {
+      return { error: error.message };
+    }
     console.error(error);
     return { error: "Não foi possível atualizar o Evento." };
   }

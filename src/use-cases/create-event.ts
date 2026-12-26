@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import type { LineupItem } from "@/lib/lineup";
 import { instantInZone } from "@/lib/time-zone";
 import type { ImageStore } from "./images";
+import { DuplicateProducer, isDuplicateProducer, producerPayload, type EventProducer } from "./producers";
 import { recurrencePayload, type Frequency } from "./recurrence";
 import type { FoundVenue } from "./search-venues";
 import type { AgeRating, AccessibilityFeature, ParkingOption } from "./review";
@@ -35,6 +36,8 @@ export type EventInput = {
   ticketUrl?: string | null;
   lineup?: LineupItem[] | null;
   parking?: ParkingOption[] | null;
+  /** In the order to show. */
+  producers?: EventProducer[];
   contact?: string | null;
   layoutImage?: Blob | null;
   accessibility?: AccessibilityFeature[] | null;
@@ -62,9 +65,15 @@ export async function createEvent({
     const { data: id, error } = await supabase.rpc("create_event", {
       input: await buildEventPayload(supabase, { ...input, layoutImageUrl: urls.layout }),
     });
-    if (error) throw error.code === RLS_DENIED ? new PermissionDenied() : error;
+    if (error) throw saveError(error);
     return { id };
   });
+}
+
+/** What the Curator can act on, from the database's refusal to save an Event. */
+export function saveError(error: { code: string; message: string }) {
+  if (error.code === RLS_DENIED) return new PermissionDenied();
+  return isDuplicateProducer(error) ? new DuplicateProducer() : error;
 }
 
 type ImageInput = Blob | null | undefined;
@@ -137,6 +146,7 @@ export async function buildEventPayload(
     ticket_url: input.ticketUrl,
     lineup: input.lineup,
     parking: input.parking,
+    producers: input.producers?.map(producerPayload),
     contact: input.contact,
     layout_image_url: input.layoutImageUrl,
     accessibility: input.accessibility,

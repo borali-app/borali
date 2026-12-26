@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { EventStatus } from "./get-agenda";
-import { buildEventPayload, withImages, RLS_DENIED, PermissionDenied, type EventInput } from "./create-event";
+import { buildEventPayload, saveError, withImages, type EventInput } from "./create-event";
 import type { LineupItem } from "@/lib/lineup";
 import type { ageRatings, accessibilityFeatures, parkingOptions } from "./extract-drafts";
 import type { ImageStore } from "./images";
@@ -308,8 +308,7 @@ async function deleteReviewedImages({
   if (count === 0) await imageStore.deletePostImages(images);
 }
 
-function reviewError(error: { code: string }) {
+function reviewError(error: { code: string; message: string }) {
   if (error.code === NOT_FOUND) return new DraftNotFound();
-  if (error.code === RLS_DENIED) return new PermissionDenied();
-  return error;
+  return saveError(error);
 }

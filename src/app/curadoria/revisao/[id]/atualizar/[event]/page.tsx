@@ -6,6 +6,7 @@ import { supabaseImageStore } from "@/adapters/supabase-image-store";
 import { getCuratedEvent } from "@/use-cases/get-event";
 import { mergeSessions } from "@/use-cases/similar-events";
 import { getDraft } from "@/use-cases/review";
+import { listProducers } from "@/use-cases/producers";
 import { currentMember } from "@/lib/session";
 import { serverSupabase } from "@/lib/server-supabase";
 import { describeEvent } from "../../../../eventos/describe-event";
@@ -51,6 +52,7 @@ async function UpdateReview({ params }: Pick<Props, "params">) {
     supabase.from("region").select("name, city!inner(slug)").eq("city.slug", city.slug).order("name"),
   ]);
   for (const { error } of [formats, categories, regions]) if (error) throw error;
+  const producers = await listProducers({ supabase, city: city.slug });
   const { post, ...values } = draft;
 
   return (
@@ -69,7 +71,8 @@ async function UpdateReview({ params }: Pick<Props, "params">) {
             formats={formats.data!.map((format) => format.name)}
             categories={categories.data!.map((category) => category.name)}
             regionsByCity={{ [city.slug]: regions.data!.map((region) => region.name) }}
-            initial={{ ...values, sessions: mergeSessions(event.sessions, draft.sessions, event.city.timeZone) }}
+            producers={producers}
+            initial={{ ...values, producers: event.producers, sessions: mergeSessions(event.sessions, draft.sessions, event.city.timeZone) }}
             current={describeEvent(event, post.imageUrls.length > 0 ? "post" : null)}
             action={approveUpdate.bind(null, draft.id, city.slug, event.id)}
             label="Aplicar Atualização"

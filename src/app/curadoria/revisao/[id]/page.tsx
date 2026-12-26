@@ -6,6 +6,7 @@ import { supabaseImageStore } from "@/adapters/supabase-image-store";
 import { searchEventsByTitle, suggestDuplicates, type SimilarEvent } from "@/use-cases/similar-events";
 import { getDraft, type Draft } from "@/use-cases/review";
 import { formatDateTime, statusLabel } from "@/lib/format";
+import { listProducers } from "@/use-cases/producers";
 import { currentMember } from "@/lib/session";
 import { serverSupabase } from "@/lib/server-supabase";
 import { EventForm } from "../../eventos/novo/event-form";
@@ -54,6 +55,7 @@ async function Review({ params, searchParams }: Props) {
     supabase.from("region").select("name, city!inner(slug)").eq("city.slug", city.slug).order("name"),
   ]);
   for (const { error } of [zone, formats, categories, regions]) if (error) throw error;
+  const producers = await listProducers({ supabase, city: city.slug });
   const { post, ...values } = draft;
 
   return (
@@ -77,6 +79,7 @@ async function Review({ params, searchParams }: Props) {
             formats={formats.data!.map((format) => format.name)}
             categories={categories.data!.map((category) => category.name)}
             regionsByCity={{ [city.slug]: regions.data!.map((region) => region.name) }}
+            producers={producers}
             initial={values}
             action={approve.bind(null, draft.id)}
             label="Aprovar como novo Evento"

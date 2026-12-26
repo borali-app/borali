@@ -12,6 +12,7 @@ import { formatRecurrence } from "@/lib/recurrence";
 import { systemClock } from "@/lib/clock";
 import { serverSupabase } from "@/lib/server-supabase";
 import { requestOrigin } from "@/lib/session";
+import { Social } from "../../social";
 import { Open99Button, ShareButton } from "./event-actions";
 
 type Props = PageProps<"/[city]/eventos/[id]">;
@@ -88,6 +89,18 @@ async function EventArticle({ params }: Pick<Props, "params">) {
         {event.format} · {event.categories.join(", ")} ·{" "}
         <span className={`status status-${event.status}`}>{statusLabel[event.status]}</span>
       </p>
+      {event.producers.length > 0 && (
+        <p>
+          {event.producers.length > 1 ? "Produtores culturais" : "Produtor cultural"}:{" "}
+          {event.producers.map((producer, index) => (
+            <span key={producer.id}>
+              {index > 0 && ", "}
+              <Link href={`/${event.city.slug}/produtores/${producer.id}`}>{producer.name}</Link>
+              {producer.company && ` (${producer.company})`}
+            </span>
+          ))}
+        </p>
+      )}
       {event.description && <p className="description">{event.description}</p>}
       {event.ticketUrl && upcoming.length > 0 && (
         <p>
@@ -261,18 +274,6 @@ function Contact({ text }: { text: string }) {
   return isPhone ? <a href={`tel:${text.trim().startsWith("+") ? "+" : ""}${digits}`}>{text}</a> : text;
 }
 
-function Social({ text }: { text: string }) {
-  const username = /^@([\w.]+)$/.exec(text)?.[1];
-  const href = username ? `https://www.instagram.com/${username}/` : /^https?:\/\//i.test(text) ? text : null;
-  return href ? (
-    <a href={href} rel="noopener nofollow">
-      {text}
-    </a>
-  ) : (
-    text
-  );
-}
-
 function summarize(event: EventDetails): string {
   const session = upcomingSessions(event, systemClock.now())[0] ?? event.sessions.at(-1);
   const when = session ? `${formatDateTime(session.start, event.city.timeZone)} · ${formatVenue(session.venue)}` : "";
@@ -306,6 +307,8 @@ function structuredData(event: EventDetails) {
             url: event.ticketUrl ?? undefined,
           }
         : undefined,
+    organizer:
+      event.producers.length > 0 ? event.producers.map(({ name }) => ({ "@type": "Organization", name })) : undefined,
     eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
     location: {
       "@type": "Place",

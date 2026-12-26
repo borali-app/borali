@@ -14,7 +14,9 @@ import { shrinkImages } from "../../shrink-images";
 import type { EventField } from "../read-event";
 import { findVenues, publishEvent, type EventFormState } from "./actions";
 
-export type InitialValues = Omit<Draft, "id" | "city" | "post">;
+export type InitialValues = Omit<Draft, "id" | "city" | "post"> & { producers?: { id: number }[] };
+
+export type ProducerOption = { id: number; name: string; city: string };
 
 /** The published Event, as the Curator sees it next to each field of an Update. */
 export type CurrentEvent = {
@@ -30,6 +32,7 @@ type Props = {
   formats: string[];
   categories: string[];
   regionsByCity: Record<string, string[]>;
+  producers: ProducerOption[];
   initial?: InitialValues;
   /** In a Review the flyer comes from the Post, so the URL field goes away. */
   action?: (state: EventFormState, form: FormData) => Promise<EventFormState>;
@@ -44,6 +47,7 @@ export function EventForm({
   formats,
   categories,
   regionsByCity,
+  producers,
   initial,
   action,
   label = "Publicar Evento",
@@ -200,6 +204,14 @@ export function EventForm({
             </>
           )}
         </fieldset>
+      </Field>
+
+      <Field field="producers" name="os Produtores culturais" current={current}>
+        <ProducersPicker
+          key={city}
+          options={producers.filter((producer) => producer.city === city)}
+          initial={initial?.producers ?? []}
+        />
       </Field>
 
       <OptionalFields initial={initial} current={current} />
@@ -517,6 +529,66 @@ function VenuePicker({ city, regions, initialVenue }: { city: string; regions: s
           </select>
         </label>
       )}
+    </fieldset>
+  );
+}
+
+function ProducersPicker({ options, initial }: { options: ProducerOption[]; initial: { id: number }[] }) {
+  const [rows, setRows] = useState(
+    initial.length > 0 ? initial.map(({ id }, key) => ({ key, choice: String(id) })) : [{ key: 0, choice: "" }],
+  );
+  return (
+    <fieldset>
+      <legend>Produtores culturais (quem realiza o Evento)</legend>
+      {rows.map(({ key, choice }, index) => (
+        <div key={key} className="session">
+          <label>
+            Produtor {index + 1}
+            <select
+              name="producer"
+              value={choice}
+              onChange={(event) =>
+                setRows(rows.map((row) => (row.key === key ? { key, choice: event.target.value } : row)))
+              }
+            >
+              <option value="">Não informado</option>
+              <option value="new">Cadastrar um novo…</option>
+              {options.map((producer) => (
+                <option key={producer.id} value={producer.id}>
+                  {producer.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          {choice === "new" && (
+            <>
+              <label>
+                Nome do Produtor {index + 1}
+                <input name="producer-name" required />
+              </label>
+              <label>
+                Produtora (opcional)
+                <input name="producer-company" />
+              </label>
+              <label>
+                Redes do Produtor {index + 1} (uma por linha, opcional)
+                <textarea name="producer-socials" rows={2} placeholder="@perfil ou https://…" />
+              </label>
+            </>
+          )}
+          {rows.length > 1 && (
+            <button type="button" onClick={() => setRows(rows.filter((row) => row.key !== key))}>
+              Remover Produtor {index + 1}
+            </button>
+          )}
+        </div>
+      ))}
+      <button
+        type="button"
+        onClick={() => setRows([...rows, { key: Math.max(...rows.map((row) => row.key)) + 1, choice: "" }])}
+      >
+        Adicionar Produtor
+      </button>
     </fieldset>
   );
 }

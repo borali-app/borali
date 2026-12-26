@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { listProducers } from "@/use-cases/producers";
 import { currentMember } from "@/lib/session";
 import { EventForm } from "./event-form";
 
@@ -29,6 +30,7 @@ async function Form({ searchParams }: Pick<PageProps<"/curadoria/eventos/novo">,
     supabase.from("region").select("name, city!inner(slug)").order("name"),
   ]);
   for (const { error } of [formats, categories, regions]) if (error) throw error;
+  const producers = await listProducers({ supabase });
 
   const regionsByCity: Record<string, string[]> = {};
   for (const region of (regions.data ?? []) as unknown as { name: string; city: { slug: string } }[]) {
@@ -43,6 +45,7 @@ async function Form({ searchParams }: Pick<PageProps<"/curadoria/eventos/novo">,
       formats={formats.data!.map((format) => format.name)}
       categories={categories.data!.map((category) => category.name)}
       regionsByCity={regionsByCity}
+      producers={producers}
     />
   );
 }

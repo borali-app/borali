@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { fakeVenueSearch } from "@/testing/fake-venue-search";
 import { createCity } from "@/testing/test-agenda";
 import { fakeImageStore } from "@/testing/fake-image-store";
@@ -41,7 +41,20 @@ describe("searchVenues", () => {
 
     const result = await searchVenues({ supabase: curator.supabase, search, city: city.slug, text: "teatro" });
 
-    expect(result).toEqual({ saved: [], found: [theater, parnamirimTheater] });
+    expect(result).toEqual({ saved: [], found: [theater, parnamirimTheater], mapFailed: false });
+  });
+
+  it("tells a failed map search from an empty one, still showing the saved Venues", async () => {
+    const city = await createCity(admin);
+    await admin.from("venue").insert({ city_id: city.id, name: "Teatro salvo", municipality: "Natal" });
+    const curator = await signedInMember(admin, { cities: [city] });
+    const refused = { search: () => Promise.reject(new Error("Google Places responded 403")) };
+    const log = vi.spyOn(console, "error").mockImplementationOnce(() => {});
+
+    const result = await searchVenues({ supabase: curator.supabase, search: refused, city: city.slug, text: "teatro" });
+
+    expect(result).toMatchObject({ saved: [{ name: "Teatro salvo" }], found: [], mapFailed: true });
+    expect(log).toHaveBeenCalledOnce();
   });
 
   it("reuses the map Venue used in an Event, keeping municipality, coordinates and Region", async () => {

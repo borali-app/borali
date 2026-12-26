@@ -1,7 +1,7 @@
 "use client";
 
 import { startTransition, useActionState, useState, useTransition, type ReactNode } from "react";
-import type { FoundVenue, SavedVenue } from "@/use-cases/search-venues";
+import type { VenueResults } from "@/use-cases/search-venues";
 import type { EventStatus } from "@/use-cases/get-agenda";
 import type { EventVenue } from "@/use-cases/create-event";
 import { ageRatings, accessibilityFeatures, parkingOptions } from "@/use-cases/extract-drafts";
@@ -394,8 +394,8 @@ function MoneyInput({ label, name, value }: { label: string; name: string; value
 
 function VenuePicker({ city, regions, initialVenue }: { city: string; regions: string[]; initialVenue: string }) {
   const [search, setSearch] = useState(initialVenue);
-  const [result, setResult] = useState<{ saved: SavedVenue[]; found: FoundVenue[] } | null>(
-    initialVenue ? { saved: [], found: [] } : null,
+  const [result, setResult] = useState<VenueResults | null>(
+    initialVenue ? { saved: [], found: [], mapFailed: false } : null,
   );
   const [hasSearched, setHasSearched] = useState(false);
   const [choice, setCurrentChoice] = useState<string>(initialVenue ? "text" : "");
@@ -442,6 +442,14 @@ function VenuePicker({ city, regions, initialVenue }: { city: string; regions: s
       <button type="button" onClick={runSearch} disabled={searching || !search.trim()}>
         {searching ? "Buscando…" : "Buscar"}
       </button>
+      {result && !hasSearched && (
+        <p>Este nome veio do post. Clique em “Buscar” para achar o Local com endereço e mapa.</p>
+      )}
+      {result?.mapFailed && (
+        <p role="alert">
+          A busca no Google falhou, então só aparecem os Locais já cadastrados. Tente de novo ou use texto livre.
+        </p>
+      )}
       {result && (
         <div role="radiogroup" aria-label="Resultados da busca de Local">
           {result.saved.map((saved) => (
@@ -473,7 +481,7 @@ function VenuePicker({ city, regions, initialVenue }: { city: string; regions: s
               checked={choice === "text"}
               onChange={() => setChoice("text")}
             />{" "}
-            {hasSearched && result.saved.length + result.found.length === 0 ? "Nada encontrado. " : ""}Usar “{search}”
+            {hasSearched && !result.mapFailed && result.saved.length + result.found.length === 0 ? "Nada encontrado. " : ""}Usar “{search}”
             como texto livre
           </label>
         </div>

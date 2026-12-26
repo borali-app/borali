@@ -36,6 +36,14 @@ type VenueRow = {
 
 const columns = "id, name, address, municipality, latitude, longitude, google_place_id, region(name), city!inner(slug)";
 
+export type VenueResults = {
+  saved: SavedVenue[];
+  found: FoundVenue[];
+  /** The map search failed: an empty `found` does not mean that the place does not exist. */
+  mapFailed: boolean;
+};
+
+/** Without the map, the City's saved Venues still show up. */
 export async function searchVenues({
   supabase,
   search,
@@ -46,15 +54,20 @@ export async function searchVenues({
   search: VenueSearch;
   city: string;
   text: string;
-}): Promise<{ saved: SavedVenue[]; found: FoundVenue[] }> {
+}): Promise<VenueResults> {
   const { data: city, error } = await supabase.from("city").select("name").eq("slug", slug).maybeSingle();
   if (error) throw error;
-  if (!city) return { saved: [], found: [] };
+  if (!city) return { saved: [], found: [], mapFailed: false };
 
   const term = text.trim().replace(/[\\%_]/g, (character) => `\\${character}`);
+  let mapFailed = false;
   const [byName, found] = await Promise.all([
     supabase.from("venue").select(columns).eq("city.slug", slug).ilike("name", `%${term}%`).limit(10),
-    search.search(text, city),
+    search.search(text, city).catch((error): FoundVenue[] => {
+      console.error("The map search failed", error);
+      mapFailed = true;
+      return [];
+    }),
   ]);
   if (byName.error) throw byName.error;
   const byPlace = await supabase
@@ -81,5 +94,6 @@ export async function searchVenues({
         longitude: row.longitude,
       })),
     found: found.filter((venue) => !savedPlaces.has(venue.googlePlaceId)),
+    mapFailed,
   };
 }

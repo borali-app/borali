@@ -8,13 +8,15 @@ type Place = {
   addressComponents?: { longText: string; types: string[] }[];
 };
 
-/** Searches Google Places (new API). Without a key it finds nothing and the Curator uses free text. */
+/** Searches Google Places (new API). Throws when there is no key or Google refuses. */
 export function googlePlaces(key = process.env.GOOGLE_PLACES_API_KEY): VenueSearch {
   return {
     async search(text, city) {
-      if (!key || !text.trim()) return [];
+      if (!text.trim()) return [];
+      if (!key) throw new Error("GOOGLE_PLACES_API_KEY is not set");
       const response = await fetch("https://places.googleapis.com/v1/places:searchText", {
         method: "POST",
+        signal: AbortSignal.timeout(10_000),
         headers: {
           "Content-Type": "application/json",
           "X-Goog-Api-Key": key,
@@ -28,10 +30,7 @@ export function googlePlaces(key = process.env.GOOGLE_PLACES_API_KEY): VenueSear
           pageSize: 8,
         }),
       });
-      if (!response.ok) {
-        console.error("Google Places responded", response.status, await response.text());
-        return [];
-      }
+      if (!response.ok) throw new Error(`Google Places responded ${response.status}: ${await response.text()}`);
       const { places = [] } = (await response.json()) as { places?: Place[] };
       return places.flatMap((place): FoundVenue[] => {
         const municipality = place.addressComponents?.find((part) =>

@@ -1,7 +1,7 @@
 import type { Image } from "./images";
 
-/** Post as returned by Business Discovery. No image when it is a video or Meta omits the media. */
-export type InstagramPost = { code: string; caption: string; imageUrl: string | null; publishedAt: string };
+/** Post as returned by Business Discovery. No images when it is a video or Meta omits the media. */
+export type InstagramPost = { code: string; caption: string; imageUrls: string[]; publishedAt: string };
 
 export interface InstagramClient {
   recentPosts(username: string): Promise<InstagramPost[]>;

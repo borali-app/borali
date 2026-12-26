@@ -58,7 +58,7 @@ async function UpdateReview({ params }: Pick<Props, "params">) {
       <p>
         <Link href={`/curadoria/revisao/${draft.id}`}>Voltar para o Rascunho</Link>
       </p>
-      <div className="revisao">
+      <div className="review">
         <OriginalPost post={post} />
         <section aria-label="Atualização">
           <h2>{event.title}</h2>
@@ -70,7 +70,7 @@ async function UpdateReview({ params }: Pick<Props, "params">) {
             categories={categories.data!.map((category) => category.name)}
             regionsByCity={{ [city.slug]: regions.data!.map((region) => region.name) }}
             initial={{ ...values, sessions: mergeSessions(event.sessions, draft.sessions, event.city.timeZone) }}
-            current={describeEvent(event, post.imageUrl !== null)}
+            current={describeEvent(event, post.imageUrls.length > 0)}
             action={approveUpdate.bind(null, draft.id, city.slug, event.id)}
             label="Aplicar Atualização"
           />

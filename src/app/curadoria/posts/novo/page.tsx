@@ -13,7 +13,7 @@ export default function NewPost({ searchParams }: PageProps<"/curadoria/posts/no
     <main>
       <h1>Colar link de post</h1>
       <p>
-        Anexe o flyer e cole a legenda do post. Se o perfil for Business ou Creator, deixe em branco que o Borali
+        Anexe as imagens (todas, se for carrossel) e cole a legenda do post. Se o perfil for Business ou Creator, deixe em branco que o Borali
         busca no Instagram. Depois, o Borali extrai os Rascunhos para você revisar.
       </p>
       <Suspense fallback={<p>Carregando…</p>}>

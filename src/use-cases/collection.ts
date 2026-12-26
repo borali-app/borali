@@ -67,7 +67,7 @@ async function collectProfile({
 }): Promise<number> {
   const since = now.getTime() - COLLECTION_WINDOW_MS;
   const recentPosts = (await instagram.recentPosts(username)).filter(
-    (post) => post.imageUrl && Date.parse(post.publishedAt) >= since,
+    (post) => post.imageUrls.length > 0 && Date.parse(post.publishedAt) >= since,
   );
   if (recentPosts.length === 0) return 0;
 
@@ -89,12 +89,12 @@ async function collectProfile({
           link: `https://www.instagram.com/p/${post.code}/`,
           profile: username,
           caption: post.caption,
-          image: await instagram.downloadImage(post.imageUrl!),
+          images: await Promise.all(post.imageUrls.map((url) => instagram.downloadImage(url))),
         },
       });
       if ("id" in registered) added++;
     } catch (error) {
-      // Image format or size not accepted: the Curator can still paste the link with the flyer.
+      // Image format or size not accepted: the Curator can still paste the link with the images.
       if (!(error instanceof InvalidPost)) throw error;
       console.warn(`Post ${post.code} from @${username} skipped: ${error.message}`);
     }
@@ -128,7 +128,7 @@ export async function extractPending({
     .select("id, city!inner(slug)")
     .eq("city.slug", city)
     .eq("status", "pending")
-    .not("image", "is", null)
+    .neq("images", "{}")
     .order("id");
   if (error) throw error;
 

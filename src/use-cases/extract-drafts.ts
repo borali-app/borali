@@ -25,6 +25,8 @@ const wallTime = z
 export const extractionSchema = z.object({
   drafts: z.array(
     z.object({
+      /** Number of the image that shows the event, from 1. */
+      image: z.number().int().nullable(),
       title: z.string(),
       description: z.string(),
       format: z.string().nullable(),
@@ -41,7 +43,8 @@ export const extractionSchema = z.object({
 });
 
 export type ExtractionInput = {
-  image: Image;
+  /** In carousel order. */
+  images: Image[];
   caption: string;
   today: string;
   timeZone: string;
@@ -74,17 +77,17 @@ export async function extractDrafts({
 }): Promise<{ drafts: number }> {
   const { data: post, error } = await supabase
     .from("collected_post")
-    .select("id, city_id, caption, image, status, city(time_zone)")
+    .select("id, city_id, caption, images, status, city(time_zone)")
     .eq("id", postId)
     .single()
     .overrideTypes<PostRow, { merge: false }>();
   if (error) throw error;
-  if (post.status !== "pending" || !post.image) throw new Error(`Post ${postId} was already extracted.`);
+  if (post.status !== "pending" || post.images.length === 0) throw new Error(`Post ${postId} was already extracted.`);
 
   const [formats, categories] = await Promise.all([names(supabase, "format"), names(supabase, "category")]);
   const timeZone = post.city.time_zone;
   const output = await extractor.extract({
-    image: await imageStore.readPostImage(post.image),
+    images: await Promise.all(post.images.map((path) => imageStore.readPostImage(path))),
     caption: post.caption ?? "",
     today: clock.now().toLocaleDateString("sv-SE", { timeZone }),
     timeZone,
@@ -108,8 +111,8 @@ export async function extractDrafts({
   };
 
   if (drafts.length === 0) {
-    await claim({ status: "discarded", link: null, caption: null, image: null });
-    await imageStore.deletePostImage(post.image);
+    await claim({ status: "discarded", link: null, caption: null, images: [] });
+    await imageStore.deletePostImages(post.images);
     return { drafts: 0 };
   }
 
@@ -117,6 +120,7 @@ export async function extractDrafts({
     drafts.map((draft) => ({
       post_id: post.id,
       city_id: post.city_id,
+      image_index: draft.image && draft.image >= 1 && draft.image <= post.images.length ? draft.image - 1 : 0,
       title: draft.title,
       description: draft.description,
       format: draft.format && formats.includes(draft.format) ? draft.format : null,
@@ -144,7 +148,7 @@ type PostRow = {
   id: number;
   city_id: number;
   caption: string | null;
-  image: string | null;
+  images: string[];
   status: "pending" | "processed" | "discarded";
   city: { time_zone: string };
 };

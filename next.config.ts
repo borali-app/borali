@@ -5,7 +5,7 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   experimental: {
-    // Flyers of up to 4 MB in "paste post link"; Vercel cuts requests at 4.5 MB.
+    // Up to 4 MB of images in "paste post link"; Vercel cuts requests at 4.5 MB.
     serverActions: { bodySizeLimit: "4.5mb" },
   },
 };

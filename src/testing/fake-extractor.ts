@@ -14,6 +14,7 @@ export function fakeExtractor(output: unknown): DraftExtractor & { inputs: Extra
 
 export function extractedDraft(fields: Record<string, unknown> = {}) {
   return {
+    image: 1,
     title: "Forró na Ribeira",
     description: "Trios pé de serra.",
     format: "Show",

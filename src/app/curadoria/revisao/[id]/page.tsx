@@ -61,7 +61,7 @@ async function Review({ params, searchParams }: Props) {
       <p>
         <Link href={`/curadoria/revisao?cidade=${city.slug}`}>Voltar para a fila de {city.name}</Link>
       </p>
-      <div className="revisao">
+      <div className="review">
         <OriginalPost post={post} />
         <section aria-label="Rascunho">
           <AlreadyPublished

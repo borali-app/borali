@@ -50,7 +50,7 @@ async function Queue({ searchParams }: Pick<PageProps<"/curadoria/revisao">, "se
       {query.extraidos !== undefined && (
         <p role="status">
           {extracted === 0
-            ? "O post não parece anunciar um Evento e foi descartado."
+            ? "O post não parece anunciar um Evento e foi descartado. Se anuncia, cole o link de novo com todas as imagens."
             : `${extracted} ${extracted === 1 ? "Rascunho extraído" : "Rascunhos extraídos"}.`}
         </p>
       )}

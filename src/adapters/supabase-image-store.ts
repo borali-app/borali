@@ -27,8 +27,8 @@ export function supabaseImageStore(supabase: SupabaseClient): ImageStore {
       if (error) throw error;
       return data.signedUrl;
     },
-    async deletePostImage(path) {
-      const { error } = await posts().remove([path]);
+    async deletePostImages(paths) {
+      const { error } = await posts().remove(paths);
       if (error) throw error;
     },
     async publishFlyer(path) {

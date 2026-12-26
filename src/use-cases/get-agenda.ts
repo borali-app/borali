@@ -93,6 +93,7 @@ export async function getAgenda({
       `starts_at, ends_at, venue_text, ${venue}, event!inner(id, title, status, is_free, format(name), category(name)${wanted})`,
     )
     .eq("event.city_id", city.id)
+    .is("event.unpublished_at", null)
     .or(sessionNotOverAt(now));
   if (filters.when) {
     const { from, to, ongoingAt } = period(filters.when, now, city.time_zone);

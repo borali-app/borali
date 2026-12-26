@@ -53,6 +53,7 @@ async function Dashboard() {
             <li key={city.slug}>
               {city.name}: <Link href={`/${city.slug}`}>ver agenda</Link> ·{" "}
               <Link href={`/curadoria/eventos/novo?cidade=${city.slug}`}>criar Evento</Link> ·{" "}
+              <Link href={`/curadoria/eventos?cidade=${city.slug}`}>editar Eventos</Link> ·{" "}
               <Link href={`/curadoria/posts/novo?cidade=${city.slug}`}>colar link de post</Link> ·{" "}
               <Link href={`/curadoria/revisao?cidade=${city.slug}`}>Revisão</Link> ·{" "}
               <Link href={`/curadoria/perfis?cidade=${city.slug}`}>Perfis-fonte</Link> ·{" "}

@@ -16,7 +16,12 @@ import { findVenues, publishEvent, type EventFormState } from "./actions";
 export type InitialValues = Omit<Draft, "id" | "city" | "post">;
 
 /** The published Event, as the Curator sees it next to each field of an Update. */
-export type CurrentEvent = { status: EventStatus; values: Record<EventField, string>; hasNewFlyer: boolean };
+export type CurrentEvent = {
+  status: EventStatus;
+  values: Record<EventField, string>;
+  /** Where a new flyer may come from: the Draft's Post or a file. */
+  flyer: "post" | "upload" | null;
+};
 
 type Props = {
   cities: CuratedCity[];
@@ -60,13 +65,17 @@ export function EventForm({
         event.preventDefault();
         const input = new FormData(event.currentTarget);
         setImageError(undefined);
-        const layout = input.get("layout");
-        if (layout instanceof File && layout.size > 0) {
+        const images = ["flyer-file", "layout"].flatMap((name) => {
+          const file = input.get(name);
+          return file instanceof File && file.size > 0 ? [{ name, file }] : [];
+        });
+        if (images.length > 0) {
           setPreparing(true);
           try {
-            input.set("layout", (await shrinkImages([layout]))[0]);
+            const shrunk = await shrinkImages(images.map(({ file }) => file));
+            images.forEach(({ name }, index) => input.set(name, shrunk[index]));
           } catch {
-            setImageError("Não consegui ler a imagem do layout. Use JPG, PNG ou WebP.");
+            setImageError("Não consegui ler a imagem. Use JPG, PNG ou WebP.");
             return;
           } finally {
             setPreparing(false);
@@ -177,7 +186,7 @@ export function EventForm({
 
       {error && <p role="alert">{error}</p>}
       <button type="submit" disabled={busy}>
-        {busy ? "Publicando…" : label}
+        {busy ? "Salvando…" : label}
       </button>
     </form>
   );
@@ -243,7 +252,15 @@ function EventOnlyChanges({ current }: { current: CurrentEvent }) {
           </select>
         </label>
       </Change>
-      {current.hasNewFlyer && <Change field="flyer" name="a imagem para o flyer deste post" />}
+      {current.flyer === "post" && <Change field="flyer" name="a imagem para o flyer deste post" />}
+      {current.flyer === "upload" && (
+        <Change field="image" name="a imagem do Evento">
+          <label>
+            Flyer (JPG, PNG ou WebP; sem arquivo, tira o atual)
+            <input name="flyer-file" type="file" accept="image/jpeg,image/png,image/webp" />
+          </label>
+        </Change>
+      )}
     </>
   );
 }

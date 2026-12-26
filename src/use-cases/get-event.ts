@@ -19,6 +19,7 @@ export type EventSession = { start: Date; end: Date | null; venue: SessionVenue 
 
 export type EventDetails = {
   id: number;
+  isPublished: boolean;
   title: string;
   description: string;
   imageUrl: string | null;
@@ -46,6 +47,7 @@ export type EventDetails = {
 
 type EventRow = {
   id: number;
+  unpublished_at: string | null;
   title: string;
   description: string;
   image_url: string | null;
@@ -75,6 +77,7 @@ type EventRow = {
   event_source: { collected_post: { profile: string; link: string | null } }[];
 };
 
+/** For the public: an Event taken down is as good as missing. */
 export async function getEvent({
   supabase,
   city,
@@ -84,13 +87,28 @@ export async function getEvent({
   city: string;
   id: number;
 }): Promise<EventDetails | null> {
+  const event = await fetchEvent(supabase, id);
+  return event?.isPublished && event.city.slug === city ? event : null;
+}
+
+/** For the Curator, whose session (RLS) limits it to their Cities: includes Events taken down. */
+export async function getCuratedEvent({
+  supabase,
+  id,
+}: {
+  supabase: SupabaseClient;
+  id: number;
+}): Promise<EventDetails | null> {
+  return fetchEvent(supabase, id);
+}
+
+async function fetchEvent(supabase: SupabaseClient, id: number): Promise<EventDetails | null> {
   const { data, error } = await supabase
     .from("event")
     .select(
-      "id, title, description, image_url, status, city!inner(slug, name, time_zone), format(name), category(name), session(starts_at, ends_at, venue_text, venue(id, name, municipality, address, latitude, longitude, google_place_id, accessibility)), age_rating, kids_area, is_free, price_min, price_max, cover_charge, ticket_url, lineup, parking, contact, layout_image_url, accessibility, socials, event_source(collected_post(profile, link))",
+      "id, unpublished_at, title, description, image_url, status, city!inner(slug, name, time_zone), format(name), category(name), session(starts_at, ends_at, venue_text, venue(id, name, municipality, address, latitude, longitude, google_place_id, accessibility)), age_rating, kids_area, is_free, price_min, price_max, cover_charge, ticket_url, lineup, parking, contact, layout_image_url, accessibility, socials, event_source(collected_post(profile, link))",
     )
     .eq("id", id)
-    .eq("city.slug", city)
     .order("starts_at", { referencedTable: "session" })
     .order("post_id", { referencedTable: "event_source" })
     .maybeSingle()
@@ -100,6 +118,7 @@ export async function getEvent({
 
   return {
     id: data.id,
+    isPublished: data.unpublished_at === null,
     title: data.title,
     description: data.description,
     imageUrl: data.image_url,

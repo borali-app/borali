@@ -2,20 +2,19 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { venueAccessibilityFeatures } from "@/use-cases/extract-drafts";
 import { getVenue } from "@/use-cases/venues";
 import { currentMember } from "@/lib/session";
-import { saveAccessibility } from "../actions";
+import { VenueForm } from "./venue-form";
 
 export const metadata: Metadata = {
-  title: "Acessibilidade do Local",
+  title: "Editar Local",
   robots: { index: false },
 };
 
 export default function EditVenue({ params }: PageProps<"/curadoria/locais/[id]">) {
   return (
     <main>
-      <h1>Acessibilidade do Local</h1>
+      <h1>Editar Local</h1>
       <Suspense fallback={<p>Carregando…</p>}>
         <Form params={params} />
       </Suspense>
@@ -29,32 +28,19 @@ async function Form({ params }: Pick<PageProps<"/curadoria/locais/[id]">, "param
   const { supabase } = await currentMember();
   const venue = await getVenue({ supabase, id: Number(id) });
   if (!venue) notFound();
+  const { data: regions, error } = await supabase
+    .from("region")
+    .select("name, city!inner(slug)")
+    .eq("city.slug", venue.city)
+    .order("name");
+  if (error) throw error;
 
   return (
     <>
       <p>
         <Link href={`/curadoria/locais?cidade=${venue.city}`}>Voltar para os Locais</Link>
       </p>
-      <h2>{venue.name}</h2>
-      <p>{venue.address ?? venue.municipality}</p>
-      <form action={saveAccessibility.bind(null, venue.id, venue.city)} className="form">
-        <fieldset>
-          <legend>O que o Local tem (nada marcado: não informado)</legend>
-          {venueAccessibilityFeatures.map((feature) => (
-            <label key={feature} className="option">
-              <input
-                type="checkbox"
-                name="accessibility"
-                value={feature}
-                defaultChecked={venue.accessibility?.includes(feature)}
-              />{" "}
-              {feature}
-            </label>
-          ))}
-        </fieldset>
-        <p>Vale para todos os Eventos neste Local.</p>
-        <button type="submit">Salvar</button>
-      </form>
+      <VenueForm venue={venue} regions={regions.map((region) => region.name)} />
     </>
   );
 }

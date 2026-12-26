@@ -147,6 +147,6 @@ test("a Past Event keeps its page, marked as over and without empty fields", asy
   const { data: link } = await supabase.auth.admin.generateLink({ type: "magiclink", email });
   await page.goto(`/auth/confirmar?token_hash=${link.properties!.hashed_token}&type=magiclink`);
   await page.getByRole("link", { name: "Arquivo" }).click();
-  await page.getByRole("link", { name: title }).click();
+  await page.getByRole("listitem").filter({ hasText: title }).getByRole("link", { name: "ver página" }).click();
   await expect(page.getByText("Evento encerrado")).toBeVisible();
 });

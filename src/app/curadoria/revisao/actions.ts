@@ -10,6 +10,7 @@ import {
   DraftNotFound,
   rejectDraft,
 } from "@/use-cases/review";
+import { getCuratedEvent } from "@/use-cases/get-event";
 import { userSupabase } from "@/lib/session";
 import { serverSupabase } from "@/lib/server-supabase";
 import type { EventFormState } from "../eventos/novo/actions";
@@ -47,7 +48,7 @@ export async function approveDuplicate(id: number, city: string, eventId: number
     if (!(error instanceof DraftNotFound)) throw error;
     redirect(`/curadoria/revisao?cidade=${city}`);
   }
-  redirect(`/${city}/eventos/${eventId}`);
+  redirect(await eventPath(city, eventId));
 }
 
 export async function approveUpdate(
@@ -74,7 +75,7 @@ export async function approveUpdate(
     console.error(error);
     return { error: "Não foi possível atualizar o Evento." };
   }
-  redirect(`/${city}/eventos/${eventId}`);
+  redirect(await eventPath(city, eventId));
 }
 
 export async function reject(id: number, city: string): Promise<void> {
@@ -84,4 +85,10 @@ export async function reject(id: number, city: string): Promise<void> {
     if (!(error instanceof DraftNotFound)) throw error;
   }
   redirect(`/curadoria/revisao?cidade=${city}`);
+}
+
+/** An Event taken down has no public page to go to. */
+async function eventPath(city: string, id: number): Promise<string> {
+  const event = await getCuratedEvent({ supabase: await userSupabase(), id });
+  return event?.isPublished ? `/${city}/eventos/${id}` : `/curadoria/eventos/${id}`;
 }

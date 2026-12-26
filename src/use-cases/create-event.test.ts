@@ -23,23 +23,34 @@ describe("createEvent", () => {
         format: "Show",
         categories: ["Música", "Dança"],
         venue: { type: "text", text: "Largo da Rua Chile" },
+        isFree: true,
         sessions: [{ start: "2026-12-12T20:00", end: "2026-12-12T23:30" }, { start: "2026-12-13T20:00" }],
       },
     });
 
     const agenda = await getAgenda({ supabase: admin, clock: now, city: city.slug });
+    const event = {
+      id,
+      title: "Forró na Ribeira",
+      status: "confirmed",
+      format: "Show",
+      categories: ["Dança", "Música"],
+      isFree: true,
+    };
     expect(agenda?.sessions).toEqual([
       {
+        isToday: false,
         start: new Date("2026-12-12T23:00:00Z"),
         end: new Date("2026-12-13T02:30:00Z"),
         venue: { name: "Largo da Rua Chile", municipality: null },
-        event: { id, title: "Forró na Ribeira", status: "confirmed", format: "Show", categories: ["Dança", "Música"] },
+        event,
       },
       {
+        isToday: false,
         start: new Date("2026-12-13T23:00:00Z"),
         end: null,
         venue: { name: "Largo da Rua Chile", municipality: null },
-        event: { id, title: "Forró na Ribeira", status: "confirmed", format: "Show", categories: ["Dança", "Música"] },
+        event,
       },
     ]);
   });

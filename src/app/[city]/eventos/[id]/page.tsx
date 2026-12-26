@@ -97,6 +97,7 @@ async function EventArticle({ params }: Pick<Props, "params">) {
 /** Shows only what was informed. */
 function Details({ event }: { event: EventDetails }) {
   const items = [
+    event.isFree !== null && (event.isFree ? "Gratuito" : "Pago"),
     event.ageRating &&
       `Classificação: ${event.ageRating === "L" ? "livre" : `${event.ageRating} anos`}`,
     event.kidsArea !== null && `Espaço kids: ${event.kidsArea ? "yes" : "não"}`,

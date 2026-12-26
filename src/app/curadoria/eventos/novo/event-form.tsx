@@ -229,11 +229,22 @@ function EventOnlyChanges({ current }: { current: CurrentEvent }) {
   );
 }
 
+const yesOrNo = (value?: boolean | null) => (value == null ? "" : value ? "yes" : "no");
+
 /** Empty means "not informed". */
 function OptionalFields({ initial, current }: { initial?: InitialValues; current?: CurrentEvent }) {
-  const kidsArea = initial?.kidsArea;
   return (
     <>
+      <Field field="isFree" name="se é gratuito" current={current}>
+        <label>
+          Gratuito (só o ingresso, sem contar couvert)
+          <select name="is-free" defaultValue={yesOrNo(initial?.isFree)}>
+            <option value="">Não informado</option>
+            <option value="yes">Sim</option>
+            <option value="no">Não</option>
+          </select>
+        </label>
+      </Field>
       <Field field="ageRating" name="a classificação indicativa" current={current}>
         <label>
           Classificação indicativa
@@ -250,7 +261,7 @@ function OptionalFields({ initial, current }: { initial?: InitialValues; current
       <Field field="kidsArea" name="o espaço kids" current={current}>
         <label>
           Espaço kids
-          <select name="kids-area" defaultValue={kidsArea == null ? "" : kidsArea ? "yes" : "no"}>
+          <select name="kids-area" defaultValue={yesOrNo(initial?.kidsArea)}>
             <option value="">Não informado</option>
             <option value="yes">Sim</option>
             <option value="no">Não</option>

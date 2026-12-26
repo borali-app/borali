@@ -98,6 +98,7 @@ describe("pasting a post link", () => {
       sessions: [{ start: "2026-12-20T20:00", end: null }],
       ageRating: null,
       kidsArea: null,
+      isFree: null,
       accessibility: null,
       socials: null,
       post: {

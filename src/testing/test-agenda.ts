@@ -17,7 +17,7 @@ export async function createCity(supabase: SupabaseClient): Promise<TestCity> {
 type TestSession = {
   start: string;
   end?: string;
-  venue?: { name: string; municipality: string; address?: string; latitude?: number; longitude?: number } | string;
+  venue?: { name: string; municipality: string; address?: string; latitude?: number; longitude?: number; region?: string; accessibility?: string[] } | string;
 };
 
 export async function createEvent(
@@ -30,6 +30,10 @@ export async function createEvent(
     format = "Show",
     categories = ["Música"],
     status = "confirmed",
+    ageRating = null,
+    kidsArea = null,
+    isFree = null,
+    accessibility = null,
     sessions,
   }: {
     city: TestCity;
@@ -39,6 +43,10 @@ export async function createEvent(
     format?: string;
     categories?: string[];
     status?: "confirmed" | "postponed" | "cancelled";
+    ageRating?: string | null;
+    kidsArea?: boolean | null;
+    isFree?: boolean | null;
+    accessibility?: string[] | null;
     sessions: TestSession[];
   },
 ): Promise<{ id: number }> {
@@ -58,6 +66,10 @@ export async function createEvent(
       description,
       image_url: imageUrl,
       status,
+      age_rating: ageRating,
+      kids_area: kidsArea,
+      is_free: isFree,
+      accessibility,
     })
     .select("id")
     .single();
@@ -76,6 +88,7 @@ export async function createEvent(
   for (const session of sessions) {
     let venueId: number | null = null;
     if (typeof session.venue === "object") {
+      const regionId = session.venue.region ? await ensureRegion(supabase, city.id, session.venue.region) : null;
       const { data: venue, error } = await supabase
         .from("venue")
         .insert({
@@ -85,6 +98,8 @@ export async function createEvent(
           address: session.venue.address ?? null,
           latitude: session.venue.latitude ?? null,
           longitude: session.venue.longitude ?? null,
+          region_id: regionId,
+          accessibility: session.venue.accessibility ?? null,
         })
         .select("id")
         .single();
@@ -102,4 +117,14 @@ export async function createEvent(
   }
 
   return event;
+}
+
+async function ensureRegion(supabase: SupabaseClient, cityId: number, name: string): Promise<number> {
+  const { data, error } = await supabase
+    .from("region")
+    .upsert({ city_id: cityId, name }, { onConflict: "city_id,name" })
+    .select("id")
+    .single();
+  if (error) throw error;
+  return data.id;
 }

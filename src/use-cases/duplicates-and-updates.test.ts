@@ -270,6 +270,7 @@ describe("approve as Update", () => {
         venue: { type: "text", text: "Casa da Ribeira" },
         ageRating: "14",
         kidsArea: null,
+        isFree: true,
         accessibility: ["Libras"],
         socials: ["@forro"],
         flyer: true,
@@ -286,6 +287,7 @@ describe("approve as Update", () => {
       sessions: [{ venue: { name: "Casa da Ribeira" } }, { venue: { name: "Casa da Ribeira" } }],
       ageRating: "14",
       kidsArea: null,
+      isFree: true,
       accessibility: ["Libras"],
       socials: ["@forro"],
     });

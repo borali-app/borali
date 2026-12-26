@@ -5,6 +5,14 @@ import type { ImageStore, Image } from "./images";
 
 export const ageRatings = ["L", "10", "12", "14", "16", "18"] as const;
 export const accessibilityFeatures = ["Libras", "Audiodescrição", "Legendas", "Sessão relaxada"] as const;
+export const venueAccessibilityFeatures = [
+  "Acesso sem degraus",
+  "Elevador",
+  "Banheiro acessível",
+  "Vagas PCD",
+  "Piso tátil",
+  "Assentos reservados",
+] as const;
 
 const wallTime = z
   .string()
@@ -25,6 +33,7 @@ export const extractionSchema = z.object({
       sessions: z.array(z.object({ start: wallTime, end: wallTime.nullable() })),
       ageRating: z.enum(ageRatings).nullable(),
       kidsArea: z.boolean().nullable(),
+      isFree: z.boolean().nullable(),
       accessibility: z.array(z.enum(accessibilityFeatures)).nullable(),
       socials: z.array(z.string()).nullable(),
     }),
@@ -116,6 +125,7 @@ export async function extractDrafts({
       sessions: draft.sessions,
       age_rating: draft.ageRating,
       kids_area: draft.kidsArea,
+      is_free: draft.isFree,
       accessibility: draft.accessibility,
       socials: draft.socials,
     })),

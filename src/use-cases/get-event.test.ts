@@ -50,6 +50,7 @@ describe("getEvent", () => {
       ],
       ageRating: null,
       kidsArea: null,
+      isFree: null,
       accessibility: null,
       socials: null,
       sources: [],

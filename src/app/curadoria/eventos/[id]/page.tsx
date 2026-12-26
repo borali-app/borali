@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getCuratedEvent } from "@/use-cases/get-event";
+import { listProducers } from "@/use-cases/producers";
 import { currentMember } from "@/lib/session";
 import { wallTimeInZone } from "@/lib/time-zone";
 import { changePublication, saveEvent } from "../actions";
@@ -43,6 +44,7 @@ async function Edit({ params, searchParams }: Props) {
     searchParams,
   ]);
   for (const { error } of [formats, categories, regions]) if (error) throw error;
+  const producers = await listProducers({ supabase, city: city.slug });
   const wallTime = (instant: Date) => wallTimeInZone(instant, event.city.timeZone);
 
   const lastSession = event.sessions.at(-1);
@@ -88,6 +90,7 @@ async function Edit({ params, searchParams }: Props) {
         formats={formats.data!.map((format) => format.name)}
         categories={categories.data!.map((category) => category.name)}
         regionsByCity={{ [city.slug]: regions.data!.map((region) => region.name) }}
+        producers={producers}
         initial={{
           ...event,
           // The Venue is searched for again; starting from its name would turn it into free text.

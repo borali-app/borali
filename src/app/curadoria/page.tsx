@@ -58,6 +58,7 @@ async function Dashboard() {
               <Link href={`/curadoria/revisao?cidade=${city.slug}`}>Revisão</Link> ·{" "}
               <Link href={`/curadoria/perfis?cidade=${city.slug}`}>Perfis-fonte</Link> ·{" "}
               <Link href={`/curadoria/locais?cidade=${city.slug}`}>Locais</Link> ·{" "}
+              <Link href={`/curadoria/produtores?cidade=${city.slug}`}>Produtores</Link> ·{" "}
               <Link href={`/curadoria/arquivo?cidade=${city.slug}`}>Arquivo</Link>
             </li>
           ))}

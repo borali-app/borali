@@ -14,7 +14,9 @@ import { shrinkImages } from "../../shrink-images";
 import type { EventField } from "../read-event";
 import { findVenues, publishEvent, type EventFormState } from "./actions";
 
-export type InitialValues = Omit<Draft, "id" | "city" | "post">;
+export type InitialValues = Omit<Draft, "id" | "city" | "post"> & { producer?: { id: number } | null };
+
+export type ProducerOption = { id: number; name: string; city: string };
 
 /** The published Event, as the Curator sees it next to each field of an Update. */
 export type CurrentEvent = {
@@ -30,6 +32,7 @@ type Props = {
   formats: string[];
   categories: string[];
   regionsByCity: Record<string, string[]>;
+  producers: ProducerOption[];
   initial?: InitialValues;
   /** In a Review the flyer comes from the Post, so the URL field goes away. */
   action?: (state: EventFormState, form: FormData) => Promise<EventFormState>;
@@ -44,6 +47,7 @@ export function EventForm({
   formats,
   categories,
   regionsByCity,
+  producers,
   initial,
   action,
   label = "Publicar Evento",
@@ -200,6 +204,14 @@ export function EventForm({
             </>
           )}
         </fieldset>
+      </Field>
+
+      <Field field="producer" name="o Produtor cultural" current={current}>
+        <ProducerPicker
+          key={city}
+          producers={producers.filter((producer) => producer.city === city)}
+          initial={initial?.producer?.id}
+        />
       </Field>
 
       <OptionalFields initial={initial} current={current} />
@@ -516,6 +528,43 @@ function VenuePicker({ city, regions, initialVenue }: { city: string; regions: s
             ))}
           </select>
         </label>
+      )}
+    </fieldset>
+  );
+}
+
+function ProducerPicker({ producers, initial }: { producers: ProducerOption[]; initial?: number }) {
+  const [choice, setChoice] = useState(initial ? String(initial) : "");
+  return (
+    <fieldset>
+      <legend>Produtor cultural</legend>
+      <label>
+        Quem realiza o Evento
+        <select name="producer" value={choice} onChange={(event) => setChoice(event.target.value)}>
+          <option value="">Não informado</option>
+          <option value="new">Cadastrar um novo…</option>
+          {producers.map((producer) => (
+            <option key={producer.id} value={producer.id}>
+              {producer.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      {choice === "new" && (
+        <>
+          <label>
+            Nome do Produtor
+            <input name="producer-name" required />
+          </label>
+          <label>
+            Produtora (opcional)
+            <input name="producer-company" />
+          </label>
+          <label>
+            Redes do Produtor (uma por linha, opcional)
+            <textarea name="producer-socials" rows={2} placeholder="@perfil ou https://…" />
+          </label>
+        </>
       )}
     </fieldset>
   );

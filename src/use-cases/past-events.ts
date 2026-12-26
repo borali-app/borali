@@ -9,6 +9,16 @@ const CLEANUP_BATCH = 200;
 export const notOverAt = (instant: Date) =>
   `ends_at.gte.${instant.toISOString()},and(ends_at.is.null,starts_at.gte.${instant.toISOString()})`;
 
+type SessionTimes = { starts_at: string; ends_at: string | null };
+
+/** Start of the next Session or, when all are over, of the last one. */
+export function nextOrLast(sessions: SessionTimes[], now: Date): Date | null {
+  if (sessions.length === 0) return null;
+  const starts = (list: SessionTimes[]) => list.map(({ starts_at }) => Date.parse(starts_at));
+  const upcoming = sessions.filter(({ starts_at, ends_at }) => new Date(ends_at ?? starts_at) >= now);
+  return new Date(upcoming.length > 0 ? Math.min(...starts(upcoming)) : Math.max(...starts(sessions)));
+}
+
 /**
  * Deletes the images of Events over for more than 7 days, to save storage. Runs with the secret key, from the cron.
  * Postponed Events and those with a paused Recurrence keep theirs: they are waiting for new dates.

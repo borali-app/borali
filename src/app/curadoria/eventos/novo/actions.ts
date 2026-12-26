@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { googlePlaces } from "@/adapters/google-places";
 import { supabaseImageStore } from "@/adapters/supabase-image-store";
 import { searchVenues } from "@/use-cases/search-venues";
+import { DuplicateProducer } from "@/use-cases/producers";
 import { createEvent, PermissionDenied } from "@/use-cases/create-event";
 import { serverSupabase } from "@/lib/server-supabase";
 import { userSupabase } from "@/lib/session";
@@ -27,7 +28,7 @@ export async function publishEvent(_: EventFormState, form: FormData): Promise<E
       input: parsed.input,
     }));
   } catch (error) {
-    if (error instanceof PermissionDenied) return { error: error.message };
+    if (error instanceof PermissionDenied || error instanceof DuplicateProducer) return { error: error.message };
     console.error(error);
     return { error: "Não foi possível publicar o Evento." };
   }

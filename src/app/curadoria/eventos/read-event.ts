@@ -24,6 +24,15 @@ function imageFile(form: FormData, field: string): File | "invalid" | null {
   return ["image/jpeg", "image/png", "image/webp"].includes(file.type) ? file : "invalid";
 }
 
+/** One item per line; null when empty. */
+export function readLines(form: FormData, field: string): string[] | null {
+  const lines = text(form, field)
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+  return lines.length > 0 ? lines : null;
+}
+
 /** null when empty, NaN when it is not a valid amount. */
 function money(form: FormData, field: string): number | null {
   const typed = text(form, field).replace(",", ".");
@@ -120,11 +129,24 @@ const readers = {
     return { input: { accessibility: accessibility.length > 0 ? accessibility : null } };
   },
   socials: (form) => {
-    const socials = text(form, "socials")
-      .split("\n")
-      .map((social) => social.trim())
-      .filter(Boolean);
-    return { input: { socials: socials.length > 0 ? socials : null } };
+    return { input: { socials: readLines(form, "socials") } };
+  },
+  producer: (form) => {
+    const choice = text(form, "producer");
+    if (!choice) return { input: { producer: null } };
+    if (choice !== "new") return { input: { producer: { type: "saved", id: Number(choice) } } };
+    const name = text(form, "producer-name");
+    if (!name) return { error: "Informe o nome do Produtor cultural." };
+    return {
+      input: {
+        producer: {
+          type: "new",
+          name,
+          company: text(form, "producer-company") || null,
+          socials: readLines(form, "producer-socials"),
+        },
+      },
+    };
   },
 } satisfies Record<string, Reader>;
 

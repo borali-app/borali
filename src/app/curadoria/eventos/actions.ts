@@ -2,6 +2,7 @@
 
 import { notFound, redirect } from "next/navigation";
 import { supabaseImageStore } from "@/adapters/supabase-image-store";
+import { DuplicateProducer } from "@/use-cases/producers";
 import { PermissionDenied } from "@/use-cases/create-event";
 import { editEvent, setEventPublished } from "@/use-cases/curated-events";
 import { EventNotFound } from "@/use-cases/event-not-found";
@@ -27,7 +28,9 @@ export async function saveEvent(id: number, _: EventFormState, form: FormData): 
       changes: parsed.input,
     });
   } catch (error) {
-    if (error instanceof EventNotFound || error instanceof PermissionDenied) return { error: error.message };
+    if (error instanceof EventNotFound || error instanceof PermissionDenied || error instanceof DuplicateProducer) {
+      return { error: error.message };
+    }
     console.error(error);
     return { error: "Não foi possível salvar o Evento." };
   }

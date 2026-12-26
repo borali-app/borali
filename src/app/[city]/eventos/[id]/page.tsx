@@ -12,6 +12,7 @@ import { formatRecurrence } from "@/lib/recurrence";
 import { systemClock } from "@/lib/clock";
 import { serverSupabase } from "@/lib/server-supabase";
 import { requestOrigin } from "@/lib/session";
+import { Social } from "../../social";
 import { Open99Button, ShareButton } from "./event-actions";
 
 type Props = PageProps<"/[city]/eventos/[id]">;
@@ -88,6 +89,13 @@ async function EventArticle({ params }: Pick<Props, "params">) {
         {event.format} · {event.categories.join(", ")} ·{" "}
         <span className={`status status-${event.status}`}>{statusLabel[event.status]}</span>
       </p>
+      {event.producer && (
+        <p>
+          Produtor cultural:{" "}
+          <Link href={`/${event.city.slug}/produtores/${event.producer.id}`}>{event.producer.name}</Link>
+          {event.producer.company && ` (${event.producer.company})`}
+        </p>
+      )}
       {event.description && <p className="description">{event.description}</p>}
       {event.ticketUrl && upcoming.length > 0 && (
         <p>
@@ -261,18 +269,6 @@ function Contact({ text }: { text: string }) {
   return isPhone ? <a href={`tel:${text.trim().startsWith("+") ? "+" : ""}${digits}`}>{text}</a> : text;
 }
 
-function Social({ text }: { text: string }) {
-  const username = /^@([\w.]+)$/.exec(text)?.[1];
-  const href = username ? `https://www.instagram.com/${username}/` : /^https?:\/\//i.test(text) ? text : null;
-  return href ? (
-    <a href={href} rel="noopener nofollow">
-      {text}
-    </a>
-  ) : (
-    text
-  );
-}
-
 function summarize(event: EventDetails): string {
   const session = upcomingSessions(event, systemClock.now())[0] ?? event.sessions.at(-1);
   const when = session ? `${formatDateTime(session.start, event.city.timeZone)} · ${formatVenue(session.venue)}` : "";
@@ -306,6 +302,7 @@ function structuredData(event: EventDetails) {
             url: event.ticketUrl ?? undefined,
           }
         : undefined,
+    organizer: event.producer ? { "@type": "Organization", name: event.producer.name } : undefined,
     eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
     location: {
       "@type": "Place",

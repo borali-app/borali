@@ -63,6 +63,7 @@ export async function consultarEvento({
     .eq("id", id)
     .eq("cidade.slug", cidade)
     .order("inicio", { referencedTable: "sessao" })
+    .order("post_id", { referencedTable: "evento_fonte" })
     .maybeSingle()
     .overrideTypes<LinhaDoEvento, { merge: false }>();
   if (error) throw error;

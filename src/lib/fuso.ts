@@ -14,3 +14,10 @@ export function instanteNoFuso(horario: string, fusoHorario: string): Date {
   const primeiro = comoUtc - deslocamento(comoUtc, fusoHorario);
   return new Date(comoUtc - deslocamento(primeiro, fusoHorario));
 }
+
+/** O inverso de instanteNoFuso: o horário de parede ("2026-12-05T20:00") de um instante na Cidade. */
+export function horarioNoFuso(instante: Date, fusoHorario: string): string {
+  return instante
+    .toLocaleString("sv-SE", { timeZone: fusoHorario, dateStyle: "short", timeStyle: "short" })
+    .replace(" ", "T");
+}

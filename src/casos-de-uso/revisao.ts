@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { StatusDoEvento } from "./consultar-agenda";
 import { montarEvento, RLS_RECUSOU, SemPermissao, type DadosDoEvento } from "./criar-evento";
 import type { classificacoesIndicativas, recursosDeAcessibilidade } from "./extrair-rascunhos";
 import type { ArmazemDeImagens } from "./imagens";
@@ -156,24 +157,66 @@ export async function aprovarRascunho({
   id: number;
   dados: Omit<DadosDoEvento, "imagemUrl">;
 }): Promise<{ id: number }> {
-  const { data: rascunho, error } = await supabase
-    .from("rascunho")
-    .select("post_id, post_coletado(imagem)")
-    .eq("id", id)
-    .maybeSingle()
-    .overrideTypes<{ post_id: number; post_coletado: { imagem: string | null } }, { merge: false }>();
-  if (error) throw error;
-  if (!rascunho) throw new RascunhoNaoEncontrado();
-
-  const imagem = rascunho.post_coletado.imagem;
+  const { postId, imagem } = await postDoRascunho(supabase, id);
   const imagemUrl = imagem ? await armazem.publicarFlyer(imagem) : null;
   const { data: evento, error: erroAprovacao } = await supabase.rpc("aprovar_rascunho", {
     rascunho_id: id,
     dados: await montarEvento(supabase, { ...dados, imagemUrl }),
   });
   if (erroAprovacao) throw erroDaRevisao(erroAprovacao);
-  await apagarFlyerRevisado({ supabase, armazem, postId: rascunho.post_id, imagem });
+  await apagarFlyerRevisado({ supabase, armazem, postId, imagem });
   return { id: evento };
+}
+
+/** O Rascunho repete um Evento já publicado: o Post vira mais uma fonte dele, e nada mais muda. */
+export async function aprovarComoDuplicata({
+  supabase,
+  armazem,
+  id,
+  eventoId,
+}: {
+  supabase: SupabaseClient;
+  armazem: ArmazemDeImagens;
+  id: number;
+  eventoId: number;
+}): Promise<void> {
+  const { postId, imagem } = await postDoRascunho(supabase, id);
+  const { error } = await supabase.rpc("aprovar_como_duplicata", { rascunho_id: id, alvo: eventoId });
+  if (error) throw erroDaRevisao(error);
+  await apagarFlyerRevisado({ supabase, armazem, postId, imagem });
+}
+
+export type Mudancas = Partial<Omit<DadosDoEvento, "cidade" | "imagemUrl">> & {
+  status?: StatusDoEvento;
+  /** Troca a imagem do Evento pelo flyer do Post. */
+  flyer?: boolean;
+};
+
+/** Aplica ao Evento publicado só as mudanças escolhidas pelo Curador e credita o Post. */
+export async function aprovarComoAtualizacao({
+  supabase,
+  armazem,
+  id,
+  cidade,
+  eventoId,
+  mudancas: { status, flyer, ...campos },
+}: {
+  supabase: SupabaseClient;
+  armazem: ArmazemDeImagens;
+  id: number;
+  cidade: string;
+  eventoId: number;
+  mudancas: Mudancas;
+}): Promise<void> {
+  const { postId, imagem } = await postDoRascunho(supabase, id);
+  const imagemUrl = flyer && imagem ? await armazem.publicarFlyer(imagem) : undefined;
+  const { error } = await supabase.rpc("aprovar_como_atualizacao", {
+    rascunho_id: id,
+    alvo: eventoId,
+    mudancas: { ...(await montarEvento(supabase, { ...campos, cidade, imagemUrl })), status },
+  });
+  if (error) throw erroDaRevisao(error);
+  await apagarFlyerRevisado({ supabase, armazem, postId, imagem });
 }
 
 export async function rejeitarRascunho({
@@ -185,18 +228,22 @@ export async function rejeitarRascunho({
   armazem: ArmazemDeImagens;
   id: number;
 }): Promise<void> {
-  const { data: rascunho, error: erroRascunho } = await supabase
+  const { postId, imagem } = await postDoRascunho(supabase, id);
+  const { error } = await supabase.rpc("rejeitar_rascunho", { rascunho_id: id });
+  if (error) throw erroDaRevisao(error);
+  await apagarFlyerRevisado({ supabase, armazem, postId, imagem });
+}
+
+async function postDoRascunho(supabase: SupabaseClient, id: number): Promise<{ postId: number; imagem: string | null }> {
+  const { data, error } = await supabase
     .from("rascunho")
     .select("post_id, post_coletado(imagem)")
     .eq("id", id)
     .maybeSingle()
     .overrideTypes<{ post_id: number; post_coletado: { imagem: string | null } }, { merge: false }>();
-  if (erroRascunho) throw erroRascunho;
-  if (!rascunho) throw new RascunhoNaoEncontrado();
-
-  const { error } = await supabase.rpc("rejeitar_rascunho", { rascunho_id: id });
-  if (error) throw erroDaRevisao(error);
-  await apagarFlyerRevisado({ supabase, armazem, postId: rascunho.post_id, imagem: rascunho.post_coletado.imagem });
+  if (error) throw error;
+  if (!data) throw new RascunhoNaoEncontrado();
+  return { postId: data.post_id, imagem: data.post_coletado.imagem };
 }
 
 /** Revisado o último Rascunho, o flyer do Post já não é lido: o dos Eventos aprovados tem cópia pública. */

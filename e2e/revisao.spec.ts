@@ -80,3 +80,74 @@ test("Curador aprova um Rascunho extraído de post e o Evento aparece na agenda"
   await expect(sessao).toContainText("19:00");
   await expect(sessao).toContainText("Beco da Lama");
 });
+
+test("Curador aplica um Rascunho como Atualização do Evento sugerido, mudando só o que marcou", async ({ page }) => {
+  const sufixo = Date.now().toString(36);
+  const email = `atualizadora-${sufixo}@exemplo.com`;
+  const { data: natal } = await supabase.from("cidade").select("id").eq("slug", "natal").single();
+  const { data: formato } = await supabase.from("formato").select("id").eq("nome", "Show").single();
+  await supabase.from("membro").insert({ email, papel: "curador" });
+  await supabase.from("membro_cidade").insert({ email, cidade_id: natal!.id });
+  await supabase.auth.admin.createUser({ email, email_confirm: true });
+
+  const titulo = `Coco de roda ${sufixo}`;
+  const { data: evento } = await supabase
+    .from("evento")
+    .insert({ cidade_id: natal!.id, formato_id: formato!.id, titulo })
+    .select("id")
+    .single();
+  await supabase.from("sessao").insert({
+    evento_id: evento!.id,
+    inicio: `${diaEmFortaleza(1)}T19:00:00-03:00`,
+    local_texto: "Beco da Lama",
+  });
+  const { data: post } = await supabase
+    .from("post_coletado")
+    .insert({
+      cidade_id: natal!.id,
+      instagram_id: `ATU${sufixo}`,
+      perfil: "beco_da_lama",
+      link: `https://www.instagram.com/p/ATU${sufixo}/`,
+      legenda: "Mudou o horário!",
+      status: "processado",
+    })
+    .select("id")
+    .single();
+  const { data: rascunho } = await supabase
+    .from("rascunho")
+    .insert({
+      post_id: post!.id,
+      cidade_id: natal!.id,
+      titulo: `NOVO HORÁRIO Coco de roda ${sufixo}`,
+      local_texto: "Beco da Lama",
+      sessoes: [{ inicio: `${diaEmFortaleza(1)}T21:30`, fim: null }],
+    })
+    .select("id")
+    .single();
+
+  const { data: link } = await supabase.auth.admin.generateLink({ type: "magiclink", email });
+  await page.goto(`/auth/confirmar?token_hash=${link.properties!.hashed_token}&type=magiclink`);
+  await expect(page.getByText(`Você entrou como ${email}`)).toBeVisible();
+  await page.goto(`/curadoria/revisao/${rascunho!.id}`);
+  const sugestao = page
+    .getByRole("region", { name: "Eventos já publicados" })
+    .getByRole("listitem")
+    .filter({ hasText: titulo });
+  await expect(sugestao.getByRole("button", { name: "É duplicata" })).toBeVisible();
+  await sugestao.getByRole("link", { name: "Usar como Atualização" }).click();
+
+  // O Next mantém a tela anterior no DOM, oculta.
+  const inicio = page.getByRole("region", { name: "Atualização" }).getByLabel("Início da Sessão 1");
+  await page.getByRole("button", { name: "Aplicar Atualização" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Marque ao menos uma mudança" })).toBeVisible();
+  await expect(inicio).toBeDisabled();
+  await page.getByRole("checkbox", { name: "Mudar as Sessões" }).check();
+  await expect(inicio).toHaveValue(`${diaEmFortaleza(1)}T21:30`);
+  await page.getByRole("button", { name: "Aplicar Atualização" }).click();
+
+  await expect(page).toHaveURL(`/natal/eventos/${evento!.id}`);
+  await expect(page.getByRole("heading", { name: titulo, exact: true })).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: "21:30" })).toContainText("Beco da Lama");
+  await expect(page.getByRole("listitem").filter({ hasText: "19:00" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "@beco_da_lama" })).toBeVisible();
+});

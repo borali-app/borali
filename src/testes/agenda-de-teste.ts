@@ -17,7 +17,7 @@ export async function criarCidade(supabase: SupabaseClient): Promise<CidadeDeTes
 type SessaoDeTeste = {
   inicio: string;
   fim?: string;
-  local?: { nome: string; municipio: string; endereco?: string } | string;
+  local?: { nome: string; municipio: string; endereco?: string; latitude?: number; longitude?: number } | string;
 };
 
 export async function criarEvento(
@@ -83,6 +83,8 @@ export async function criarEvento(
           nome: sessao.local.nome,
           municipio: sessao.local.municipio,
           endereco: sessao.local.endereco ?? null,
+          latitude: sessao.local.latitude ?? null,
+          longitude: sessao.local.longitude ?? null,
         })
         .select("id")
         .single();

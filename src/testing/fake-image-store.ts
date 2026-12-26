@@ -25,6 +25,14 @@ export function fakeImageStore(): ImageStore & { published: string[]; storedCoun
       published.push(path);
       return `https://flyers.exemplo/${path}`;
     },
+    async publishImage(name) {
+      published.push(name);
+      return `https://flyers.exemplo/${name}`;
+    },
+    publishedImageName: (url) => /^https:\/\/flyers\.exemplo\/(.+)$/.exec(url)?.[1] ?? null,
+    async deletePublishedImage(name) {
+      if (published.includes(name)) published.splice(published.indexOf(name), 1);
+    },
   };
 }
 

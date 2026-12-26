@@ -78,7 +78,11 @@ Rules:
 - title: as it appears in the post, in its original language.
 - description: short summary in Brazilian Portuguese, without making up information.
 - isFree: true only if the post says entry is free, false if it gives a ticket price or a ticket sale; ignore any cover charge (couvert). null if not informed.
-- ageRating, kidsArea, accessibility and socials: use null when the post says nothing about them. socials are links or @ of mentioned profiles.
+- priceMin and priceMax: ticket prices in reais, as numbers. With a single price, priceMax is null. coverCharge: the cover charge (couvert artístico), never mixed with the ticket price.
+- ticketUrl: link to buy or reserve tickets, only if a full URL is written in the post.
+- lineup: attractions in order, each with its time as HH:MM or null. null if the post does not list more than one attraction.
+- contact: phone, WhatsApp or e-mail for information, as written in the post.
+- ageRating, kidsArea, parking, accessibility and socials: use null when the post says nothing about them. socials are links or @ of mentioned profiles.
 - Do not make up data that is not in the images or in the caption.`;
 }
 

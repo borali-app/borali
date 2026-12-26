@@ -6,7 +6,8 @@ import { supabaseImageStore } from "@/adapters/supabase-image-store";
 import { getEvent, type EventDetails } from "@/use-cases/get-event";
 import { mergeSessions } from "@/use-cases/similar-events";
 import { getDraft } from "@/use-cases/review";
-import { formatDateTime, formatVenue } from "@/lib/format";
+import { formatAgeRating, formatDateTime, formatMoney, formatPrice, formatVenue } from "@/lib/format";
+import { formatLineup } from "@/lib/lineup";
 import { currentMember } from "@/lib/session";
 import { serverSupabase } from "@/lib/server-supabase";
 import { EventForm, type CurrentEvent } from "../../../../eventos/novo/event-form";
@@ -81,7 +82,7 @@ async function UpdateReview({ params }: Pick<Props, "params">) {
 }
 
 function describeEvent(event: EventDetails, hasNewFlyer: boolean): CurrentEvent {
-  const { ageRating, kidsArea, isFree } = event;
+  const { ageRating, kidsArea } = event;
   return {
     status: event.status,
     hasNewFlyer,
@@ -97,9 +98,15 @@ function describeEvent(event: EventDetails, hasNewFlyer: boolean): CurrentEvent 
         )
         .map((times) => times.join(" até "))
         .join("; "),
-      ageRating: ageRating === "L" ? "Livre" : ageRating ? `${ageRating} anos` : "",
-      isFree: isFree === null ? "" : isFree ? "Sim" : "Não",
+      price: formatPrice(event) ?? "",
+      coverCharge: event.coverCharge === null ? "" : formatMoney(event.coverCharge),
+      ticketUrl: event.ticketUrl ?? "",
+      lineup: formatLineup(event.lineup),
+      layout: event.layoutImageUrl ? "há uma imagem" : "",
+      ageRating: ageRating ? formatAgeRating(ageRating) : "",
       kidsArea: kidsArea === null ? "" : kidsArea ? "Sim" : "Não",
+      parking: event.parking?.join(", ") ?? "",
+      contact: event.contact ?? "",
       accessibility: event.accessibility?.join(", ") ?? "",
       socials: event.socials?.join(", ") ?? "",
     },

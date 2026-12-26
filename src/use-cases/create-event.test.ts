@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createCity } from "@/testing/test-agenda";
+import { fakeImageStore } from "@/testing/fake-image-store";
 import { signedInMember } from "@/testing/test-member";
 import { fakeClock } from "@/testing/fake-clock";
 import { testSupabase } from "@/testing/test-supabase";
@@ -15,7 +16,7 @@ describe("createEvent", () => {
     const curator = await signedInMember(admin, { cities: [city] });
 
     const { id } = await createEvent({
-      supabase: curator.supabase,
+      supabase: curator.supabase, imageStore: fakeImageStore(),
       input: {
         city: city.slug,
         title: "Forró na Ribeira",
@@ -61,7 +62,7 @@ describe("createEvent", () => {
     const curator = await signedInMember(admin, { cities: [other] });
 
     await expect(
-      createEvent({ supabase: curator.supabase, input: { ...minimalData, city: city.slug } }),
+      createEvent({ supabase: curator.supabase, imageStore: fakeImageStore(), input: { ...minimalData, city: city.slug } }),
     ).rejects.toThrow(PermissionDenied);
 
     const agenda = await getAgenda({ supabase: admin, clock: now, city: city.slug });
@@ -72,7 +73,7 @@ describe("createEvent", () => {
     const city = await createCity(admin);
     const person = await signedInMember(admin, { role: "admin" });
 
-    await createEvent({ supabase: person.supabase, input: { ...minimalData, city: city.slug } });
+    await createEvent({ supabase: person.supabase, imageStore: fakeImageStore(), input: { ...minimalData, city: city.slug } });
 
     const agenda = await getAgenda({ supabase: admin, clock: now, city: city.slug });
     expect(agenda?.sessions.map((session) => session.event.title)).toEqual(["Sarau"]);

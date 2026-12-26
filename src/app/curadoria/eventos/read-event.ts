@@ -1,5 +1,6 @@
 import type { EventInput, EventVenue } from "@/use-cases/create-event";
-import { ageRatings, accessibilityFeatures } from "@/use-cases/extract-drafts";
+import { parseLineup } from "@/lib/lineup";
+import { ageRatings, accessibilityFeatures, parkingOptions } from "@/use-cases/extract-drafts";
 import type { EventChanges } from "@/use-cases/review";
 
 type Parsed<T> = { input: T } | { error: string };
@@ -11,6 +12,13 @@ const oneOf = <T extends string>(value: string, allowed: readonly T[]): T | null
   allowed.find((item) => item === value) ?? null;
 
 const yesOrNo = (value: string): boolean | null => (value === "yes" ? true : value === "no" ? false : null);
+
+/** null when empty, NaN when it is not a valid amount. */
+function money(form: FormData, field: string): number | null {
+  const typed = text(form, field).replace(",", ".");
+  if (!typed) return null;
+  return /^\d{1,8}(\.\d{1,2})?$/.test(typed) ? Number(typed) : NaN;
+}
 
 /** One reader per form field, in the order the errors show up. */
 const readers = {
@@ -47,8 +55,48 @@ const readers = {
   ageRating: (form) => ({
     input: { ageRating: oneOf(text(form, "ageRating"), ageRatings) },
   }),
-  isFree: (form) => ({ input: { isFree: yesOrNo(text(form, "is-free")) } }),
+  price: (form) => {
+    const isFree = yesOrNo(text(form, "is-free"));
+    const priceMin = money(form, "price-min");
+    const priceMax = money(form, "price-max");
+    if (Number.isNaN(priceMin) || Number.isNaN(priceMax)) return { error: "Confira o valor do ingresso." };
+    if (isFree && (priceMin || priceMax)) return { error: "Evento gratuito não tem valor de ingresso." };
+    if (priceMin === null && priceMax !== null) return { error: "Informe também o valor mínimo do ingresso." };
+    if (priceMin !== null && priceMax !== null && priceMax < priceMin) {
+      return { error: "O valor máximo do ingresso precisa ser maior que o mínimo." };
+    }
+    if (isFree) return { input: { isFree, priceMin: null, priceMax: null } };
+    return { input: { isFree: priceMin === null ? isFree : false, priceMin, priceMax } };
+  },
+  coverCharge: (form) => {
+    const coverCharge = money(form, "cover-charge");
+    return Number.isNaN(coverCharge) ? { error: "Confira o valor do couvert." } : { input: { coverCharge } };
+  },
+  ticketUrl: (form) => {
+    const ticketUrl = text(form, "ticket-url") || null;
+    if (ticketUrl && !(/^https?:\/\//i.test(ticketUrl) && URL.canParse(ticketUrl))) {
+      return { error: "O link de ingresso precisa começar com http:// ou https://." };
+    }
+    return { input: { ticketUrl } };
+  },
+  lineup: (form) => ({ input: { lineup: parseLineup(text(form, "lineup")) } }),
+  layout: (form) => {
+    const file = form.get("layout");
+    if (!(file instanceof File) || file.size === 0) return { input: { layoutImage: null } };
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      return { error: "A imagem do layout precisa ser JPG, PNG ou WebP." };
+    }
+    return { input: { layoutImage: file } };
+  },
   kidsArea: (form) => ({ input: { kidsArea: yesOrNo(text(form, "kids-area")) } }),
+  parking: (form) => {
+    const parking = form
+      .getAll("parking")
+      .map((option) => oneOf(String(option), parkingOptions))
+      .filter((option) => option !== null);
+    return { input: { parking: parking.length > 0 ? parking : null } };
+  },
+  contact: (form) => ({ input: { contact: text(form, "contact") || null } }),
   accessibility: (form) => {
     const accessibility = form
       .getAll("accessibility")

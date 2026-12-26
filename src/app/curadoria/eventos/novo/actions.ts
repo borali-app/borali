@@ -2,8 +2,10 @@
 
 import { redirect } from "next/navigation";
 import { googlePlaces } from "@/adapters/google-places";
+import { supabaseImageStore } from "@/adapters/supabase-image-store";
 import { searchVenues } from "@/use-cases/search-venues";
 import { createEvent, PermissionDenied } from "@/use-cases/create-event";
+import { serverSupabase } from "@/lib/server-supabase";
 import { userSupabase } from "@/lib/session";
 import { readEvent } from "../read-event";
 
@@ -19,7 +21,11 @@ export async function publishEvent(_: EventFormState, form: FormData): Promise<E
 
   let id: number;
   try {
-    ({ id } = await createEvent({ supabase: await userSupabase(), input: parsed.input }));
+    ({ id } = await createEvent({
+      supabase: await userSupabase(),
+      imageStore: supabaseImageStore(serverSupabase()),
+      input: parsed.input,
+    }));
   } catch (error) {
     if (error instanceof PermissionDenied) return { error: error.message };
     console.error(error);

@@ -36,5 +36,21 @@ export function supabaseImageStore(supabase: SupabaseClient): ImageStore {
       if (error && !("statusCode" in error && error.statusCode === "409")) throw error;
       return supabase.storage.from(FLYERS).getPublicUrl(path).data.publicUrl;
     },
+    async publishImage(name, image) {
+      const resized = await shrinkFlyer(image);
+      const flyers = supabase.storage.from(FLYERS);
+      const { error } = await flyers.upload(name, resized.bytes, { contentType: resized.type });
+      if (error) throw error;
+      return flyers.getPublicUrl(name).data.publicUrl;
+    },
+    publishedImageName(url) {
+      const folder = supabase.storage.from(FLYERS).getPublicUrl("").data.publicUrl.replace(/\/*$/, "/");
+      const name = url.startsWith(folder) ? url.slice(folder.length) : "";
+      return /^[\w-]+\.\w+$/.test(name) ? name : null;
+    },
+    async deletePublishedImage(name) {
+      const { error } = await supabase.storage.from(FLYERS).remove([name]);
+      if (error) throw error;
+    },
   };
 }

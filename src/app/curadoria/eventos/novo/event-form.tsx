@@ -4,10 +4,12 @@ import { startTransition, useActionState, useState, useTransition, type ReactNod
 import type { FoundVenue, SavedVenue } from "@/use-cases/search-venues";
 import type { EventStatus } from "@/use-cases/get-agenda";
 import type { EventVenue } from "@/use-cases/create-event";
-import { ageRatings, accessibilityFeatures } from "@/use-cases/extract-drafts";
+import { ageRatings, accessibilityFeatures, parkingOptions } from "@/use-cases/extract-drafts";
 import type { CuratedCity } from "@/use-cases/members";
 import type { Draft } from "@/use-cases/review";
-import { statusLabel } from "@/lib/format";
+import { formatAgeRating, statusLabel } from "@/lib/format";
+import { formatLineup } from "@/lib/lineup";
+import { shrinkImages } from "../../shrink-images";
 import type { EventField } from "../read-event";
 import { findVenues, publishEvent, type EventFormState } from "./actions";
 
@@ -42,6 +44,10 @@ export function EventForm({
   current,
 }: Props) {
   const [state, submit, submitting] = useActionState<EventFormState, FormData>(action ?? publishEvent, {});
+  const [imageError, setImageError] = useState<string>();
+  const [preparing, setPreparing] = useState(false);
+  const busy = preparing || submitting;
+  const error = imageError ?? state.error;
   const [city, setCity] = useState(initialCity);
   const initialSessions = initial?.sessions ?? [];
   const [sessions, setSessions] = useState(initialSessions.length > 0 ? initialSessions.map((_, index) => index) : [0]);
@@ -49,10 +55,23 @@ export function EventForm({
   return (
     <form
       className="form"
-      onSubmit={(event) => {
+      onSubmit={async (event) => {
         // Without the action prop, React does not clear the fields when the server returns an error.
         event.preventDefault();
         const input = new FormData(event.currentTarget);
+        setImageError(undefined);
+        const layout = input.get("layout");
+        if (layout instanceof File && layout.size > 0) {
+          setPreparing(true);
+          try {
+            input.set("layout", (await shrinkImages([layout]))[0]);
+          } catch {
+            setImageError("Não consegui ler a imagem do layout. Use JPG, PNG ou WebP.");
+            return;
+          } finally {
+            setPreparing(false);
+          }
+        }
         startTransition(() => submit(input));
       }}
     >
@@ -156,9 +175,9 @@ export function EventForm({
 
       <OptionalFields initial={initial} current={current} />
 
-      {state.error && <p role="alert">{state.error}</p>}
-      <button type="submit" disabled={submitting}>
-        {submitting ? "Publicando…" : label}
+      {error && <p role="alert">{error}</p>}
+      <button type="submit" disabled={busy}>
+        {busy ? "Publicando…" : label}
       </button>
     </form>
   );
@@ -235,14 +254,45 @@ const yesOrNo = (value?: boolean | null) => (value == null ? "" : value ? "yes" 
 function OptionalFields({ initial, current }: { initial?: InitialValues; current?: CurrentEvent }) {
   return (
     <>
-      <Field field="isFree" name="se é gratuito" current={current}>
+      <Field field="price" name="o preço do ingresso" current={current}>
+        <fieldset>
+          <legend>Ingresso (sem contar o couvert)</legend>
+          <label>
+            Gratuito
+            <select name="is-free" defaultValue={yesOrNo(initial?.isFree)}>
+              <option value="">Não informado</option>
+              <option value="yes">Sim</option>
+              <option value="no">Não</option>
+            </select>
+          </label>
+          <MoneyInput label="Valor em reais (ou o mínimo)" name="price-min" value={initial?.priceMin} />
+          <MoneyInput label="Valor máximo (opcional)" name="price-max" value={initial?.priceMax} />
+        </fieldset>
+      </Field>
+      <Field field="coverCharge" name="o couvert artístico" current={current}>
+        <MoneyInput label="Couvert artístico em reais" name="cover-charge" value={initial?.coverCharge} />
+      </Field>
+      <Field field="ticketUrl" name="o link de ingresso" current={current}>
         <label>
-          Gratuito (só o ingresso, sem contar couvert)
-          <select name="is-free" defaultValue={yesOrNo(initial?.isFree)}>
-            <option value="">Não informado</option>
-            <option value="yes">Sim</option>
-            <option value="no">Não</option>
-          </select>
+          Link de ingresso
+          <input name="ticket-url" type="url" placeholder="https://…" defaultValue={initial?.ticketUrl ?? ""} />
+        </label>
+      </Field>
+      <Field field="lineup" name="a programação" current={current}>
+        <label>
+          Programação (uma atração por linha, na ordem; o horário é opcional)
+          <textarea
+            name="lineup"
+            rows={4}
+            placeholder={"20:00 Abertura\n21:30 Atração principal"}
+            defaultValue={formatLineup(initial?.lineup)}
+          />
+        </label>
+      </Field>
+      <Field field="layout" name="a imagem do layout" current={current}>
+        <label>
+          Imagem do layout do local (JPG, PNG ou WebP{current && "; sem arquivo, tira a atual"})
+          <input name="layout" type="file" accept="image/jpeg,image/png,image/webp" />
         </label>
       </Field>
       <Field field="ageRating" name="a classificação indicativa" current={current}>
@@ -252,7 +302,7 @@ function OptionalFields({ initial, current }: { initial?: InitialValues; current
             <option value="">Não informado</option>
             {ageRatings.map((ageRating) => (
               <option key={ageRating} value={ageRating}>
-                {ageRating === "L" ? "Livre" : `${ageRating} anos`}
+                {formatAgeRating(ageRating)}
               </option>
             ))}
           </select>
@@ -267,6 +317,22 @@ function OptionalFields({ initial, current }: { initial?: InitialValues; current
             <option value="no">Não</option>
           </select>
         </label>
+      </Field>
+      <Field field="parking" name="o estacionamento" current={current}>
+        <fieldset>
+          <legend>Estacionamento (nada marcado: não informado)</legend>
+          {parkingOptions.map((option) => (
+            <label key={option} className="option">
+              <input
+                type="checkbox"
+                name="parking"
+                value={option}
+                defaultChecked={initial?.parking?.includes(option)}
+              />{" "}
+              {option}
+            </label>
+          ))}
+        </fieldset>
       </Field>
       <Field field="accessibility" name="a Acessibilidade do Evento" current={current}>
         <fieldset>
@@ -284,6 +350,12 @@ function OptionalFields({ initial, current }: { initial?: InitialValues; current
           ))}
         </fieldset>
       </Field>
+      <Field field="contact" name="o contato" current={current}>
+        <label>
+          Contato para informações (telefone, WhatsApp ou e-mail)
+          <input name="contact" defaultValue={initial?.contact ?? ""} />
+        </label>
+      </Field>
       <Field field="socials" name="as redes" current={current}>
         <label>
           Redes (uma por linha; vazio: não informado)
@@ -291,6 +363,15 @@ function OptionalFields({ initial, current }: { initial?: InitialValues; current
         </label>
       </Field>
     </>
+  );
+}
+
+function MoneyInput({ label, name, value }: { label: string; name: string; value?: number | null }) {
+  return (
+    <label>
+      {label}
+      <input name={name} type="number" min="0" step="0.01" inputMode="decimal" defaultValue={value ?? ""} />
+    </label>
   );
 }
 

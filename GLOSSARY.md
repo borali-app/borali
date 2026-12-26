@@ -83,7 +83,7 @@ Situação atual de um **Evento**: Confirmado, Adiado ou Cancelado.
 _Avoid_: Estado, situação
 
 **Evento encerrado** (`PastEvent`):
-**Evento** cuja última **Sessão** já passou; sai da agenda, mas sua página continua acessível.
+**Evento** cuja última **Sessão** já passou; sai da agenda e passa a ser listado só no arquivo do **Curador** e na página do **Produtor cultural**. O link da página continua abrindo; as imagens são apagadas 7 dias depois da última **Sessão**, exceto as de **Evento** Adiado, que espera nova data.
 _Avoid_: Evento passado, arquivado, expirado
 
 **Categoria** (`Category`):
@@ -93,6 +93,14 @@ _Avoid_: Tag, gênero, tipo, linguagem
 **Formato** (`Format`):
 Tipo de acontecimento de um **Evento** (ex.: Show, Festival, Feira, Sarau, Oficina); cada **Evento** tem exatamente um.
 _Avoid_: Tipo de evento, modalidade, categoria
+
+**Programação** (`Lineup`):
+Atrações de um **Evento**, na ordem em que se apresentam, cada uma com horário opcional.
+_Avoid_: Line-up, grade, agenda
+
+**Couvert artístico** (`CoverCharge`):
+Valor cobrado pelo **Local** à parte do ingresso; não torna o **Evento** pago.
+_Avoid_: Taxa, consumação, entrada
 
 **Acessibilidade do Local** (`VenueAccessibility`):
 Recursos físicos permanentes de um **Local** (ex.: rampa, elevador, banheiro acessível), cadastrados uma vez e herdados por todas as suas **Sessões**.

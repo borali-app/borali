@@ -1,7 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { randomUUID } from "node:crypto";
+import type { LineupItem } from "@/lib/lineup";
 import { instantInZone } from "@/lib/time-zone";
+import type { ImageStore } from "./images";
 import type { FoundVenue } from "./search-venues";
-import type { AgeRating, AccessibilityFeature } from "./review";
+import type { AgeRating, AccessibilityFeature, ParkingOption } from "./review";
 
 export type EventVenue =
   | { type: "text"; text: string }
@@ -22,6 +25,15 @@ export type EventInput = {
   kidsArea?: boolean | null;
   /** About the ticket only, regardless of a cover charge. */
   isFree?: boolean | null;
+  /** In reais, only when paid. Without a maximum, it is a single price. */
+  priceMin?: number | null;
+  priceMax?: number | null;
+  coverCharge?: number | null;
+  ticketUrl?: string | null;
+  lineup?: LineupItem[] | null;
+  parking?: ParkingOption[] | null;
+  contact?: string | null;
+  layoutImage?: Blob | null;
   accessibility?: AccessibilityFeature[] | null;
   socials?: string[] | null;
 };
@@ -36,20 +48,61 @@ export class PermissionDenied extends Error {
 
 export async function createEvent({
   supabase,
+  imageStore,
   input,
 }: {
   supabase: SupabaseClient;
+  imageStore: ImageStore;
   input: EventInput;
 }): Promise<{ id: number }> {
-  const { data: id, error } = await supabase.rpc("create_event", { input: await buildEventPayload(supabase, input) });
-  if (error) throw error.code === RLS_DENIED ? new PermissionDenied() : error;
-  return { id };
+  return withLayoutImage({ supabase, imageStore, city: input.city, image: input.layoutImage }, async (layoutImageUrl) => {
+    const { data: id, error } = await supabase.rpc("create_event", {
+      input: await buildEventPayload(supabase, { ...input, layoutImageUrl }),
+    });
+    if (error) throw error.code === RLS_DENIED ? new PermissionDenied() : error;
+    return { id };
+  });
+}
+
+/** Publishes the layout image, if there is a new one, and takes it back when the Event is not saved. */
+export async function withLayoutImage<T>(
+  {
+    supabase,
+    imageStore,
+    city,
+    image,
+  }: { supabase: SupabaseClient; imageStore: ImageStore; city: string; image: Blob | null | undefined },
+  save: (layoutImageUrl: string | null | undefined) => Promise<T>,
+): Promise<T> {
+  if (!image) return save(image);
+  // The storage does not go through RLS: without this, anyone could put an image in the public bucket.
+  await requireCurator(supabase, city);
+  const name = `layout-${randomUUID()}.webp`;
+  const url = await imageStore.publishImage(name, {
+    bytes: new Uint8Array(await image.arrayBuffer()),
+    type: image.type,
+  });
+  try {
+    return await save(url);
+  } catch (error) {
+    await imageStore.deletePublishedImage(name);
+    throw error;
+  }
+}
+
+async function requireCurator(supabase: SupabaseClient, slug: string): Promise<void> {
+  const { data: city, error } = await supabase.from("city").select("id").eq("slug", slug).maybeSingle();
+  if (error) throw error;
+  if (!city) throw new PermissionDenied();
+  const { data: allowed, error: checkError } = await supabase.rpc("can_curate", { city: city.id });
+  if (checkError && checkError.code !== RLS_DENIED) throw checkError;
+  if (allowed !== true) throw new PermissionDenied();
 }
 
 /** Resolves Format, Categories and Venue and converts the Sessions from the City's time zone. Returns only the given fields. */
 export async function buildEventPayload(
   supabase: SupabaseClient,
-  input: Pick<EventInput, "city"> & Partial<EventInput>,
+  input: Pick<EventInput, "city"> & Partial<EventInput> & { layoutImageUrl?: string | null },
 ): Promise<Record<string, unknown>> {
   const city = await fetchOne(
     supabase.from("city").select("id, time_zone").eq("slug", input.city).maybeSingle(),
@@ -62,6 +115,15 @@ export async function buildEventPayload(
     age_rating: input.ageRating,
     kids_area: input.kidsArea,
     is_free: input.isFree,
+    // Only a paid Event has a price.
+    price_min: input.isFree === undefined || input.isFree === false ? input.priceMin : null,
+    price_max: input.isFree === undefined || input.isFree === false ? input.priceMax : null,
+    cover_charge: input.coverCharge,
+    ticket_url: input.ticketUrl,
+    lineup: input.lineup,
+    parking: input.parking,
+    contact: input.contact,
+    layout_image_url: input.layoutImageUrl,
     accessibility: input.accessibility,
     socials: input.socials,
   };

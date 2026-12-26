@@ -5,6 +5,8 @@ import { getEvent } from "./get-event";
 
 const supabase = testSupabase();
 
+const noDetails = { latitude: null, longitude: null, googlePlaceId: null, accessibility: null };
+
 describe("getEvent", () => {
   it("returns the Event with all its Sessions in order, including those that are over", async () => {
     const city = await createCity(supabase);
@@ -40,17 +42,31 @@ describe("getEvent", () => {
         {
           start: new Date("2026-11-12T22:00:00Z"),
           end: new Date("2026-11-13T03:00:00Z"),
-          venue: { name: "Ribeira", municipality: null, address: null },
+          venue: { ...noDetails, id: null, name: "Ribeira", municipality: null, address: null },
         },
         {
           start: new Date("2026-12-12T22:00:00Z"),
           end: null,
-          venue: { name: "Arena das Dunas", municipality: "Natal", address: "Av. Prudente de Morais, 5121" },
+          venue: {
+            ...noDetails,
+            id: expect.any(Number),
+            name: "Arena das Dunas",
+            municipality: "Natal",
+            address: "Av. Prudente de Morais, 5121",
+          },
         },
       ],
       ageRating: null,
       kidsArea: null,
       isFree: null,
+      priceMin: null,
+      priceMax: null,
+      coverCharge: null,
+      ticketUrl: null,
+      lineup: null,
+      parking: null,
+      contact: null,
+      layoutImageUrl: null,
       accessibility: null,
       socials: null,
       sources: [],

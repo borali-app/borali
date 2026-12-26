@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fakeVenueSearch } from "@/testing/fake-venue-search";
 import { createCity } from "@/testing/test-agenda";
+import { fakeImageStore } from "@/testing/fake-image-store";
 import { signedInMember } from "@/testing/test-member";
 import { testSupabase } from "@/testing/test-supabase";
 import { searchVenues, type FoundVenue } from "./search-venues";
@@ -53,7 +54,7 @@ describe("searchVenues", () => {
 
     for (const title of ["Primeiro", "Segundo"]) {
       await createEvent({
-        supabase: curator.supabase,
+        supabase: curator.supabase, imageStore: fakeImageStore(),
         input: { ...event, title, city: city.slug, venue: { type: "found", venue: theater, region: "Zona Leste" } },
       });
     }
@@ -78,14 +79,14 @@ describe("searchVenues", () => {
     const city = await createCity(admin);
     const curator = await signedInMember(admin, { cities: [city] });
     await createEvent({
-      supabase: curator.supabase,
+      supabase: curator.supabase, imageStore: fakeImageStore(),
       input: { ...event, city: city.slug, venue: { type: "found", venue: parnamirimTheater, region: null } },
     });
     const parnamirim = { supabase: curator.supabase, search, city: city.slug, text: "parnamirim" };
     const [venue] = (await searchVenues(parnamirim)).saved;
 
     await createEvent({
-      supabase: curator.supabase,
+      supabase: curator.supabase, imageStore: fakeImageStore(),
       input: { ...event, title: "Outro", city: city.slug, venue: { type: "saved", id: venue.id } },
     });
 
@@ -99,7 +100,7 @@ describe("searchVenues", () => {
     const otherCityCurator = await signedInMember(admin, { cities: [other] });
     const curator = await signedInMember(admin, { cities: [city] });
     await createEvent({
-      supabase: curator.supabase,
+      supabase: curator.supabase, imageStore: fakeImageStore(),
       input: { ...event, city: city.slug, venue: { type: "found", venue: theater, region: null } },
     });
 

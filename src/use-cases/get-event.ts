@@ -1,6 +1,21 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { EventStatus } from "./get-agenda";
-import type { AgeRating, AccessibilityFeature } from "./review";
+import type { LineupItem } from "@/lib/lineup";
+import type { EventStatus, VenueAccessibilityFeature } from "./get-agenda";
+import type { AgeRating, AccessibilityFeature, ParkingOption } from "./review";
+
+/** Without an id, it is a free-text place that has not become a Venue. */
+export type SessionVenue = {
+  id: number | null;
+  name: string;
+  municipality: string | null;
+  address: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  googlePlaceId: string | null;
+  accessibility: VenueAccessibilityFeature[] | null;
+};
+
+export type EventSession = { start: Date; end: Date | null; venue: SessionVenue };
 
 export type EventDetails = {
   id: number;
@@ -11,14 +26,18 @@ export type EventDetails = {
   format: string;
   categories: string[];
   city: { slug: string; name: string; timeZone: string };
-  sessions: {
-    start: Date;
-    end: Date | null;
-    venue: { name: string; municipality: string | null; address: string | null };
-  }[];
+  sessions: EventSession[];
   ageRating: AgeRating | null;
   kidsArea: boolean | null;
   isFree: boolean | null;
+  priceMin: number | null;
+  priceMax: number | null;
+  coverCharge: number | null;
+  ticketUrl: string | null;
+  lineup: LineupItem[] | null;
+  parking: ParkingOption[] | null;
+  contact: string | null;
+  layoutImageUrl: string | null;
   accessibility: AccessibilityFeature[] | null;
   socials: string[] | null;
   /** Credited profiles, with the link to the post the Event came from. */
@@ -38,11 +57,19 @@ type EventRow = {
     starts_at: string;
     ends_at: string | null;
     venue_text: string | null;
-    venue: { name: string; municipality: string; address: string | null } | null;
+    venue: (Omit<SessionVenue, "id" | "googlePlaceId"> & { id: number; google_place_id: string | null }) | null;
   }[];
   age_rating: AgeRating | null;
   kids_area: boolean | null;
   is_free: boolean | null;
+  price_min: number | null;
+  price_max: number | null;
+  cover_charge: number | null;
+  ticket_url: string | null;
+  lineup: LineupItem[] | null;
+  parking: ParkingOption[] | null;
+  contact: string | null;
+  layout_image_url: string | null;
   accessibility: AccessibilityFeature[] | null;
   socials: string[] | null;
   event_source: { collected_post: { profile: string; link: string | null } }[];
@@ -60,7 +87,7 @@ export async function getEvent({
   const { data, error } = await supabase
     .from("event")
     .select(
-      "id, title, description, image_url, status, city!inner(slug, name, time_zone), format(name), category(name), session(starts_at, ends_at, venue_text, venue(name, municipality, address)), age_rating, kids_area, is_free, accessibility, socials, event_source(collected_post(profile, link))",
+      "id, title, description, image_url, status, city!inner(slug, name, time_zone), format(name), category(name), session(starts_at, ends_at, venue_text, venue(id, name, municipality, address, latitude, longitude, google_place_id, accessibility)), age_rating, kids_area, is_free, price_min, price_max, cover_charge, ticket_url, lineup, parking, contact, layout_image_url, accessibility, socials, event_source(collected_post(profile, link))",
     )
     .eq("id", id)
     .eq("city.slug", city)
@@ -83,13 +110,43 @@ export async function getEvent({
     sessions: data.session.map((session) => ({
       start: new Date(session.starts_at),
       end: session.ends_at ? new Date(session.ends_at) : null,
-      venue: session.venue ?? { name: session.venue_text ?? "", municipality: null, address: null },
+      venue: sessionVenue(session),
     })),
     ageRating: data.age_rating,
     kidsArea: data.kids_area,
     isFree: data.is_free,
+    priceMin: data.price_min,
+    priceMax: data.price_max,
+    coverCharge: data.cover_charge,
+    ticketUrl: data.ticket_url,
+    lineup: data.lineup,
+    parking: data.parking,
+    contact: data.contact,
+    layoutImageUrl: data.layout_image_url,
     accessibility: data.accessibility,
     socials: data.socials,
     sources: data.event_source.map(({ collected_post }) => collected_post),
   };
+}
+
+function sessionVenue({ venue, venue_text }: EventRow["session"][number]): SessionVenue {
+  if (!venue) {
+    return {
+      id: null,
+      name: venue_text ?? "",
+      municipality: null,
+      address: null,
+      latitude: null,
+      longitude: null,
+      googlePlaceId: null,
+      accessibility: null,
+    };
+  }
+  const { google_place_id: googlePlaceId, ...fields } = venue;
+  return { ...fields, googlePlaceId };
+}
+
+/** The Sessions still to come or going on. None: it is a Past Event. Same rule as the agenda: no end, over once it starts. */
+export function upcomingSessions(event: Pick<EventDetails, "sessions">, now: Date): EventSession[] {
+  return event.sessions.filter((session) => (session.end ?? session.start) >= now);
 }

@@ -1,10 +1,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Clock } from "@/lib/clock";
+import { normalizeLineup } from "@/lib/lineup";
 import type { ImageStore, Image } from "./images";
 
 export const ageRatings = ["L", "10", "12", "14", "16", "18"] as const;
 export const accessibilityFeatures = ["Libras", "Audiodescrição", "Legendas", "Sessão relaxada"] as const;
+export const parkingOptions = ["Gratuito no local", "Pago no local", "Conveniado", "Na rua", "Sem estacionamento"] as const;
 export const venueAccessibilityFeatures = [
   "Acesso sem degraus",
   "Elevador",
@@ -36,6 +38,13 @@ export const extractionSchema = z.object({
       ageRating: z.enum(ageRatings).nullable(),
       kidsArea: z.boolean().nullable(),
       isFree: z.boolean().nullable(),
+      priceMin: z.number().min(0).nullable(),
+      priceMax: z.number().min(0).nullable(),
+      coverCharge: z.number().min(0).nullable(),
+      ticketUrl: z.string().nullable(),
+      lineup: z.array(z.object({ time: z.string().nullable(), name: z.string() })).nullable(),
+      parking: z.array(z.enum(parkingOptions)).nullable(),
+      contact: z.string().nullable(),
       accessibility: z.array(z.enum(accessibilityFeatures)).nullable(),
       socials: z.array(z.string()).nullable(),
     }),
@@ -129,7 +138,12 @@ export async function extractDrafts({
       sessions: draft.sessions,
       age_rating: draft.ageRating,
       kids_area: draft.kidsArea,
-      is_free: draft.isFree,
+      ...prices(draft),
+      cover_charge: draft.coverCharge,
+      ticket_url: draft.ticketUrl && /^https?:\/\//i.test(draft.ticketUrl) ? draft.ticketUrl : null,
+      lineup: normalizeLineup(draft.lineup),
+      parking: draft.parking?.length ? draft.parking : null,
+      contact: draft.contact,
       accessibility: draft.accessibility,
       socials: draft.socials,
     })),
@@ -142,6 +156,13 @@ export async function extractDrafts({
     throw error;
   }
   return { drafts: drafts.length };
+}
+
+/** Settles contradictions: a price means a paid ticket, and a free one has no price. */
+function prices({ isFree, priceMin, priceMax }: z.infer<typeof extractionSchema>["drafts"][number]) {
+  const values = isFree ? [] : [priceMin, priceMax].filter((price) => price !== null && price > 0).sort((a, b) => a! - b!);
+  const [min = null, max = null] = values;
+  return { is_free: min === null ? isFree : false, price_min: min, price_max: max === min ? null : max };
 }
 
 type PostRow = {

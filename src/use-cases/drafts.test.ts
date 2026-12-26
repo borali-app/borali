@@ -99,6 +99,13 @@ describe("pasting a post link", () => {
       ageRating: null,
       kidsArea: null,
       isFree: null,
+      priceMin: null,
+      priceMax: null,
+      coverCharge: null,
+      ticketUrl: null,
+      lineup: null,
+      parking: null,
+      contact: null,
       accessibility: null,
       socials: null,
       post: {

@@ -7,6 +7,11 @@ export interface ImageStore {
   postImageUrl(path: string): Promise<string>;
   deletePostImages(paths: string[]): Promise<void>;
   publishFlyer(path: string): Promise<string>;
+  /** Stores an image straight in the public storage and returns its URL. */
+  publishImage(name: string, image: Image): Promise<string>;
+  /** Name of an image in the public storage, from its URL; null when it is hosted elsewhere. */
+  publishedImageName(url: string): string | null;
+  deletePublishedImage(name: string): Promise<void>;
 }
 
 // Vercel rejects requests above 4.5 MB, so this is also the limit for all the images of a Post together.

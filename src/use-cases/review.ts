@@ -1,11 +1,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { EventStatus } from "./get-agenda";
-import { buildEventPayload, RLS_DENIED, PermissionDenied, type EventInput } from "./create-event";
-import type { ageRatings, accessibilityFeatures } from "./extract-drafts";
+import { buildEventPayload, withLayoutImage, RLS_DENIED, PermissionDenied, type EventInput } from "./create-event";
+import type { LineupItem } from "@/lib/lineup";
+import type { ageRatings, accessibilityFeatures, parkingOptions } from "./extract-drafts";
 import type { ImageStore } from "./images";
 
 export type PostStatus = "pending" | "processed" | "discarded";
 export type AgeRating = (typeof ageRatings)[number];
+export type ParkingOption = (typeof parkingOptions)[number];
 export type AccessibilityFeature = (typeof accessibilityFeatures)[number];
 
 export type QueuedDraft = { id: number; title: string; firstSession: string | null; profile: string };
@@ -22,6 +24,13 @@ export type Draft = {
   ageRating: AgeRating | null;
   kidsArea: boolean | null;
   isFree: boolean | null;
+  priceMin: number | null;
+  priceMax: number | null;
+  coverCharge: number | null;
+  ticketUrl: string | null;
+  lineup: LineupItem[] | null;
+  parking: ParkingOption[] | null;
+  contact: string | null;
   accessibility: AccessibilityFeature[] | null;
   socials: string[] | null;
   /** The image the Draft came from is the first. */
@@ -41,6 +50,13 @@ type DraftRow = {
   age_rating: AgeRating | null;
   kids_area: boolean | null;
   is_free: boolean | null;
+  price_min: number | null;
+  price_max: number | null;
+  cover_charge: number | null;
+  ticket_url: string | null;
+  lineup: LineupItem[] | null;
+  parking: ParkingOption[] | null;
+  contact: string | null;
   accessibility: AccessibilityFeature[] | null;
   socials: string[] | null;
   city: { slug: string };
@@ -85,7 +101,7 @@ export async function getDraft({
   const { data, error } = await supabase
     .from("draft")
     .select(
-      "id, title, description, format, categories, venue_text, sessions, age_rating, kids_area, is_free, accessibility, socials, image_index, city(slug), collected_post(profile, link, caption, images)",
+      "id, title, description, format, categories, venue_text, sessions, age_rating, kids_area, is_free, price_min, price_max, cover_charge, ticket_url, lineup, parking, contact, accessibility, socials, image_index, city(slug), collected_post(profile, link, caption, images)",
     )
     .eq("id", id)
     .maybeSingle()
@@ -107,6 +123,13 @@ export async function getDraft({
     ageRating: data.age_rating,
     kidsArea: data.kids_area,
     isFree: data.is_free,
+    priceMin: data.price_min,
+    priceMax: data.price_max,
+    coverCharge: data.cover_charge,
+    ticketUrl: data.ticket_url,
+    lineup: data.lineup,
+    parking: data.parking,
+    contact: data.contact,
     accessibility: data.accessibility,
     socials: data.socials,
     post: {
@@ -166,11 +189,14 @@ export async function approveDraft({
 }): Promise<{ id: number }> {
   const { postId, images, flyer } = await draftPost(supabase, id);
   const imageUrl = flyer ? await imageStore.publishFlyer(flyer) : null;
-  const { data: event, error: approvalError } = await supabase.rpc("approve_draft", {
-    draft_id: id,
-    input: await buildEventPayload(supabase, { ...input, imageUrl }),
+  const event = await withLayoutImage({ supabase, imageStore, city: input.city, image: input.layoutImage }, async (layoutImageUrl) => {
+    const { data, error } = await supabase.rpc("approve_draft", {
+      draft_id: id,
+      input: await buildEventPayload(supabase, { ...input, imageUrl, layoutImageUrl }),
+    });
+    if (error) throw reviewError(error);
+    return data as number;
   });
-  if (approvalError) throw reviewError(approvalError);
   await deleteReviewedImages({ supabase, imageStore, postId, images });
   return { id: event };
 }
@@ -217,12 +243,14 @@ export async function approveAsUpdate({
 }): Promise<void> {
   const { postId, images, flyer } = await draftPost(supabase, id);
   const imageUrl = useFlyer && flyer ? await imageStore.publishFlyer(flyer) : undefined;
-  const { error } = await supabase.rpc("approve_as_update", {
-    draft_id: id,
-    target_event: eventId,
-    changes: { ...(await buildEventPayload(supabase, { ...fields, city, imageUrl })), status },
+  await withLayoutImage({ supabase, imageStore, city, image: fields.layoutImage }, async (layoutImageUrl) => {
+    const { error } = await supabase.rpc("approve_as_update", {
+      draft_id: id,
+      target_event: eventId,
+      changes: { ...(await buildEventPayload(supabase, { ...fields, city, imageUrl, layoutImageUrl })), status },
+    });
+    if (error) throw reviewError(error);
   });
-  if (error) throw reviewError(error);
   await deleteReviewedImages({ supabase, imageStore, postId, images });
 }
 

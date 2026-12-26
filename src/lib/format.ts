@@ -11,6 +11,21 @@ export function formatDateTime(instant: Date, timeZone: string): string {
   }).format(instant);
 }
 
+export function formatDate(instant: Date, timeZone: string): string {
+  return new Intl.DateTimeFormat("pt-BR", { timeZone, dateStyle: "medium" }).format(instant);
+}
+
+/** "até 23:00", with the date when the Session ends on another day. */
+export function formatEnd({ start, end }: { start: Date; end: Date | null }, timeZone: string): string {
+  if (!end) return "término não informado";
+  const sameDay = formatDate(start, timeZone) === formatDate(end, timeZone);
+  return `até ${
+    sameDay
+      ? new Intl.DateTimeFormat("pt-BR", { timeZone, hour: "2-digit", minute: "2-digit" }).format(end)
+      : formatDateTime(end, timeZone)
+  }`;
+}
+
 export function formatVenue(venue: { name: string; municipality: string | null }): string {
   return venue.municipality ? `${venue.name}, ${venue.municipality}` : venue.name;
 }
@@ -20,3 +35,22 @@ export const statusLabel: Record<EventStatus, string> = {
   postponed: "Adiado",
   cancelled: "Cancelado",
 };
+
+const reais = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+
+export const formatMoney = (value: number): string => reais.format(value);
+
+/** Ticket price; null when not informed. */
+export function formatPrice(price: {
+  isFree: boolean | null;
+  priceMin: number | null;
+  priceMax: number | null;
+}): string | null {
+  if (price.isFree === null) return null;
+  if (price.isFree) return "Gratuito";
+  if (price.priceMin === null) return "Pago";
+  const { priceMin: min, priceMax: max } = price;
+  return max === null || max === min ? formatMoney(min) : `${formatMoney(min)} a ${formatMoney(max)}`;
+}
+
+export const formatAgeRating = (ageRating: string): string => (ageRating === "L" ? "Livre" : `${ageRating} anos`);

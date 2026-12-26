@@ -4,7 +4,7 @@ import { startTransition, useActionState, useState } from "react";
 import { POST_IMAGES_LIMIT } from "@/use-cases/images";
 import type { CuratedCity } from "@/use-cases/members";
 import { pastePost, type PostFormState } from "./actions";
-import { shrinkImages } from "./shrink-images";
+import { shrinkImages } from "../../shrink-images";
 
 export function PostForm({ cities, initialCity }: { cities: CuratedCity[]; initialCity: string }) {
   const [state, submit, submitting] = useActionState<PostFormState, FormData>(pastePost, {});

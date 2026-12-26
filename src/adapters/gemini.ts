@@ -71,6 +71,7 @@ Rules:
 - venue: name of the place as it appears in the post, with the address if there is one; null if not informed.
 - title: as it appears in the post, in its original language.
 - description: short summary in Brazilian Portuguese, without making up information.
+- isFree: true only if the post says entry is free, false if it gives a ticket price or a ticket sale; ignore any cover charge (couvert). null if not informed.
 - ageRating, kidsArea, accessibility and socials: use null when the post says nothing about them. socials are links or @ of mentioned profiles.
 - Do not make up data that is not in the flyer or in the caption.`;
 }

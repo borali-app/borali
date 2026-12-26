@@ -54,3 +54,46 @@ test("the public sees an Event in the Natal agenda and opens its page", async ({
     location: { "@type": "Place", name: "Largo da Rua Chile" },
   });
 });
+
+test("the public filters the agenda, shares the link and opens an Event", async ({ page }) => {
+  const { data: natal } = await supabase.from("city").select("id, slug").eq("slug", "natal").single();
+  const suffix = Date.now();
+  const tomorrow = new Date(suffix + 24 * 60 * 60 * 1000).toISOString();
+  const free = `Cortejo gratuito ${suffix}`;
+  const paid = `Espetáculo pago ${suffix}`;
+  for (const [title, isFree] of [[free, true], [paid, false]] as const) {
+    await createEvent(supabase, {
+      city: natal!,
+      title,
+      isFree,
+      categories: ["Circo"],
+      sessions: [{ start: tomorrow, venue: "Parque das Dunas" }],
+    });
+  }
+
+  await page.goto("/natal");
+  await expect(page.getByRole("link", { name: paid })).toBeVisible();
+
+  await page.getByText("Filtrar", { exact: true }).click();
+  await page.getByLabel("Preço do ingresso").selectOption("Gratuito");
+  await page.getByRole("checkbox", { name: "Circo" }).check();
+  await page.getByRole("button", { name: "Aplicar filtros" }).click();
+
+  await expect(page).toHaveURL("/natal?preco=gratuito&categoria=circo");
+  await expect(page.getByRole("link", { name: free })).toBeVisible();
+  await expect(page.getByRole("link", { name: paid })).toBeHidden();
+
+  await page.reload();
+  await page.getByText("Filtrar (2)").click();
+  await expect(page.getByLabel("Preço do ingresso")).toHaveValue("gratuito");
+  await expect(page.getByRole("checkbox", { name: "Circo" })).toBeChecked();
+  await expect(page.getByRole("link", { name: paid })).toBeHidden();
+
+  await page.getByRole("link", { name: free }).click();
+  await expect(page.getByRole("heading", { level: 1, name: free })).toBeVisible();
+
+  await page.goBack();
+  await page.getByRole("link", { name: "Limpar filtros" }).click();
+  await expect(page).toHaveURL("/natal");
+  await expect(page.getByRole("link", { name: paid })).toBeVisible();
+});

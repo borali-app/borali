@@ -18,6 +18,7 @@ export type EventDetails = {
   }[];
   ageRating: AgeRating | null;
   kidsArea: boolean | null;
+  isFree: boolean | null;
   accessibility: AccessibilityFeature[] | null;
   socials: string[] | null;
   /** Credited profiles, with the link to the post the Event came from. */
@@ -41,6 +42,7 @@ type EventRow = {
   }[];
   age_rating: AgeRating | null;
   kids_area: boolean | null;
+  is_free: boolean | null;
   accessibility: AccessibilityFeature[] | null;
   socials: string[] | null;
   event_source: { collected_post: { profile: string; link: string | null } }[];
@@ -58,7 +60,7 @@ export async function getEvent({
   const { data, error } = await supabase
     .from("event")
     .select(
-      "id, title, description, image_url, status, city!inner(slug, name, time_zone), format(name), category(name), session(starts_at, ends_at, venue_text, venue(name, municipality, address)), age_rating, kids_area, accessibility, socials, event_source(collected_post(profile, link))",
+      "id, title, description, image_url, status, city!inner(slug, name, time_zone), format(name), category(name), session(starts_at, ends_at, venue_text, venue(name, municipality, address)), age_rating, kids_area, is_free, accessibility, socials, event_source(collected_post(profile, link))",
     )
     .eq("id", id)
     .eq("city.slug", city)
@@ -85,6 +87,7 @@ export async function getEvent({
     })),
     ageRating: data.age_rating,
     kidsArea: data.kids_area,
+    isFree: data.is_free,
     accessibility: data.accessibility,
     socials: data.socials,
     sources: data.event_source.map(({ collected_post }) => collected_post),

@@ -20,6 +20,8 @@ export type EventInput = {
   /** null = "not informed". */
   ageRating?: AgeRating | null;
   kidsArea?: boolean | null;
+  /** About the ticket only, regardless of a cover charge. */
+  isFree?: boolean | null;
   accessibility?: AccessibilityFeature[] | null;
   socials?: string[] | null;
 };
@@ -59,6 +61,7 @@ export async function buildEventPayload(
     image_url: input.imageUrl,
     age_rating: input.ageRating,
     kids_area: input.kidsArea,
+    is_free: input.isFree,
     accessibility: input.accessibility,
     socials: input.socials,
   };

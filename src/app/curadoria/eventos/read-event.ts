@@ -10,6 +10,8 @@ const text = (form: FormData, field: string) => String(form.get(field) ?? "").tr
 const oneOf = <T extends string>(value: string, allowed: readonly T[]): T | null =>
   allowed.find((item) => item === value) ?? null;
 
+const yesOrNo = (value: string): boolean | null => (value === "yes" ? true : value === "no" ? false : null);
+
 /** One reader per form field, in the order the errors show up. */
 const readers = {
   title: (form) => {
@@ -45,10 +47,8 @@ const readers = {
   ageRating: (form) => ({
     input: { ageRating: oneOf(text(form, "ageRating"), ageRatings) },
   }),
-  kidsArea: (form) => {
-    const kidsArea = text(form, "kids-area");
-    return { input: { kidsArea: kidsArea === "yes" ? true : kidsArea === "no" ? false : null } };
-  },
+  isFree: (form) => ({ input: { isFree: yesOrNo(text(form, "is-free")) } }),
+  kidsArea: (form) => ({ input: { kidsArea: yesOrNo(text(form, "kids-area")) } }),
   accessibility: (form) => {
     const accessibility = form
       .getAll("accessibility")

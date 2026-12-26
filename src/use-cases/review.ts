@@ -21,6 +21,7 @@ export type Draft = {
   sessions: { start: string; end: string | null }[];
   ageRating: AgeRating | null;
   kidsArea: boolean | null;
+  isFree: boolean | null;
   accessibility: AccessibilityFeature[] | null;
   socials: string[] | null;
   post: { profile: string; link: string | null; caption: string | null; imageUrl: string | null };
@@ -38,6 +39,7 @@ type DraftRow = {
   sessions: { start: string; end: string | null }[];
   age_rating: AgeRating | null;
   kids_area: boolean | null;
+  is_free: boolean | null;
   accessibility: AccessibilityFeature[] | null;
   socials: string[] | null;
   city: { slug: string };
@@ -81,7 +83,7 @@ export async function getDraft({
   const { data, error } = await supabase
     .from("draft")
     .select(
-      "id, title, description, format, categories, venue_text, sessions, age_rating, kids_area, accessibility, socials, city(slug), collected_post(profile, link, caption, image)",
+      "id, title, description, format, categories, venue_text, sessions, age_rating, kids_area, is_free, accessibility, socials, city(slug), collected_post(profile, link, caption, image)",
     )
     .eq("id", id)
     .maybeSingle()
@@ -100,6 +102,7 @@ export async function getDraft({
     sessions: data.sessions,
     ageRating: data.age_rating,
     kidsArea: data.kids_area,
+    isFree: data.is_free,
     accessibility: data.accessibility,
     socials: data.socials,
     post: {

@@ -81,7 +81,7 @@ async function UpdateReview({ params }: Pick<Props, "params">) {
 }
 
 function describeEvent(event: EventDetails, hasNewFlyer: boolean): CurrentEvent {
-  const { ageRating, kidsArea } = event;
+  const { ageRating, kidsArea, isFree } = event;
   return {
     status: event.status,
     hasNewFlyer,
@@ -98,6 +98,7 @@ function describeEvent(event: EventDetails, hasNewFlyer: boolean): CurrentEvent 
         .map((times) => times.join(" até "))
         .join("; "),
       ageRating: ageRating === "L" ? "Livre" : ageRating ? `${ageRating} anos` : "",
+      isFree: isFree === null ? "" : isFree ? "Sim" : "Não",
       kidsArea: kidsArea === null ? "" : kidsArea ? "Sim" : "Não",
       accessibility: event.accessibility?.join(", ") ?? "",
       socials: event.socials?.join(", ") ?? "",

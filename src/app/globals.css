@@ -101,3 +101,30 @@ body {
   display: inline;
   margin-left: 0.5rem;
 }
+
+.mudanca {
+  display: grid;
+  gap: 0.25rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid #ddd;
+}
+
+.mudanca > fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.mudanca > fieldset:disabled {
+  opacity: 0.6;
+}
+
+.hoje {
+  margin: 0;
+  font-size: 0.9rem;
+  white-space: pre-line;
+}
+
+.parecidos form {
+  display: inline;
+}

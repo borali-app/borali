@@ -2,112 +2,114 @@
 
 Agregador de agendas culturais por cidade: coleta eventos publicados por perfis de agenda cultural (inicialmente no Instagram) ou enviados por produtores, passa cada um por revisão humana e publica para o público, com push notifications.
 
+Entre parênteses, o nome do termo no código, que é em inglês. No banco, o mesmo nome em `snake_case` (`source_profile`).
+
 ## Origem dos dados
 
-**Cidade**:
+**Cidade** (`City`):
 Recorte geográfico onde a plataforma opera, podendo abranger a região metropolitana de um município; cada **Evento** e cada **Perfil-fonte** pertence a exatamente uma **Cidade**. A primeira é Natal/RN (incluindo Parnamirim, São Gonçalo do Amarante, Macaíba e Extremoz).
 _Avoid_: Região, praça, local
 
-**Perfil-fonte**:
+**Perfil-fonte** (`SourceProfile`):
 Perfil externo (hoje, no Instagram) que divulga eventos culturais de uma **Cidade**, autorizou a coleta e do qual a plataforma coleta **Posts coletados**; é sempre creditado nos **Eventos** que originou.
 _Avoid_: Fonte, conta, página, perfil de agenda
 
-**Post coletado**:
+**Post coletado** (`CollectedPost`):
 Publicação de um **Perfil-fonte**, identificada pelo seu ID no Instagram e coletada uma única vez; pode dar origem a zero, um ou vários **Rascunhos**.
 _Avoid_: Entrada, item, publicação
 
-**Cadastro cultural**:
+**Cadastro cultural** (`CulturalRegistry`):
 Base pública de agentes, espaços e eventos culturais mantida pelo poder público de uma **Cidade** (em Natal, o Mapa Cultural de Natal, da Funcarte); serve para verificar **Produtores culturais**, pré-cadastrar **Locais** e importar **Rascunhos**.
 _Avoid_: Registro na prefeitura, mapa, base oficial
 
-**Produtor cultural**:
+**Produtor cultural** (`Producer`):
 Pessoa ou organização que realiza eventos, com página própria que reúne seus **Eventos**; numa segunda fase, reivindica essa página com uma conta para enviar e acompanhar seus **Rascunhos**.
 _Avoid_: Organizador, promotor, artista
 
 ## Revisão
 
-**Produtor verificado**:
+**Produtor verificado** (`VerifiedProducer`):
 **Produtor cultural** cujo registro no **Cadastro cultural** da **Cidade** foi validado; seus **Eventos** e **Atualizações** são publicados sem **Revisão**, podendo ser retirados do ar por um **Curador** depois.
 _Avoid_: Produtor aprovado, produtor oficial, parceiro
 
-**Rascunho**:
+**Rascunho** (`Draft`):
 Candidato a **Evento**, com uma **Origem do Rascunho**, aguardando **Revisão**.
 _Avoid_: Entrada, sugestão, pendente
 
-**Origem do Rascunho**:
+**Origem do Rascunho** (`DraftOrigin`):
 De onde veio um **Rascunho**: Post coletado, Envio de Produtor ou Importação do **Cadastro cultural**; determina quem recebe o crédito no **Evento**.
 _Avoid_: Fonte, canal, procedência
 
-**Revisão**:
+**Revisão** (`Review`):
 Etapa humana em que um **Curador** corrige um **Rascunho** e o aprova (como novo **Evento**, duplicata de um **Evento** existente ou **Atualização**) ou o rejeita. Obrigatória para todo **Rascunho**, exceto os de **Produtor verificado**.
 _Avoid_: Moderação, curadoria, aprovação
 
-**Atualização**:
+**Atualização** (`Update`):
 **Rascunho** aprovado como mudança de um **Evento** já publicado (ex.: novo horário, **Status do Evento** Cancelado), em vez de criar um novo.
 _Avoid_: Edição, correção, errata
 
-**Curador**:
+**Curador** (`Curator`):
 Pessoa autorizada a fazer **Revisão** e a gerenciar os **Perfis-fonte** nas **Cidades** às quais está vinculada.
 _Avoid_: Moderador, revisor, admin
 
-**Admin**:
+**Admin** (`Admin`):
 Pessoa que gerencia a plataforma como um todo: **Cidades**, **Categorias** e **Curadores**.
 _Avoid_: Superusuário, gestor, dono
 
 ## Público
 
-**Evento**:
+**Evento** (`Event`):
 Acontecimento cultural com data, horário e local, exibido ao público depois de aprovado na **Revisão**; pode reunir vários **Rascunhos** duplicados.
 _Avoid_: Entrada, post, item, agenda
 
-**Sessão**:
+**Sessão** (`Session`):
 Ocorrência de um **Evento** num momento e lugar específicos (início, fim opcional e **Local** ou local em texto livre); todo **Evento** tem uma ou mais.
 _Avoid_: Data, horário, ocorrência, apresentação
 
-**Recorrência**:
+**Recorrência** (`Recurrence`):
 Regra de repetição de um **Evento** (semanal, quinzenal ou mensal, com fim opcional) que gera suas **Sessões** automaticamente; é como se representa uma programação fixa de um **Local**.
 _Avoid_: Repetição, série, programação fixa
 
-**Região**:
+**Região** (`Region`):
 Subdivisão de uma **Cidade** usada para filtrar **Eventos**, derivada do **Local** (em Natal: Zonas Norte, Sul, Leste e Oeste e cada município da região metropolitana).
 _Avoid_: Zona, bairro, área
 
-**Local**:
+**Local** (`Venue`):
 Lugar confirmado por busca em mapa (nome, endereço, município, coordenadas), pertencente a uma **Cidade** e reaproveitado entre **Sessões**; pode vir pré-cadastrado do **Cadastro cultural**. Quando não é encontrado, a **Sessão** guarda o local em texto livre até um **Curador** convertê-lo em **Local**.
 _Avoid_: Venue, espaço, endereço
 
-**Status do Evento**:
+**Status do Evento** (`EventStatus`):
 Situação atual de um **Evento**: Confirmado, Adiado ou Cancelado.
 _Avoid_: Estado, situação
 
-**Evento encerrado**:
+**Evento encerrado** (`PastEvent`):
 **Evento** cuja última **Sessão** já passou; sai da agenda, mas sua página continua acessível.
 _Avoid_: Evento passado, arquivado, expirado
 
-**Categoria**:
+**Categoria** (`Category`):
 Linguagem ou tema cultural de um **Evento** (ex.: Música, Teatro, Cultura Black), de uma lista única para todas as **Cidades**, mantida pelo **Admin**; um **Evento** pode ter várias.
 _Avoid_: Tag, gênero, tipo, linguagem
 
-**Formato**:
+**Formato** (`Format`):
 Tipo de acontecimento de um **Evento** (ex.: Show, Festival, Feira, Sarau, Oficina); cada **Evento** tem exatamente um.
 _Avoid_: Tipo de evento, modalidade, categoria
 
-**Acessibilidade do Local**:
+**Acessibilidade do Local** (`VenueAccessibility`):
 Recursos físicos permanentes de um **Local** (ex.: rampa, elevador, banheiro acessível), cadastrados uma vez e herdados por todas as suas **Sessões**.
 _Avoid_: Acessibilidade física, infraestrutura
 
-**Acessibilidade do Evento**:
+**Acessibilidade do Evento** (`EventAccessibility`):
 Recursos oferecidos por um **Evento** específico (ex.: Libras, audiodescrição, legendas, sessão relaxada), exibidos junto com a **Acessibilidade do Local**.
 _Avoid_: Recursos de acessibilidade, inclusão
 
-**Evento salvo**:
+**Evento salvo** (`SavedEvent`):
 **Evento** que uma pessoa do público marcou no seu dispositivo para receber **Lembrete**.
 _Avoid_: Favorito, interesse
 
-**Lembrete**:
+**Lembrete** (`Reminder`):
 Push notification sobre um **Evento salvo**, enviada perto do início da sua próxima **Sessão**.
 _Avoid_: Alerta, aviso
 
-**Resumo semanal**:
+**Resumo semanal** (`WeeklyDigest`):
 Push notification periódica com os **Eventos** da semana numa **Cidade**, filtrados pelas **Categorias** que a pessoa segue.
 _Avoid_: Digest, newsletter

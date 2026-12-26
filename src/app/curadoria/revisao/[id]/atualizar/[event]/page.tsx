@@ -72,7 +72,7 @@ async function UpdateReview({ params }: Pick<Props, "params">) {
             categories={categories.data!.map((category) => category.name)}
             regionsByCity={{ [city.slug]: regions.data!.map((region) => region.name) }}
             producers={producers}
-            initial={{ ...values, producer: event.producer, sessions: mergeSessions(event.sessions, draft.sessions, event.city.timeZone) }}
+            initial={{ ...values, producers: event.producers, sessions: mergeSessions(event.sessions, draft.sessions, event.city.timeZone) }}
             current={describeEvent(event, post.imageUrls.length > 0 ? "post" : null)}
             action={approveUpdate.bind(null, draft.id, city.slug, event.id)}
             label="Aplicar Atualização"

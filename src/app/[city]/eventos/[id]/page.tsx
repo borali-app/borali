@@ -89,11 +89,16 @@ async function EventArticle({ params }: Pick<Props, "params">) {
         {event.format} · {event.categories.join(", ")} ·{" "}
         <span className={`status status-${event.status}`}>{statusLabel[event.status]}</span>
       </p>
-      {event.producer && (
+      {event.producers.length > 0 && (
         <p>
-          Produtor cultural:{" "}
-          <Link href={`/${event.city.slug}/produtores/${event.producer.id}`}>{event.producer.name}</Link>
-          {event.producer.company && ` (${event.producer.company})`}
+          {event.producers.length > 1 ? "Produtores culturais" : "Produtor cultural"}:{" "}
+          {event.producers.map((producer, index) => (
+            <span key={producer.id}>
+              {index > 0 && ", "}
+              <Link href={`/${event.city.slug}/produtores/${producer.id}`}>{producer.name}</Link>
+              {producer.company && ` (${producer.company})`}
+            </span>
+          ))}
         </p>
       )}
       {event.description && <p className="description">{event.description}</p>}
@@ -302,7 +307,8 @@ function structuredData(event: EventDetails) {
             url: event.ticketUrl ?? undefined,
           }
         : undefined,
-    organizer: event.producer ? { "@type": "Organization", name: event.producer.name } : undefined,
+    organizer:
+      event.producers.length > 0 ? event.producers.map(({ name }) => ({ "@type": "Organization", name })) : undefined,
     eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
     location: {
       "@type": "Place",

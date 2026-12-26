@@ -12,7 +12,7 @@ export type ProducerInput = {
 
 export type Producer = ProducerInput & { id: number; city: string };
 
-/** Who puts on an Event: a saved Producer of the City or one to create together with it. */
+/** One of those who put on an Event: a saved Producer of the City or one to create together with it. */
 export type EventProducer = { type: "saved"; id: number } | ({ type: "new" } & ProducerInput);
 
 export class InvalidProducer extends Error {}
@@ -141,11 +141,11 @@ export async function getProducerPage({
 }): Promise<ProducerPage | null> {
   const { data: producer, error } = await supabase
     .from("producer")
-    .select("id, name, company, socials, city!inner(slug, name, time_zone), event!inner(id)")
+    .select("id, name, company, socials, city!inner(slug, name, time_zone), event_producer!inner(event!inner(id))")
     .eq("id", id)
     .eq("city.slug", city)
-    .is("event.unpublished_at", null)
-    .limit(1, { referencedTable: "event" })
+    .is("event_producer.event.unpublished_at", null)
+    .limit(1, { referencedTable: "event_producer" })
     .maybeSingle()
     .overrideTypes<
       ProducerInput & { id: number; city: { slug: string; name: string; time_zone: string } },
@@ -158,8 +158,8 @@ export async function getProducerPage({
   const events = (extra = "") =>
     supabase
       .from("event")
-      .select(`id, title, status, recurrence(paused), session!inner(starts_at, ends_at)${extra}`)
-      .eq("producer_id", id)
+      .select(`id, title, status, recurrence(paused), event_producer!inner(producer_id), session!inner(starts_at, ends_at)${extra}`)
+      .eq("event_producer.producer_id", id)
       .is("unpublished_at", null)
       .order("id", { ascending: false });
   const from = (pastPage - 1) * PAGE_SIZE;

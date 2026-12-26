@@ -36,7 +36,8 @@ export type EventInput = {
   ticketUrl?: string | null;
   lineup?: LineupItem[] | null;
   parking?: ParkingOption[] | null;
-  producer?: EventProducer | null;
+  /** In the order to show. */
+  producers?: EventProducer[];
   contact?: string | null;
   layoutImage?: Blob | null;
   accessibility?: AccessibilityFeature[] | null;
@@ -145,7 +146,7 @@ export async function buildEventPayload(
     ticket_url: input.ticketUrl,
     lineup: input.lineup,
     parking: input.parking,
-    producer: input.producer && producerPayload(input.producer),
+    producers: input.producers?.map(producerPayload),
     contact: input.contact,
     layout_image_url: input.layoutImageUrl,
     accessibility: input.accessibility,

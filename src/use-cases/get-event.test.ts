@@ -33,7 +33,7 @@ describe("getEvent", () => {
       id,
       isPublished: true,
       recurrence: null,
-      producer: null,
+      producers: [],
       title: "Festival de inverno",
       description: "Três noites de música.",
       imageUrl: "https://exemplo.com/flyer.jpg",

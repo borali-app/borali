@@ -20,33 +20,56 @@ create policy "Curator manages the Producers of their Cities" on public.producer
   using (public.can_curate(city_id))
   with check (public.can_curate(city_id));
 
--- With the City in the key, an Event never points to a Producer from another one.
-alter table public.event add column producer_id bigint;
-alter table public.event
-  add constraint event_producer_fkey foreign key (producer_id, city_id) references public.producer (id, city_id);
-create index event_producer_id_idx on public.event (producer_id);
+-- An Event may have several, in the order the Curator put them. With the City in both keys, they are always from the
+-- Event's own City.
+alter table public.event add constraint event_id_city_id_key unique (id, city_id);
+create table public.event_producer (
+  event_id bigint not null,
+  producer_id bigint not null,
+  city_id bigint not null,
+  position integer not null,
+  primary key (event_id, producer_id),
+  foreign key (event_id, city_id) references public.event (id, city_id) on delete cascade,
+  foreign key (producer_id, city_id) references public.producer (id, city_id)
+);
+create index event_producer_producer_id_idx on public.event_producer (producer_id);
 
--- {"id"} is a saved Producer; without it, creates one from {"name", "company", "socials"}. null: not informed.
-create function public.resolve_producer(city bigint, producer jsonb) returns bigint
+alter table public.event_producer enable row level security;
+revoke all on public.event_producer from anon, authenticated;
+grant select, insert, delete on public.event_producer to authenticated;
+create policy "Curator manages the Producers of their Cities' Events" on public.event_producer
+  for all to authenticated
+  using (public.can_curate(city_id))
+  with check (public.can_curate(city_id));
+
+-- Replaces the Event's Producers. {"id"} is a saved one; without it, creates one from {"name", "company", "socials"}.
+create function public.set_event_producers(target_event bigint, producers jsonb) returns void
 language plpgsql security invoker
 set search_path = ''
 as $$
 declare
-  resolved bigint;
+  city bigint;
+  item jsonb;
+  place integer := 0;
+  producer bigint;
 begin
-  if producer is null or producer = 'null' then
-    return null;
-  end if;
-  if producer ? 'id' then
-    return (producer ->> 'id')::bigint;
-  end if;
-  insert into public.producer (city_id, name, company, socials)
-  values (
-    city, producer ->> 'name', producer ->> 'company',
-    (select array_agg(value) from jsonb_array_elements_text(nullif(producer -> 'socials', 'null')))
-  )
-  returning id into resolved;
-  return resolved;
+  select city_id into strict city from public.event where id = target_event;
+  delete from public.event_producer where event_id = target_event;
+  for item in select value from jsonb_array_elements(producers) loop
+    producer := (item ->> 'id')::bigint;
+    if producer is null then
+      insert into public.producer (city_id, name, company, socials)
+      values (
+        city, item ->> 'name', item ->> 'company',
+        (select array_agg(value) from jsonb_array_elements_text(nullif(item -> 'socials', 'null')))
+      )
+      returning id into producer;
+    end if;
+    place := place + 1;
+    insert into public.event_producer (event_id, producer_id, city_id, position)
+    values (target_event, producer, city, place)
+    on conflict (event_id, producer_id) do nothing;
+  end loop;
 end
 $$;
 
@@ -59,7 +82,7 @@ declare
 begin
   insert into public.event (
     city_id, format_id, title, description, image_url, age_rating, kids_area, accessibility, socials, is_free,
-    price_min, price_max, cover_charge, ticket_url, lineup, parking, contact, layout_image_url, producer_id
+    price_min, price_max, cover_charge, ticket_url, lineup, parking, contact, layout_image_url
   )
   values (
     (input ->> 'city_id')::bigint,
@@ -79,8 +102,7 @@ begin
     nullif(input -> 'lineup', 'null'),
     (select array_agg(value) from jsonb_array_elements_text(nullif(input -> 'parking', 'null'))),
     input ->> 'contact',
-    input ->> 'layout_image_url',
-    public.resolve_producer((input ->> 'city_id')::bigint, input -> 'producer')
+    input ->> 'layout_image_url'
   )
   returning id into created;
 
@@ -91,6 +113,10 @@ begin
   select created, (item ->> 'start')::timestamptz, (item ->> 'end')::timestamptz,
     (input ->> 'venue_id')::bigint, input ->> 'venue_text'
   from jsonb_array_elements(input -> 'sessions') as item;
+
+  if input ? 'producers' then
+    perform public.set_event_producers(created, input -> 'producers');
+  end if;
 
   if input ? 'recurrence' then
     perform public.set_recurrence(created, input -> 'recurrence', now());
@@ -139,9 +165,6 @@ begin
         then (select array_agg(value) from jsonb_array_elements_text(nullif(changes -> 'parking', 'null')))
       else parking
     end,
-    producer_id = case
-      when changes ? 'producer' then public.resolve_producer(city_id, changes -> 'producer') else producer_id
-    end,
     contact = case when changes ? 'contact' then changes ->> 'contact' else contact end,
     layout_image_url = case when changes ? 'layout_image_url' then changes ->> 'layout_image_url' else layout_image_url end,
     accessibility = case
@@ -155,6 +178,10 @@ begin
       else socials
     end
   where id = target_event;
+
+  if changes ? 'producers' then
+    perform public.set_event_producers(target_event, changes -> 'producers');
+  end if;
 
   if changes ? 'categories' then
     delete from public.event_category where event_id = target_event;
@@ -212,5 +239,5 @@ begin
 end
 $$;
 
-revoke execute on function public.resolve_producer from public, anon;
-grant execute on function public.resolve_producer to authenticated, service_role;
+revoke execute on function public.set_event_producers from public, anon;
+grant execute on function public.set_event_producers to authenticated, service_role;

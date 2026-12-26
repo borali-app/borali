@@ -28,17 +28,21 @@ test("a Curator registers a Producer in an Event, and the public opens their pag
   await page.goto(`/auth/confirmar?token_hash=${link.properties!.hashed_token}&type=magiclink`);
   await expect(page.getByText(`Você entrou como ${email}`)).toBeVisible();
   const name = `Coco ${suffix}`;
-  const producer = page.getByRole("combobox", { name: "Quem realiza o Evento" });
+  const producer = page.getByRole("combobox", { name: "Produtor 1" });
   await page.goto(`/curadoria/eventos/${next.id}`);
-  await page.getByRole("checkbox", { name: "Mudar o Produtor cultural" }).check();
+  await page.getByRole("checkbox", { name: "Mudar os Produtores culturais" }).check();
   await producer.selectOption("Cadastrar um novo…");
-  await page.getByLabel("Nome do Produtor").fill(name);
-  await page.getByLabel(/^Redes do Produtor/).fill("@coco\njavascript:alert(1)");
+  await page.getByLabel("Nome do Produtor 1").fill(name);
+  await page.getByLabel(/^Redes do Produtor 1/).fill("@coco\njavascript:alert(1)");
+  await page.getByRole("button", { name: "Adicionar Produtor" }).click();
+  await page.getByRole("combobox", { name: "Produtor 2" }).selectOption("Cadastrar um novo…");
+  await page.getByLabel("Nome do Produtor 2").fill(`Boi ${suffix}`);
   await page.getByRole("button", { name: "Salvar mudanças" }).click();
   await expect(page).toHaveURL(`/natal/eventos/${next.id}`);
+  await expect(page.getByText("Produtores culturais:")).toHaveText(`Produtores culturais: ${name}, Boi ${suffix}`);
 
   await page.goto(`/curadoria/eventos/${past.id}`);
-  await page.getByRole("checkbox", { name: "Mudar o Produtor cultural" }).check();
+  await page.getByRole("checkbox", { name: "Mudar os Produtores culturais" }).check();
   await producer.selectOption(name);
   await page.getByRole("button", { name: "Salvar mudanças" }).click();
   await expect(page).toHaveURL(`/natal/eventos/${past.id}`);

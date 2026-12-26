@@ -29,7 +29,7 @@ export function describeEvent(event: EventDetails, flyer: CurrentEvent["flyer"])
       ageRating: ageRating ? formatAgeRating(ageRating) : "",
       kidsArea: kidsArea === null ? "" : kidsArea ? "Sim" : "Não",
       parking: event.parking?.join(", ") ?? "",
-      producer: event.producer?.name ?? "",
+      producers: event.producers.map((producer) => producer.name).join(", "),
       contact: event.contact ?? "",
       accessibility: event.accessibility?.join(", ") ?? "",
       socials: event.socials?.join(", ") ?? "",

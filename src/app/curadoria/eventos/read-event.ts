@@ -2,6 +2,7 @@ import type { EventInput, EventVenue } from "@/use-cases/create-event";
 import { frequencies, SESSION_TOO_LONG, isTooLongToRepeat } from "@/use-cases/recurrence";
 import { parseLineup } from "@/lib/lineup";
 import { ageRatings, accessibilityFeatures, parkingOptions } from "@/use-cases/extract-drafts";
+import type { EventProducer } from "@/use-cases/producers";
 import type { EventEdit } from "@/use-cases/curated-events";
 import type { EventChanges } from "@/use-cases/review";
 
@@ -25,13 +26,15 @@ function imageFile(form: FormData, field: string): File | "invalid" | null {
 }
 
 /** One item per line; null when empty. */
-export function readLines(form: FormData, field: string): string[] | null {
-  const lines = text(form, field)
+function toLines(typed: string): string[] | null {
+  const lines = typed
     .split("\n")
     .map((line) => line.trim())
     .filter(Boolean);
   return lines.length > 0 ? lines : null;
 }
+
+export const readLines = (form: FormData, field: string): string[] | null => toLines(text(form, field));
 
 /** null when empty, NaN when it is not a valid amount. */
 function money(form: FormData, field: string): number | null {
@@ -131,22 +134,32 @@ const readers = {
   socials: (form) => {
     return { input: { socials: readLines(form, "socials") } };
   },
-  producer: (form) => {
-    const choice = text(form, "producer");
-    if (!choice) return { input: { producer: null } };
-    if (choice !== "new") return { input: { producer: { type: "saved", id: Number(choice) } } };
-    const name = text(form, "producer-name");
-    if (!name) return { error: "Informe o nome do Produtor cultural." };
-    return {
-      input: {
-        producer: {
-          type: "new",
-          name,
-          company: text(form, "producer-company") || null,
-          socials: readLines(form, "producer-socials"),
-        },
-      },
-    };
+  producers: (form) => {
+    // The fields of the new ones come in the same order as their rows.
+    const [names, companies, socials] = ["producer-name", "producer-company", "producer-socials"].map((field) =>
+      form.getAll(field).map(String),
+    );
+    const producers = form
+      .getAll("producer")
+      .map(String)
+      .filter(Boolean)
+      .map((choice): EventProducer =>
+        choice === "new"
+          ? {
+              type: "new",
+              name: names.shift()?.trim() ?? "",
+              company: companies.shift()?.trim() || null,
+              socials: toLines(socials.shift() ?? ""),
+            }
+          : { type: "saved", id: Number(choice) },
+      );
+    if (producers.some((producer) => producer.type === "new" && !producer.name)) {
+      return { error: "Informe o nome do Produtor cultural." };
+    }
+    if (producers.some((producer) => producer.type === "saved" && !Number.isSafeInteger(producer.id))) {
+      return { error: "Escolha o Produtor cultural na lista." };
+    }
+    return { input: { producers } };
   },
 } satisfies Record<string, Reader>;
 

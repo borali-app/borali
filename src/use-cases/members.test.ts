@@ -94,5 +94,6 @@ describe("members", () => {
     const anonymous = anonymousSupabase();
     expect((await anonymous.rpc("is_admin")).error).not.toBeNull();
     expect((await anonymous.rpc("can_curate", { city: 1 })).error).not.toBeNull();
+    expect((await anonymous.rpc("curated_cities")).error).not.toBeNull();
   });
 });

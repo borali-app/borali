@@ -139,6 +139,7 @@ test("a Past Event keeps its page, marked as over and without empty fields", asy
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex");
   expect((await page.request.get(`/natal/eventos/${id}/agenda.ics`)).status()).toBe(404);
   expect((await page.request.get("/api/cron/clean-images")).status()).toBe(401);
+  expect((await page.request.get("/api/cron/generate-sessions")).status()).toBe(401);
 
   const email = `arquivo-${id}@exemplo.com`;
   await supabase.from("member").insert({ email, role: "curator" });

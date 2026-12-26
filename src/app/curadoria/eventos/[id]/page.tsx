@@ -8,6 +8,7 @@ import { wallTimeInZone } from "@/lib/time-zone";
 import { changePublication, saveEvent } from "../actions";
 import { describeEvent } from "../describe-event";
 import { EventForm } from "../novo/event-form";
+import { RecurrenceSection } from "./recurrence-section";
 
 export const metadata: Metadata = {
   title: "Editar Evento",
@@ -44,6 +45,8 @@ async function Edit({ params, searchParams }: Props) {
   for (const { error } of [formats, categories, regions]) if (error) throw error;
   const wallTime = (instant: Date) => wallTimeInZone(instant, event.city.timeZone);
 
+  const lastSession = event.sessions.at(-1);
+
   return (
     <>
       <p>
@@ -65,6 +68,17 @@ async function Edit({ params, searchParams }: Props) {
           <button type="submit">{event.isPublished ? "Retirar do ar" : "Colocar de volta no ar"}</button>
         </form>
       </section>
+      <RecurrenceSection
+        key={JSON.stringify([event.recurrence, event.sessions])}
+        id={event.id}
+        recurrence={event.recurrence}
+        lastSession={
+          lastSession
+            ? { start: wallTime(lastSession.start), end: lastSession.end && wallTime(lastSession.end) }
+            : null
+        }
+      />
+      <h2>Dados do Evento</h2>
       <p>Marque o que muda. O que não for marcado fica como está.</p>
       <EventForm
         // Starts over after saving, with the new values and nothing checked.

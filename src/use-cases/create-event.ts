@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import type { LineupItem } from "@/lib/lineup";
 import { instantInZone } from "@/lib/time-zone";
 import type { ImageStore } from "./images";
+import { recurrencePayload, type Frequency } from "./recurrence";
 import type { FoundVenue } from "./search-venues";
 import type { AgeRating, AccessibilityFeature, ParkingOption } from "./review";
 
@@ -20,6 +21,8 @@ export type EventInput = {
   categories: string[];
   venue: EventVenue;
   sessions: { start: string; end?: string }[];
+  /** Only when creating: repeats the first Session. Later, see changeRecurrence. */
+  recurrence?: { frequency: Frequency; until: string | null };
   /** null = "not informed". */
   ageRating?: AgeRating | null;
   kidsArea?: boolean | null;
@@ -158,6 +161,10 @@ export async function buildEventPayload(
       start: toIso(session.start),
       end: session.end ? toIso(session.end) : null,
     }));
+    if (input.recurrence) {
+      const [{ start, end }] = input.sessions.toSorted((a, b) => a.start.localeCompare(b.start));
+      payload.recurrence = recurrencePayload({ ...input.recurrence, start, end: end ?? null });
+    }
   }
   return Object.fromEntries(Object.entries(payload).filter(([, value]) => value !== undefined));
 }

@@ -8,6 +8,7 @@ import { getEvent, upcomingSessions, type EventDetails, type SessionVenue } from
 import { googleCalendarUrl } from "@/lib/calendar";
 import { destinationText, googleMapsUrl, uberUrl } from "@/lib/directions";
 import { formatAgeRating, formatDateTime, formatEnd, formatMoney, formatPrice, formatVenue, statusLabel } from "@/lib/format";
+import { formatRecurrence } from "@/lib/recurrence";
 import { systemClock } from "@/lib/clock";
 import { serverSupabase } from "@/lib/server-supabase";
 import { requestOrigin } from "@/lib/session";
@@ -58,13 +59,15 @@ async function EventArticle({ params }: Pick<Props, "params">) {
   const upcoming = upcomingSessions(event, systemClock.now());
   // The date of a postponed or cancelled Event is no longer something to put on the calendar.
   const next = event.status === "confirmed" ? upcoming[0] : undefined;
+  // A Recurrence piles up past dates; only the next ones matter, or the last one when it is over.
+  const sessions = !event.recurrence ? event.sessions : upcoming.length > 0 ? upcoming : event.sessions.slice(-1);
   const venues = uniqueVenues(upcoming.map((session) => session.venue));
 
   return (
     <article>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData(event)).replace(/</g, "\\u003c") }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData({ ...event, sessions })).replace(/</g, "\\u003c") }}
       />
       <p>
         <Link href={`/${event.city.slug}`}>Agenda de {event.city.name}</Link>
@@ -72,7 +75,9 @@ async function EventArticle({ params }: Pick<Props, "params">) {
       <h1>{event.title}</h1>
       {upcoming.length === 0 && (
         <p>
-          <strong className="status status-over">Evento encerrado</strong>
+          <strong className="status status-over">
+            {event.recurrence?.isPaused ? "Programação pausada" : "Evento encerrado"}
+          </strong>
         </p>
       )}
       {event.imageUrl && (
@@ -92,8 +97,9 @@ async function EventArticle({ params }: Pick<Props, "params">) {
         </p>
       )}
       <h2>Sessões</h2>
+      {event.recurrence && upcoming.length > 0 && <p>{formatRecurrence(event.recurrence)}.</p>}
       <ul>
-        {event.sessions.map((session) => (
+        {sessions.map((session) => (
           <li key={session.start.toISOString()}>
             <time dateTime={session.start.toISOString()}>{formatDateTime(session.start, event.city.timeZone)}</time>{" "}
             {formatEnd(session, event.city.timeZone)}

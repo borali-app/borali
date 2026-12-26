@@ -1,4 +1,5 @@
 import type { EventInput, EventVenue } from "@/use-cases/create-event";
+import { frequencies, SESSION_TOO_LONG, isTooLongToRepeat } from "@/use-cases/recurrence";
 import { parseLineup } from "@/lib/lineup";
 import { ageRatings, accessibilityFeatures, parkingOptions } from "@/use-cases/extract-drafts";
 import type { EventEdit } from "@/use-cases/curated-events";
@@ -60,7 +61,15 @@ const readers = {
     if (sessions.some((session) => session.end && session.end <= session.start)) {
       return { error: "O fim de cada Sessão precisa ser depois do início." };
     }
-    return { input: { sessions } };
+    const frequency = oneOf(text(form, "repeat"), frequencies);
+    if (!frequency) return { input: { sessions } };
+    const [first] = sessions.toSorted((a, b) => a.start.localeCompare(b.start));
+    if (isTooLongToRepeat(first)) return { error: SESSION_TOO_LONG };
+    const until = text(form, "repeat-until") || null;
+    if (until && until < first.start.slice(0, 10)) {
+      return { error: "O fim da Recorrência precisa ser depois da primeira Sessão." };
+    }
+    return { input: { sessions, recurrence: { frequency, until } } };
   },
   ageRating: (form) => ({
     input: { ageRating: oneOf(text(form, "ageRating"), ageRatings) },

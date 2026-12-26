@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Clock } from "@/lib/clock";
 import { buildEventPayload, PermissionDenied, RLS_DENIED, withImages, type EventInput } from "./create-event";
+import { EventNotFound } from "./event-not-found";
 import type { EventStatus } from "./get-agenda";
 import type { ImageStore } from "./images";
 import { notOverAt } from "./past-events";
@@ -11,8 +12,9 @@ export type CuratedEvent = {
   title: string;
   status: EventStatus;
   isPublished: boolean;
-  /** The next Session or, in a Past Event, the last one. */
-  session: Date;
+  /** The next Session or, in a Past Event, the last one. null when a paused or ended Recurrence left none. */
+  session: Date | null;
+  isPaused: boolean;
 };
 
 type Row = {
@@ -21,16 +23,11 @@ type Row = {
   status: EventStatus;
   unpublished_at: string | null;
   session: { starts_at: string; ends_at: string | null }[];
+  recurrence: { paused: boolean } | null;
 };
 
 const PAGE_SIZE = 50;
 const NOT_FOUND = "P0002";
-
-export class EventNotFound extends Error {
-  constructor() {
-    super("Evento não encontrado.");
-  }
-}
 
 /** The City's Events in the panel, newest records first, including those taken down. A search looks at all of them. */
 export async function listCuratedEvents({
@@ -51,7 +48,7 @@ export async function listCuratedEvents({
   let query = supabase
     .from("event")
     .select(
-      `id, title, status, unpublished_at, city!inner(slug), session!inner(starts_at, ends_at)${filter === "past" ? ", current:session()" : ""}`,
+      `id, title, status, unpublished_at, city!inner(slug), recurrence(paused), session${filter === "current" ? "!inner" : ""}(starts_at, ends_at)${filter === "past" ? ", current:session()" : ""}`,
     )
     .eq("city.slug", city);
   if (filter === "past") query = query.or(notOverAt(now), { referencedTable: "current" }).is("current", null);
@@ -65,18 +62,20 @@ export async function listCuratedEvents({
     .overrideTypes<Row[], { merge: false }>();
   if (error) throw error;
   return {
-    events: data.slice(0, PAGE_SIZE).map(({ id, title, status, unpublished_at, session }) => ({
+    events: data.slice(0, PAGE_SIZE).map(({ id, title, status, unpublished_at, session, recurrence }) => ({
       id,
       title,
       status,
       isPublished: unpublished_at === null,
       session: nextOrLast(session, now),
+      isPaused: recurrence?.paused ?? false,
     })),
     hasMore: data.length > PAGE_SIZE,
   };
 }
 
-function nextOrLast(sessions: Row["session"], now: Date): Date {
+function nextOrLast(sessions: Row["session"], now: Date): Date | null {
+  if (sessions.length === 0) return null;
   const starts = (list: Row["session"]) => list.map(({ starts_at }) => Date.parse(starts_at));
   const upcoming = sessions.filter(({ starts_at, ends_at }) => new Date(ends_at ?? starts_at) >= now);
   return new Date(upcoming.length > 0 ? Math.min(...starts(upcoming)) : Math.max(...starts(sessions)));

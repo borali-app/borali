@@ -31,7 +31,8 @@ export function EventList({
           {events.map((event) => (
             <li key={event.id}>
               <Link href={`/curadoria/eventos/${event.id}`}>{event.title}</Link> ·{" "}
-              {formatDate(event.session, city.timeZone)}
+              {event.session ? formatDate(event.session, city.timeZone) : "sem Sessões"}
+              {event.isPaused && " · Recorrência pausada"}
               {event.status !== "confirmed" && ` · ${statusLabel[event.status]}`}
               {event.isPublished ? (
                 <>

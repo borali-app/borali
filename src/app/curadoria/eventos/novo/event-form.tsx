@@ -9,6 +9,7 @@ import type { CuratedCity } from "@/use-cases/members";
 import type { Draft } from "@/use-cases/review";
 import { formatAgeRating, statusLabel } from "@/lib/format";
 import { formatLineup } from "@/lib/lineup";
+import { frequencyLabel } from "@/lib/recurrence";
 import { shrinkImages } from "../../shrink-images";
 import type { EventField } from "../read-event";
 import { findVenues, publishEvent, type EventFormState } from "./actions";
@@ -179,6 +180,25 @@ export function EventForm({
           <button type="button" onClick={() => setSessions([...sessions, Math.max(...sessions) + 1])}>
             Adicionar Sessão
           </button>
+          {!current && (
+            <>
+              <label>
+                Repetir a primeira Sessão
+                <select name="repeat" defaultValue="">
+                  <option value="">Não se repete</option>
+                  {Object.entries(frequencyLabel).map(([frequency, label]) => (
+                    <option key={frequency} value={frequency}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Repetir até (opcional)
+                <input name="repeat-until" type="date" />
+              </label>
+            </>
+          )}
         </fieldset>
       </Field>
 

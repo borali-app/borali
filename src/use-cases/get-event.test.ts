@@ -32,6 +32,7 @@ describe("getEvent", () => {
     expect(event).toEqual({
       id,
       isPublished: true,
+      recurrence: null,
       title: "Festival de inverno",
       description: "Três noites de música.",
       imageUrl: "https://exemplo.com/flyer.jpg",

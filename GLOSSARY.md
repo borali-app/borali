@@ -67,7 +67,7 @@ Ocorrência de um **Evento** num momento e lugar específicos (início, fim opci
 _Avoid_: Data, horário, ocorrência, apresentação
 
 **Recorrência** (`Recurrence`):
-Regra de repetição de um **Evento** (semanal, quinzenal ou mensal, com fim opcional) que gera suas **Sessões** automaticamente; é como se representa uma programação fixa de um **Local**.
+Regra de repetição de um **Evento** (semanal, quinzenal ou mensal, com fim opcional) que gera suas **Sessões** automaticamente; é como se representa uma programação fixa de um **Local**. Pausada ou encerrada, tira as próximas **Sessões** e mantém as passadas.
 _Avoid_: Repetição, série, programação fixa
 
 **Região** (`Region`):

@@ -2,6 +2,12 @@
 
 Borali: agregador de agendas culturais por cidade (PWA). Leia `README.md` (decisões), `GLOSSARY.md` (vocabulário) e `docs/adr/` antes de trabalhar.
 
+## Idioma
+
+Código em inglês: identificadores, arquivos, banco (tabelas, colunas, enums, funções, policies), comentários, nomes de teste, mensagens de commit e branches. Use os nomes em inglês do `GLOSSARY.md`; termo novo entra lá com os dois nomes.
+
+Em pt-BR: descrição de PR e issues, textos da interface (inclusive erros mostrados a quem usa), URLs e seus parâmetros (`/natal/eventos/1`, `/curadoria/revisao?cidade=natal`), dados (Categorias, Formatos, Regiões, conteúdo de fixtures) e a documentação. As migrations anteriores a `20261226150000_english_names.sql` ficam como foram aplicadas.
+
 ## Agent skills
 
 ### Issue tracker

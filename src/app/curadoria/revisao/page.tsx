@@ -1,70 +1,76 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { listarPosts, listarRevisao } from "@/casos-de-uso/revisao";
-import { instanteNoFuso } from "@/lib/fuso";
-import { formatarDataHora } from "@/lib/formatar";
-import { membroAtual } from "@/lib/sessao";
-import { extrairDeNovo } from "../posts/novo/acoes";
+import { listPosts, listReviewQueue, type PostStatus } from "@/use-cases/review";
+import { instantInZone } from "@/lib/time-zone";
+import { formatDateTime } from "@/lib/format";
+import { currentMember } from "@/lib/session";
+import { extractAgain } from "../posts/novo/actions";
 
 export const metadata: Metadata = {
   title: "Revisão",
   robots: { index: false },
 };
 
-export default function Revisao({ searchParams }: PageProps<"/curadoria/revisao">) {
+const postStatusLabel: Record<PostStatus, string> = {
+  pending: "pendente",
+  processed: "processado",
+  discarded: "descartado",
+};
+
+export default function Review({ searchParams }: PageProps<"/curadoria/revisao">) {
   return (
     <main>
       <h1>Revisão</h1>
       <Suspense fallback={<p>Carregando…</p>}>
-        <Fila searchParams={searchParams} />
+        <Queue searchParams={searchParams} />
       </Suspense>
     </main>
   );
 }
 
-async function Fila({ searchParams }: Pick<PageProps<"/curadoria/revisao">, "searchParams">) {
-  const { supabase, membro } = await membroAtual();
-  const parametros = await searchParams;
-  const cidade = membro.cidades.find((c) => c.slug === parametros.cidade) ?? membro.cidades[0];
-  if (!cidade) return <p>Nenhuma Cidade atribuída ainda. Fale com um Admin.</p>;
+async function Queue({ searchParams }: Pick<PageProps<"/curadoria/revisao">, "searchParams">) {
+  const { supabase, member } = await currentMember();
+  const query = await searchParams;
+  const city = member.cities.find((c) => c.slug === query.cidade) ?? member.cities[0];
+  if (!city) return <p>Nenhuma Cidade atribuída ainda. Fale com um Admin.</p>;
 
-  const [fila, posts] = await Promise.all([
-    listarRevisao({ supabase, cidade: cidade.slug }),
-    listarPosts({ supabase, cidade: cidade.slug }),
+  const [queue, posts] = await Promise.all([
+    listReviewQueue({ supabase, city: city.slug }),
+    listPosts({ supabase, city: city.slug }),
   ]);
-  const extraidos = Number(parametros.extraidos);
+  const extracted = Number(query.extraidos);
 
   return (
     <>
       <p>
-        <Link href="/curadoria">Curadoria</Link> · {cidade.nome} ·{" "}
-        <Link href={`/curadoria/posts/novo?cidade=${cidade.slug}`}>Colar link de post</Link>
+        <Link href="/curadoria">Curadoria</Link> · {city.name} ·{" "}
+        <Link href={`/curadoria/posts/novo?cidade=${city.slug}`}>Colar link de post</Link>
       </p>
-      {parametros.extraidos !== undefined && (
+      {query.extraidos !== undefined && (
         <p role="status">
-          {extraidos === 0
+          {extracted === 0
             ? "O post não parece anunciar um Evento e foi descartado."
-            : `${extraidos} ${extraidos === 1 ? "Rascunho extraído" : "Rascunhos extraídos"}.`}
+            : `${extracted} ${extracted === 1 ? "Rascunho extraído" : "Rascunhos extraídos"}.`}
         </p>
       )}
-      {parametros.falhou && (
+      {query.falhou && (
         <p role="alert">O post foi registrado, mas a extração falhou. Tente de novo na lista de Posts abaixo.</p>
       )}
 
-      <h2>Rascunhos ({fila.length})</h2>
-      {fila.length === 0 ? (
+      <h2>Rascunhos ({queue.length})</h2>
+      {queue.length === 0 ? (
         <p>Nenhum Rascunho para revisar.</p>
       ) : (
         <ul>
-          {fila.map((rascunho) => (
-            <li key={rascunho.id}>
-              <Link href={`/curadoria/revisao/${rascunho.id}`}>{rascunho.titulo || "(sem título)"}</Link>
+          {queue.map((draft) => (
+            <li key={draft.id}>
+              <Link href={`/curadoria/revisao/${draft.id}`}>{draft.title || "(sem título)"}</Link>
               {" · "}
-              {rascunho.primeiraSessao
-                ? formatarDataHora(instanteNoFuso(rascunho.primeiraSessao, cidade.fusoHorario), cidade.fusoHorario)
+              {draft.firstSession
+                ? formatDateTime(instantInZone(draft.firstSession, city.timeZone), city.timeZone)
                 : "sem data"}
-              {" · "}@{rascunho.perfil}
+              {" · "}@{draft.profile}
             </li>
           ))}
         </ul>
@@ -77,9 +83,9 @@ async function Fila({ searchParams }: Pick<PageProps<"/curadoria/revisao">, "sea
         <ul>
           {posts.map((post) => (
             <li key={post.id}>
-              @{post.perfil} · {post.link ? <a href={post.link}>post</a> : "post"} · {post.status}
-              {post.status === "pendente" && (
-                <form action={extrairDeNovo.bind(null, cidade.slug, post.id)} className="em-linha">
+              @{post.profile} · {post.link ? <a href={post.link}>post</a> : "post"} · {postStatusLabel[post.status]}
+              {post.status === "pending" && (
+                <form action={extractAgain.bind(null, city.slug, post.id)} className="inline">
                   <button type="submit">Extrair de novo</button>
                 </form>
               )}

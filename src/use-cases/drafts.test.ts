@@ -1,0 +1,321 @@
+import { describe, expect, it } from "vitest";
+import { createCity } from "@/testing/test-agenda";
+import { fakeImageStore, testFlyer } from "@/testing/fake-image-store";
+import { fakeExtractor, extractedDraft } from "@/testing/fake-extractor";
+import { signedInMember } from "@/testing/test-member";
+import { fakeClock } from "@/testing/fake-clock";
+import { testSupabase } from "@/testing/test-supabase";
+import { getAgenda } from "./get-agenda";
+import { getEvent } from "./get-event";
+import { PermissionDenied } from "./create-event";
+import { InvalidExtraction, extractDrafts } from "./extract-drafts";
+import { registerPostByLink } from "./register-post";
+import {
+  approveDraft,
+  getDraft,
+  listPosts,
+  listReviewQueue,
+  DraftNotFound,
+  rejectDraft,
+} from "./review";
+
+const admin = testSupabase();
+const clock = fakeClock("2026-12-13T15:00:00Z");
+
+async function setUpCurator() {
+  const city = await createCity(admin);
+  const curator = await signedInMember(admin, { cities: [city] });
+  return { city, supabase: curator.supabase, imageStore: fakeImageStore() };
+}
+
+async function extractedPost(
+  { city, supabase, imageStore }: Awaited<ReturnType<typeof setUpCurator>>,
+  drafts: unknown[],
+  link = postLink(),
+) {
+  const post = await registerPostByLink({
+    supabase,
+    imageStore,
+    input: { city: city.slug, link, profile: "agendanatal", caption: "caption", image: testFlyer },
+  });
+  if (!("id" in post)) throw new Error("should register");
+  await extractDrafts({ supabase, imageStore, extractor: fakeExtractor({ drafts }), clock, postId: post.id });
+  return { link: link.split("?")[0] };
+}
+
+const approvedInput = (city: string) => ({
+  city,
+  title: "Forró na Ribeira com Dona Joana",
+  description: "Trios pé de serra.",
+  format: "Show",
+  categories: ["Música", "Dança"],
+  venue: { type: "text" as const, text: "Largo da Rua Chile" },
+  sessions: [{ start: "2026-12-20T20:00" }],
+  ageRating: "L" as const,
+  kidsArea: null,
+  accessibility: ["Libras" as const],
+  socials: null,
+});
+
+function postLink() {
+  return `https://www.instagram.com/p/C${crypto.randomUUID().slice(0, 10)}/?igsh=abc`;
+}
+
+describe("pasting a post link", () => {
+  it("registers the Post and extracts a Draft that enters the Review queue next to the flyer and the caption", async () => {
+    const { city, supabase, imageStore } = await setUpCurator();
+    const link = postLink();
+    const extractor = fakeExtractor({ drafts: [extractedDraft()] });
+
+    const post = await registerPostByLink({
+      supabase,
+      imageStore,
+      input: { city: city.slug, link, profile: "@AgendaNatal", caption: "Forró sábado!", image: testFlyer },
+    });
+    if (!("id" in post)) throw new Error("should register");
+    const { drafts } = await extractDrafts({ supabase, imageStore, extractor, clock, postId: post.id });
+
+    expect(drafts).toBe(1);
+    expect(extractor.inputs[0]).toMatchObject({
+      image: testFlyer,
+      caption: "Forró sábado!",
+      today: "2026-12-13",
+      formats: expect.arrayContaining(["Show", "Sarau"]),
+      categories: expect.arrayContaining(["Música", "Teatro"]),
+    });
+    const queue = await listReviewQueue({ supabase, city: city.slug });
+    expect(queue).toEqual([
+      { id: expect.any(Number), title: "Forró na Ribeira", firstSession: "2026-12-20T20:00", profile: "agendanatal" },
+    ]);
+    expect(await getDraft({ supabase, imageStore, id: queue[0].id })).toEqual({
+      id: queue[0].id,
+      city: city.slug,
+      title: "Forró na Ribeira",
+      description: "Trios pé de serra.",
+      format: "Show",
+      categories: ["Música"],
+      venue: "Largo da Rua Chile",
+      sessions: [{ start: "2026-12-20T20:00", end: null }],
+      ageRating: null,
+      kidsArea: null,
+      accessibility: null,
+      socials: null,
+      post: {
+        profile: "agendanatal",
+        link: link.split("?")[0],
+        caption: "Forró sábado!",
+        imageUrl: expect.stringMatching(/^https:\/\/posts\.exemplo\//),
+      },
+    });
+    expect(await listPosts({ supabase, city: city.slug })).toEqual([
+      expect.objectContaining({ profile: "agendanatal", link: link.split("?")[0], status: "processed" }),
+    ]);
+  });
+
+  it("creates several Drafts from one Post, and the queue sorts them by first Session", async () => {
+    const curator = await setUpCurator();
+    await extractedPost(curator, [
+      extractedDraft({ title: "Sarau", sessions: [{ start: "2026-12-22T19:00", end: null }] }),
+      extractedDraft({ title: "Sem data", sessions: [] }),
+      extractedDraft({
+        title: "Feira",
+        sessions: [
+          { start: "2026-12-27T09:00", end: null },
+          { start: "2026-12-18T09:00", end: "2026-12-18T17:00" },
+        ],
+      }),
+    ]);
+
+    const queue = await listReviewQueue({ supabase: curator.supabase, city: curator.city.slug });
+    expect(queue.map(({ title, firstSession }) => [title, firstSession])).toEqual([
+      ["Feira", "2026-12-18T09:00"],
+      ["Sarau", "2026-12-22T19:00"],
+      ["Sem data", null],
+    ]);
+  });
+
+  it("discards a Post that is not an Event, keeping only the minimal data", async () => {
+    const curator = await setUpCurator();
+    await extractedPost(curator, []);
+
+    expect(await listReviewQueue({ supabase: curator.supabase, city: curator.city.slug })).toEqual([]);
+    expect(await listPosts({ supabase: curator.supabase, city: curator.city.slug })).toEqual([
+      expect.objectContaining({ profile: "agendanatal", link: null, status: "discarded" }),
+    ]);
+    expect(curator.imageStore.storedCount()).toBe(0);
+  });
+
+  it("does not register a link already seen again, even with other URL parameters", async () => {
+    const curator = await setUpCurator();
+    const { link } = await extractedPost(curator, [extractedDraft()]);
+
+    const repeated = await registerPostByLink({
+      supabase: curator.supabase,
+      imageStore: curator.imageStore,
+      input: {
+        city: curator.city.slug,
+        link: link.replace("www.", "") + "?img_index=2",
+        profile: "agendanatal",
+        caption: "",
+        image: testFlyer,
+      },
+    });
+
+    expect(repeated).toEqual({ alreadyRegistered: true });
+    expect(await listPosts({ supabase: curator.supabase, city: curator.city.slug })).toHaveLength(1);
+    expect(curator.imageStore.storedCount()).toBe(1);
+  });
+
+  it("leaves the Post pending when the extractor returns something outside the schema", async () => {
+    const { city, supabase, imageStore } = await setUpCurator();
+    const post = await registerPostByLink({
+      supabase,
+      imageStore,
+      input: { city: city.slug, link: postLink(), profile: "agendanatal", caption: "", image: testFlyer },
+    });
+    if (!("id" in post)) throw new Error("should register");
+    const extractor = fakeExtractor({ drafts: [extractedDraft({ sessions: [{ start: "2026-12-20T25:00", end: null }] })] });
+
+    await expect(extractDrafts({ supabase, imageStore, extractor, clock, postId: post.id })).rejects.toThrow(
+      InvalidExtraction,
+    );
+    expect(await listPosts({ supabase, city: city.slug })).toEqual([expect.objectContaining({ status: "pending" })]);
+  });
+
+  it("approves the corrected Draft as a new Event, with the flyer copied and credit to the post's profile", async () => {
+    const curator = await setUpCurator();
+    const { link } = await extractedPost(curator, [extractedDraft()]);
+    const [draft] = await listReviewQueue({ supabase: curator.supabase, city: curator.city.slug });
+
+    const { id } = await approveDraft({
+      supabase: curator.supabase,
+      imageStore: curator.imageStore,
+      id: draft.id,
+      input: approvedInput(curator.city.slug),
+    });
+
+    expect(await getEvent({ supabase: admin, city: curator.city.slug, id })).toMatchObject({
+      title: "Forró na Ribeira com Dona Joana",
+      imageUrl: `https://flyers.exemplo/${curator.imageStore.published[0]}`,
+      categories: ["Dança", "Música"],
+      ageRating: "L",
+      kidsArea: null,
+      accessibility: ["Libras"],
+      socials: null,
+      sources: [{ profile: "agendanatal", link }],
+    });
+    const agenda = await getAgenda({ supabase: admin, clock, city: curator.city.slug });
+    expect(agenda?.sessions.map((session) => session.event.id)).toEqual([id]);
+    expect(await listReviewQueue({ supabase: curator.supabase, city: curator.city.slug })).toEqual([]);
+    expect(await listPosts({ supabase: curator.supabase, city: curator.city.slug })).toEqual([
+      expect.objectContaining({ link, status: "processed" }),
+    ]);
+    expect(curator.imageStore.storedCount()).toBe(0);
+  });
+
+  it("keeps the Post's flyer until its last Draft is reviewed", async () => {
+    const curator = await setUpCurator();
+    await extractedPost(curator, [extractedDraft({ title: "A" }), extractedDraft({ title: "B" })]);
+    const [first, second] = await listReviewQueue({ supabase: curator.supabase, city: curator.city.slug });
+
+    await approveDraft({
+      supabase: curator.supabase,
+      imageStore: curator.imageStore,
+      id: first.id,
+      input: approvedInput(curator.city.slug),
+    });
+    expect(curator.imageStore.storedCount()).toBe(1);
+
+    await approveDraft({
+      supabase: curator.supabase,
+      imageStore: curator.imageStore,
+      id: second.id,
+      input: approvedInput(curator.city.slug),
+    });
+    expect(curator.imageStore.storedCount()).toBe(0);
+    expect(curator.imageStore.published).toHaveLength(2);
+  });
+
+  it("rejecting deletes the Draft and leaves the Post discarded with minimal data", async () => {
+    const curator = await setUpCurator();
+    await extractedPost(curator, [extractedDraft()]);
+    const [draft] = await listReviewQueue({ supabase: curator.supabase, city: curator.city.slug });
+
+    await rejectDraft({ supabase: curator.supabase, imageStore: curator.imageStore, id: draft.id });
+
+    expect(await listReviewQueue({ supabase: curator.supabase, city: curator.city.slug })).toEqual([]);
+    expect(await listPosts({ supabase: curator.supabase, city: curator.city.slug })).toEqual([
+      expect.objectContaining({ profile: "agendanatal", link: null, status: "discarded" }),
+    ]);
+    expect(curator.imageStore.storedCount()).toBe(0);
+  });
+
+  it("keeps the Post processed when another of its Drafts already became an Event", async () => {
+    const curator = await setUpCurator();
+    const { link } = await extractedPost(curator, [extractedDraft({ title: "A" }), extractedDraft({ title: "B" })]);
+    const [first, second] = await listReviewQueue({ supabase: curator.supabase, city: curator.city.slug });
+
+    await approveDraft({
+      supabase: curator.supabase,
+      imageStore: curator.imageStore,
+      id: first.id,
+      input: approvedInput(curator.city.slug),
+    });
+    await rejectDraft({ supabase: curator.supabase, imageStore: curator.imageStore, id: second.id });
+
+    expect(await listPosts({ supabase: curator.supabase, city: curator.city.slug })).toEqual([
+      expect.objectContaining({ link, status: "processed" }),
+    ]);
+    expect(curator.imageStore.storedCount()).toBe(0);
+  });
+
+  it("does not let the Curator of another City see, approve, reject or register Posts", async () => {
+    const curator = await setUpCurator();
+    await extractedPost(curator, [extractedDraft()]);
+    const [draft] = await listReviewQueue({ supabase: curator.supabase, city: curator.city.slug });
+    const other = await signedInMember(admin, { cities: [await createCity(admin)] });
+    const imageStore = fakeImageStore();
+
+    expect(await listReviewQueue({ supabase: other.supabase, city: curator.city.slug })).toEqual([]);
+    expect(await getDraft({ supabase: other.supabase, imageStore, id: draft.id })).toBeNull();
+    await expect(
+      approveDraft({ supabase: other.supabase, imageStore, id: draft.id, input: approvedInput(curator.city.slug) }),
+    ).rejects.toThrow(DraftNotFound);
+    await expect(rejectDraft({ supabase: other.supabase, imageStore, id: draft.id })).rejects.toThrow(
+      DraftNotFound,
+    );
+    await expect(
+      registerPostByLink({
+        supabase: other.supabase,
+        imageStore,
+        input: { city: curator.city.slug, link: postLink(), profile: "x", caption: "", image: testFlyer },
+      }),
+    ).rejects.toThrow(PermissionDenied);
+    expect(await listReviewQueue({ supabase: curator.supabase, city: curator.city.slug })).toHaveLength(1);
+  });
+
+  it("does not let a Post point to another Post's flyer nor link a Draft or Event to a Post from another City", async () => {
+    const curator = await setUpCurator();
+    await extractedPost(curator, [extractedDraft()]);
+    const [{ id: postId }] = await listPosts({ supabase: curator.supabase, city: curator.city.slug });
+    const other = await setUpCurator();
+    await extractedPost(other, [extractedDraft()]);
+    const [othersDraft] = await listReviewQueue({ supabase: other.supabase, city: other.city.slug });
+    const { data: othersPost } = await admin
+      .from("draft")
+      .select("post_id, collected_post(image)")
+      .eq("id", othersDraft.id)
+      .single()
+      .overrideTypes<{ post_id: number; collected_post: { image: string } }, { merge: false }>();
+
+    const hijack = await curator.supabase
+      .from("collected_post")
+      .update({ image: othersPost!.collected_post.image })
+      .eq("id", postId);
+    expect(hijack.error).not.toBeNull();
+    const foreignDraft = await curator.supabase
+      .from("draft")
+      .insert({ post_id: othersPost!.post_id, city_id: curator.city.id, title: "x" });
+    expect(foreignDraft.error).not.toBeNull();
+  });
+});

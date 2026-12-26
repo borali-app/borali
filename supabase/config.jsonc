@@ -340,7 +340,7 @@
     "hook": {
       "before_user_created": {
         "enabled": true,
-        "uri": "pg-functions://postgres/public/so_convidados"
+        "uri": "pg-functions://postgres/public/only_invited"
       }
     },
     // "hook": {

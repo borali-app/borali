@@ -1,48 +1,48 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { membroAtual } from "@/lib/sessao";
-import { FormularioDeEvento } from "./formulario-de-evento";
+import { currentMember } from "@/lib/session";
+import { EventForm } from "./event-form";
 
 export const metadata: Metadata = {
   title: "Criar Evento",
   robots: { index: false },
 };
 
-export default function NovoEvento({ searchParams }: PageProps<"/curadoria/eventos/novo">) {
+export default function NewEvent({ searchParams }: PageProps<"/curadoria/eventos/novo">) {
   return (
     <main>
       <h1>Criar Evento</h1>
       <Suspense fallback={<p>Carregando…</p>}>
-        <Formulario searchParams={searchParams} />
+        <Form searchParams={searchParams} />
       </Suspense>
     </main>
   );
 }
 
-async function Formulario({ searchParams }: Pick<PageProps<"/curadoria/eventos/novo">, "searchParams">) {
-  const { supabase, membro } = await membroAtual();
-  if (membro.cidades.length === 0) return <p>Nenhuma Cidade atribuída ainda. Fale com um Admin.</p>;
+async function Form({ searchParams }: Pick<PageProps<"/curadoria/eventos/novo">, "searchParams">) {
+  const { supabase, member } = await currentMember();
+  if (member.cities.length === 0) return <p>Nenhuma Cidade atribuída ainda. Fale com um Admin.</p>;
 
-  const [formatos, categorias, regioes] = await Promise.all([
-    supabase.from("formato").select("nome").order("nome"),
-    supabase.from("categoria").select("nome").order("nome"),
-    supabase.from("regiao").select("nome, cidade!inner(slug)").order("nome"),
+  const [formats, categories, regions] = await Promise.all([
+    supabase.from("format").select("name").order("name"),
+    supabase.from("category").select("name").order("name"),
+    supabase.from("region").select("name, city!inner(slug)").order("name"),
   ]);
-  for (const { error } of [formatos, categorias, regioes]) if (error) throw error;
+  for (const { error } of [formats, categories, regions]) if (error) throw error;
 
-  const regioesPorCidade: Record<string, string[]> = {};
-  for (const regiao of (regioes.data ?? []) as unknown as { nome: string; cidade: { slug: string } }[]) {
-    (regioesPorCidade[regiao.cidade.slug] ??= []).push(regiao.nome);
+  const regionsByCity: Record<string, string[]> = {};
+  for (const region of (regions.data ?? []) as unknown as { name: string; city: { slug: string } }[]) {
+    (regionsByCity[region.city.slug] ??= []).push(region.name);
   }
-  const { cidade } = await searchParams;
+  const { cidade: city } = await searchParams;
 
   return (
-    <FormularioDeEvento
-      cidades={membro.cidades}
-      cidadeInicial={membro.cidades.find((c) => c.slug === cidade)?.slug ?? membro.cidades[0].slug}
-      formatos={formatos.data!.map((formato) => formato.nome)}
-      categorias={categorias.data!.map((categoria) => categoria.nome)}
-      regioesPorCidade={regioesPorCidade}
+    <EventForm
+      cities={member.cities}
+      initialCity={member.cities.find((c) => c.slug === city)?.slug ?? member.cities[0].slug}
+      formats={formats.data!.map((format) => format.name)}
+      categories={categories.data!.map((category) => category.name)}
+      regionsByCity={regionsByCity}
     />
   );
 }

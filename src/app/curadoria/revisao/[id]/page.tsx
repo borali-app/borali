@@ -2,15 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { armazemSupabase } from "@/adaptadores/armazem-supabase";
-import { buscarEventosPorTitulo, sugerirDuplicatas, type EventoParecido } from "@/casos-de-uso/eventos-parecidos";
-import { consultarRascunho, type Rascunho } from "@/casos-de-uso/revisao";
-import { formatarDataHora, nomeDoStatus } from "@/lib/formatar";
-import { membroAtual } from "@/lib/sessao";
-import { supabaseServidor } from "@/lib/supabase-servidor";
-import { FormularioDeEvento } from "../../eventos/novo/formulario-de-evento";
-import { aprovar, aprovarDuplicata, rejeitar } from "../acoes";
-import { PostOriginal } from "./post-original";
+import { supabaseImageStore } from "@/adapters/supabase-image-store";
+import { searchEventsByTitle, suggestDuplicates, type SimilarEvent } from "@/use-cases/similar-events";
+import { getDraft, type Draft } from "@/use-cases/review";
+import { formatDateTime, statusLabel } from "@/lib/format";
+import { currentMember } from "@/lib/session";
+import { serverSupabase } from "@/lib/server-supabase";
+import { EventForm } from "../../eventos/novo/event-form";
+import { approve, approveDuplicate, reject } from "../actions";
+import { OriginalPost } from "./original-post";
 
 export const metadata: Metadata = {
   title: "Revisar Rascunho",
@@ -19,69 +19,69 @@ export const metadata: Metadata = {
 
 type Props = PageProps<"/curadoria/revisao/[id]">;
 
-export default function RevisarRascunho({ params, searchParams }: Props) {
+export default function ReviewDraft({ params, searchParams }: Props) {
   return (
     <main>
       <h1>Revisar Rascunho</h1>
       <Suspense fallback={<p>Carregando…</p>}>
-        <Revisao params={params} searchParams={searchParams} />
+        <Review params={params} searchParams={searchParams} />
       </Suspense>
     </main>
   );
 }
 
-async function Revisao({ params, searchParams }: Props) {
+async function Review({ params, searchParams }: Props) {
   const { id } = await params;
   if (!/^\d+$/.test(id)) notFound();
-  const { supabase, membro } = await membroAtual();
-  const rascunho = await consultarRascunho({
+  const { supabase, member } = await currentMember();
+  const draft = await getDraft({
     supabase,
-    armazem: armazemSupabase(supabaseServidor()),
+    imageStore: supabaseImageStore(serverSupabase()),
     id: Number(id),
   });
-  if (!rascunho) notFound();
-  const cidade = membro.cidades.find((c) => c.slug === rascunho.cidade);
-  if (!cidade) notFound();
+  if (!draft) notFound();
+  const city = member.cities.find((c) => c.slug === draft.city);
+  if (!city) notFound();
 
-  const { evento: buscado } = await searchParams;
-  const busca = typeof buscado === "string" ? buscado : "";
-  const [sugeridos, achados, fuso, formatos, categorias, regioes] = await Promise.all([
-    sugerirDuplicatas({ supabase, rascunhoId: rascunho.id }),
-    buscarEventosPorTitulo({ supabase, cidade: cidade.slug, texto: busca }),
-    supabase.from("cidade").select("fuso_horario").eq("slug", cidade.slug).single(),
-    supabase.from("formato").select("nome").order("nome"),
-    supabase.from("categoria").select("nome").order("nome"),
-    supabase.from("regiao").select("nome, cidade!inner(slug)").eq("cidade.slug", cidade.slug).order("nome"),
+  const { evento: searched } = await searchParams;
+  const search = typeof searched === "string" ? searched : "";
+  const [suggested, searchResults, zone, formats, categories, regions] = await Promise.all([
+    suggestDuplicates({ supabase, draftId: draft.id }),
+    searchEventsByTitle({ supabase, city: city.slug, text: search }),
+    supabase.from("city").select("time_zone").eq("slug", city.slug).single(),
+    supabase.from("format").select("name").order("name"),
+    supabase.from("category").select("name").order("name"),
+    supabase.from("region").select("name, city!inner(slug)").eq("city.slug", city.slug).order("name"),
   ]);
-  for (const { error } of [fuso, formatos, categorias, regioes]) if (error) throw error;
-  const { post, ...valores } = rascunho;
+  for (const { error } of [zone, formats, categories, regions]) if (error) throw error;
+  const { post, ...values } = draft;
 
   return (
     <>
       <p>
-        <Link href={`/curadoria/revisao?cidade=${cidade.slug}`}>Voltar para a fila de {cidade.nome}</Link>
+        <Link href={`/curadoria/revisao?cidade=${city.slug}`}>Voltar para a fila de {city.name}</Link>
       </p>
       <div className="revisao">
-        <PostOriginal post={post} />
+        <OriginalPost post={post} />
         <section aria-label="Rascunho">
-          <JaPublicado
-            rascunho={rascunho}
-            sugeridos={sugeridos}
-            achados={achados}
-            busca={busca}
-            fusoHorario={fuso.data!.fuso_horario}
+          <AlreadyPublished
+            draft={draft}
+            suggested={suggested}
+            searchResults={searchResults}
+            search={search}
+            timeZone={zone.data!.time_zone}
           />
-          <FormularioDeEvento
-            cidades={[cidade]}
-            cidadeInicial={cidade.slug}
-            formatos={formatos.data!.map((formato) => formato.nome)}
-            categorias={categorias.data!.map((categoria) => categoria.nome)}
-            regioesPorCidade={{ [cidade.slug]: regioes.data!.map((regiao) => regiao.nome) }}
-            inicial={valores}
-            acao={aprovar.bind(null, rascunho.id)}
-            rotulo="Aprovar como novo Evento"
+          <EventForm
+            cities={[city]}
+            initialCity={city.slug}
+            formats={formats.data!.map((format) => format.name)}
+            categories={categories.data!.map((category) => category.name)}
+            regionsByCity={{ [city.slug]: regions.data!.map((region) => region.name) }}
+            initial={values}
+            action={approve.bind(null, draft.id)}
+            label="Aprovar como novo Evento"
           />
-          <form action={rejeitar.bind(null, rascunho.id, cidade.slug)}>
+          <form action={reject.bind(null, draft.id, city.slug)}>
             <button type="submit">Rejeitar Rascunho</button>
           </form>
         </section>
@@ -90,33 +90,33 @@ async function Revisao({ params, searchParams }: Props) {
   );
 }
 
-/** O Rascunho pode falar de um Evento que já está na agenda; quem decide é o Curador. */
-function JaPublicado({
-  rascunho,
-  sugeridos,
-  achados,
-  busca,
-  fusoHorario,
+/** The Draft may be about an Event already in the agenda; the Curator is the one who decides. */
+function AlreadyPublished({
+  draft,
+  suggested,
+  searchResults,
+  search,
+  timeZone,
 }: {
-  rascunho: Rascunho;
-  sugeridos: EventoParecido[];
-  achados: EventoParecido[];
-  busca: string;
-  fusoHorario: string;
+  draft: Draft;
+  suggested: SimilarEvent[];
+  searchResults: SimilarEvent[];
+  search: string;
+  timeZone: string;
 }) {
-  const lista = (eventos: EventoParecido[]) => (
-    <ul className="parecidos">
-      {eventos.map((evento) => (
-        <li key={evento.id}>
-          <a href={`/${rascunho.cidade}/eventos/${evento.id}`} target="_blank">
-            {evento.titulo}
+  const list = (events: SimilarEvent[]) => (
+    <ul className="similar">
+      {events.map((event) => (
+        <li key={event.id}>
+          <a href={`/${draft.city}/eventos/${event.id}`} target="_blank">
+            {event.title}
           </a>
-          {evento.sessao && ` · ${formatarDataHora(evento.sessao.inicio, fusoHorario)} · ${evento.sessao.local}`}
-          {evento.status !== "confirmado" && ` · ${nomeDoStatus[evento.status]}`}{" "}
-          <form action={aprovarDuplicata.bind(null, rascunho.id, rascunho.cidade, evento.id)}>
+          {event.session && ` · ${formatDateTime(event.session.start, timeZone)} · ${event.session.venue}`}
+          {event.status !== "confirmed" && ` · ${statusLabel[event.status]}`}{" "}
+          <form action={approveDuplicate.bind(null, draft.id, draft.city, event.id)}>
             <button type="submit">É duplicata</button>
           </form>{" "}
-          <Link href={`/curadoria/revisao/${rascunho.id}/atualizar/${evento.id}`}>Usar como Atualização</Link>
+          <Link href={`/curadoria/revisao/${draft.id}/atualizar/${event.id}`}>Usar como Atualização</Link>
         </li>
       ))}
     </ul>
@@ -124,14 +124,14 @@ function JaPublicado({
   return (
     <section aria-label="Eventos já publicados">
       <h2>Já está na agenda?</h2>
-      {sugeridos.length > 0 ? lista(sugeridos) : <p>Nenhum Evento parecido no mesmo dia e Local.</p>}
+      {suggested.length > 0 ? list(suggested) : <p>Nenhum Evento parecido no mesmo dia e Local.</p>}
       <form role="search">
         <label>
-          Buscar outro Evento pelo nome <input name="evento" type="search" defaultValue={busca} />
+          Buscar outro Evento pelo nome <input name="evento" type="search" defaultValue={search} />
         </label>{" "}
         <button type="submit">Buscar Evento</button>
       </form>
-      {busca && (achados.length > 0 ? lista(achados) : <p>Nenhum Evento com “{busca}” no título.</p>)}
+      {search && (searchResults.length > 0 ? list(searchResults) : <p>Nenhum Evento com “{search}” no título.</p>)}
     </section>
   );
 }

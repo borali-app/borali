@@ -1,66 +1,66 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { sair } from "@/app/entrar/acoes";
-import { perfisComFalha } from "@/casos-de-uso/perfis-fonte";
-import { membroAtual } from "@/lib/sessao";
+import { signOut } from "@/app/entrar/actions";
+import { failingProfiles } from "@/use-cases/source-profiles";
+import { currentMember } from "@/lib/session";
 
 export const metadata: Metadata = {
   title: "Curadoria",
   robots: { index: false },
 };
 
-export default function Curadoria() {
+export default function Curation() {
   return (
     <main>
       <h1>Curadoria</h1>
       <Suspense fallback={<p>Carregando…</p>}>
-        <Painel />
+        <Dashboard />
       </Suspense>
     </main>
   );
 }
 
-async function Painel() {
-  const { supabase, membro } = await membroAtual();
-  const falhas = await perfisComFalha({ supabase });
+async function Dashboard() {
+  const { supabase, member } = await currentMember();
+  const failures = await failingProfiles({ supabase });
   return (
     <>
       <p>
-        Você entrou como {membro.email} ({membro.papel === "admin" ? "Admin" : "Curador"}).
+        Você entrou como {member.email} ({member.role === "admin" ? "Admin" : "Curador"}).
       </p>
-      <form action={sair}>
+      <form action={signOut}>
         <button type="submit">Sair</button>
       </form>
-      {falhas.length > 0 && (
+      {failures.length > 0 && (
         <section role="alert" aria-label="Falhas na coleta">
           <h2>Falhas na coleta</h2>
           <ul>
-            {falhas.map((falha) => (
-              <li key={`${falha.cidade}/${falha.usuario}`}>
-                <Link href={`/curadoria/perfis?cidade=${falha.cidade}`}>@{falha.usuario}</Link>: {falha.falha}
+            {failures.map((failure) => (
+              <li key={`${failure.city}/${failure.username}`}>
+                <Link href={`/curadoria/perfis?cidade=${failure.city}`}>@{failure.username}</Link>: {failure.failure}
               </li>
             ))}
           </ul>
         </section>
       )}
       <h2>Suas Cidades</h2>
-      {membro.cidades.length === 0 ? (
+      {member.cities.length === 0 ? (
         <p>Nenhuma Cidade atribuída ainda. Fale com um Admin.</p>
       ) : (
         <ul>
-          {membro.cidades.map((cidade) => (
-            <li key={cidade.slug}>
-              {cidade.nome}: <Link href={`/${cidade.slug}`}>ver agenda</Link> ·{" "}
-              <Link href={`/curadoria/eventos/novo?cidade=${cidade.slug}`}>criar Evento</Link> ·{" "}
-              <Link href={`/curadoria/posts/novo?cidade=${cidade.slug}`}>colar link de post</Link> ·{" "}
-              <Link href={`/curadoria/revisao?cidade=${cidade.slug}`}>Revisão</Link> ·{" "}
-              <Link href={`/curadoria/perfis?cidade=${cidade.slug}`}>Perfis-fonte</Link>
+          {member.cities.map((city) => (
+            <li key={city.slug}>
+              {city.name}: <Link href={`/${city.slug}`}>ver agenda</Link> ·{" "}
+              <Link href={`/curadoria/eventos/novo?cidade=${city.slug}`}>criar Evento</Link> ·{" "}
+              <Link href={`/curadoria/posts/novo?cidade=${city.slug}`}>colar link de post</Link> ·{" "}
+              <Link href={`/curadoria/revisao?cidade=${city.slug}`}>Revisão</Link> ·{" "}
+              <Link href={`/curadoria/perfis?cidade=${city.slug}`}>Perfis-fonte</Link>
             </li>
           ))}
         </ul>
       )}
-      {membro.papel === "admin" && (
+      {member.role === "admin" && (
         <p>
           <Link href="/curadoria/membros">Convidar Curadores</Link>
         </p>

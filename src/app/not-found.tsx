@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-export default function NaoEncontrado() {
+export default function NotFound() {
   return (
     <main>
       <h1>Página não encontrada</h1>

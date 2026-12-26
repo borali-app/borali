@@ -1,0 +1,71 @@
+import { describe, expect, it } from "vitest";
+import { createCity, createEvent } from "@/testing/test-agenda";
+import { testSupabase } from "@/testing/test-supabase";
+import { getEvent } from "./get-event";
+
+const supabase = testSupabase();
+
+describe("getEvent", () => {
+  it("returns the Event with all its Sessions in order, including those that are over", async () => {
+    const city = await createCity(supabase);
+    const { id } = await createEvent(supabase, {
+      city,
+      title: "Festival de inverno",
+      description: "Três noites de música.",
+      imageUrl: "https://exemplo.com/flyer.jpg",
+      format: "Festival",
+      categories: ["Música", "Dança"],
+      status: "cancelled",
+      sessions: [
+        {
+          start: "2026-12-12T22:00:00Z",
+          venue: { name: "Arena das Dunas", municipality: "Natal", address: "Av. Prudente de Morais, 5121" },
+        },
+        { start: "2026-11-12T22:00:00Z", end: "2026-11-13T03:00:00Z", venue: "Ribeira" },
+      ],
+    });
+
+    const event = await getEvent({ supabase, city: city.slug, id });
+
+    expect(event).toEqual({
+      id,
+      title: "Festival de inverno",
+      description: "Três noites de música.",
+      imageUrl: "https://exemplo.com/flyer.jpg",
+      status: "cancelled",
+      format: "Festival",
+      categories: ["Dança", "Música"],
+      city: { slug: city.slug, name: "Cidade de teste", timeZone: "America/Fortaleza" },
+      sessions: [
+        {
+          start: new Date("2026-11-12T22:00:00Z"),
+          end: new Date("2026-11-13T03:00:00Z"),
+          venue: { name: "Ribeira", municipality: null, address: null },
+        },
+        {
+          start: new Date("2026-12-12T22:00:00Z"),
+          end: null,
+          venue: { name: "Arena das Dunas", municipality: "Natal", address: "Av. Prudente de Morais, 5121" },
+        },
+      ],
+      ageRating: null,
+      kidsArea: null,
+      accessibility: null,
+      socials: null,
+      sources: [],
+    });
+  });
+
+  it("finds neither an Event from another City nor one that does not exist", async () => {
+    const city = await createCity(supabase);
+    const otherCity = await createCity(supabase);
+    const { id } = await createEvent(supabase, {
+      city: otherCity,
+      title: "Evento de outra cidade",
+      sessions: [{ start: "2026-12-12T22:00:00Z", venue: "Algum lugar" }],
+    });
+
+    expect(await getEvent({ supabase, city: city.slug, id })).toBeNull();
+    expect(await getEvent({ supabase, city: otherCity.slug, id: 0 })).toBeNull();
+  });
+});

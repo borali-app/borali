@@ -17,7 +17,7 @@ const serwist = new Serwist({
   navigationPreload: true,
   runtimeCaching: [
     {
-      // Telas de quem entrou não ficam no cache: sobreviveriam ao "Sair".
+      // Screens of signed-in members are not cached: they would outlive "Sair".
       matcher: ({ url, sameOrigin }) => sameOrigin && /^\/(curadoria|entrar|auth)(\/|$)/.test(url.pathname),
       handler: new NetworkOnly(),
     },

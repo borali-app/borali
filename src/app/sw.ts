@@ -1,3 +1,4 @@
+import type { PushMessage } from "@/use-cases/push-delivery";
 import { defaultCache } from "@serwist/turbopack/worker";
 import type { PrecacheEntry, SerwistGlobalConfig } from "serwist";
 import { NetworkOnly, Serwist } from "serwist";
@@ -41,3 +42,33 @@ const serwist = new Serwist({
 });
 
 serwist.addEventListeners();
+
+self.addEventListener("push", (event) => {
+  // Browsers require every push to show something, even one that cannot be read.
+  let message: Partial<PushMessage> = {};
+  try {
+    message = event.data?.json() ?? {};
+  } catch {}
+  event.waitUntil(
+    self.registration.showNotification(message.title ?? "Borali", {
+      body: message.body,
+      tag: message.tag,
+      icon: "/icons/icon-192.png",
+      lang: "pt-BR",
+      data: { path: message.path },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = new URL(event.notification.data?.path ?? "/", self.location.origin);
+  // Only pages of this site.
+  const page = url.origin === self.location.origin ? url.href : self.location.origin;
+  event.waitUntil(
+    self.clients.matchAll({ type: "window" }).then((windows) => {
+      const open = windows.find((client) => client.url === page);
+      return open ? open.focus() : self.clients.openWindow(page);
+    }),
+  );
+});

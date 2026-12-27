@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { getFollowOptions } from "@/use-cases/saved-events";
 import { serverSupabase } from "@/lib/server-supabase";
+import { vapidKeys } from "@/lib/vapid";
 import { PushSync } from "../push-sync";
 import { FollowedCategories } from "./followed-categories";
 import { Notifications } from "./notifications";
@@ -29,7 +30,7 @@ async function Device({ params }: Pick<Props, "params">) {
   const options = await getFollowOptions({ supabase: serverSupabase(), city: (await params).city });
   if (!options) notFound();
   const { city, categories } = options;
-  const vapidKey = process.env.VAPID_PUBLIC_KEY || undefined;
+  const vapidKey = vapidKeys()?.publicKey;
   const push = { city: city.slug, vapidKey };
 
   return (

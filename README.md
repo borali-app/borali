@@ -71,7 +71,7 @@ O uso das ações que gastam cota (extração, busca de Local) e do login é lim
 
 Tabelas novas não dão nenhuma permissão a `anon` e `authenticated`: conceda na migration só o necessário.
 
-As notificações precisam de `VAPID_PUBLIC_KEY`; gere o par de chaves com `pnpm dlx web-push generate-vapid-keys` e guarde a privada, usada no envio. Trocar o par invalida as inscrições existentes. Sem a chave, salvar Eventos e seguir Categorias funciona, mas as notificações não são oferecidas. Eventos salvos e Categorias seguidas ficam no `localStorage` (`src/lib/device-data.ts`) e são espelhados na inscrição de push.
+As notificações precisam de `VAPID_PUBLIC_KEY` e `VAPID_PRIVATE_KEY`; gere o par com `pnpm exec web-push generate-vapid-keys`. Trocar o par invalida as inscrições existentes. Sem as duas chaves, salvar Eventos e seguir Categorias funciona, mas as notificações não são oferecidas. Eventos salvos e Categorias seguidas ficam no `localStorage` (`src/lib/device-data.ts`) e são espelhados na inscrição de push. Os Lembretes saem de `/api/cron/send-reminders`, às 11h UTC (8h em Natal, com até 59 min de atraso no plano Hobby); uma Cidade em outro fuso vai precisar do próprio horário.
 
 Para extrair Rascunhos ao colar link de post, defina `GEMINI_API_KEY`. Sem ela, o post fica pendente e pode ser extraído de novo depois na tela de Revisão.
 

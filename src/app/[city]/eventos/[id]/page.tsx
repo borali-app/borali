@@ -10,6 +10,7 @@ import { destinationText, googleMapsUrl, uberUrl } from "@/lib/directions";
 import { formatAgeRating, formatDateTime, formatEnd, formatMoney, formatPrice, formatVenue, statusLabel } from "@/lib/format";
 import { formatRecurrence } from "@/lib/recurrence";
 import { systemClock } from "@/lib/clock";
+import { vapidKeys } from "@/lib/vapid";
 import { serverSupabase } from "@/lib/server-supabase";
 import { requestOrigin } from "@/lib/session";
 import { Social } from "../../social";
@@ -129,7 +130,7 @@ async function EventArticle({ params }: Pick<Props, "params">) {
           <SaveButton
             eventId={event.id}
             canSave={upcoming.length > 0}
-            push={{ city: event.city.slug, vapidKey: process.env.VAPID_PUBLIC_KEY || undefined }}
+            push={{ city: event.city.slug, vapidKey: vapidKeys()?.publicKey }}
           />
           <PushSync city={event.city.slug} />
         </li>

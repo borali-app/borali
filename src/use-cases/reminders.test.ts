@@ -68,6 +68,22 @@ describe("sendReminders", () => {
     expect(other.id).not.toBe(id);
   });
 
+  it("moves along with the Session", async () => {
+    const { date, next, at8 } = nextDay();
+    const city = await createCity(supabase);
+    const { id } = await createEvent(supabase, { city, title: "Show", sessions: [{ start: `${date}T23:00:00Z`, venue: "Ribeira" }] });
+    await subscribe(city, [id]);
+    // Not through editEvent: the change notices, tested in parallel, would take the recorded change.
+    const moved = new Date(Date.parse(`${next}T21:00:00Z`) + 3 * 60 * 60 * 1000).toISOString();
+    expect((await supabase.from("session").update({ starts_at: moved }).eq("event_id", id)).error).toBeNull();
+    const sender = fakePushSender();
+
+    await sendReminders({ supabase, clock: at8, sender });
+    expect(sender.sent).toEqual([]);
+    await sendReminders({ supabase, clock: fakeClock(`${next}T11:00:00Z`), sender });
+    expect(sender.sent.map(({ message }) => message.body)).toEqual(["Hoje, às 21:00 · Ribeira"]);
+  });
+
   it("goes by the day in the City's time zone", async () => {
     const { date, next, at8 } = nextDay();
     const city = await createCity(supabase);

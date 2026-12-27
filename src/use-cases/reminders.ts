@@ -35,6 +35,7 @@ export function sendReminders({
     supabase,
     clock,
     sender,
+    kind: "reminder",
     async claim(now, maxCount) {
       const { data, error } = await supabase.rpc("claim_reminders", { at: now.toISOString(), max_count: maxCount });
       if (error) throw error;

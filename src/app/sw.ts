@@ -56,7 +56,9 @@ self.addEventListener("push", (event) => {
       icon: "/icons/icon-192.png",
       lang: "pt-BR",
       data: { path: message.path },
-    }),
+      // Without it, a notification that replaces another one arrives in silence.
+      renotify: !!message.tag,
+    } as NotificationOptions),
   );
 });
 

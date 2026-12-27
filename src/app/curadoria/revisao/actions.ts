@@ -13,6 +13,7 @@ import {
   rejectDrafts,
 } from "@/use-cases/review";
 import { getCuratedEvent } from "@/use-cases/get-event";
+import { notifyChangesAfterResponse } from "@/lib/notify-changes";
 import { userSupabase } from "@/lib/session";
 import { serverSupabase } from "@/lib/server-supabase";
 import type { EventFormState } from "../eventos/novo/actions";
@@ -81,6 +82,7 @@ export async function approveUpdate(
     console.error(error);
     return { error: "Não foi possível atualizar o Evento." };
   }
+  notifyChangesAfterResponse();
   redirect(await eventPath(city, eventId));
 }
 

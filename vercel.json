@@ -36,6 +36,12 @@
       "timezone": "America/Fortaleza",
       "path": "/api/cron/send-weekly-digest",
       "requestMethod": "GET"
+    },
+    "send-change-notices": {
+      "schedule": "0 8-21 * * *",
+      "timezone": "America/Fortaleza",
+      "path": "/api/cron/send-change-notices",
+      "requestMethod": "GET"
     }
   }
 }

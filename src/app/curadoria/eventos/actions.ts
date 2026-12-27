@@ -10,6 +10,7 @@ import { removeUnusedImages } from "@/use-cases/past-events";
 import { changeRecurrence, frequencies, InvalidRecurrence, type RecurrenceChanges } from "@/use-cases/recurrence";
 import { systemClock } from "@/lib/clock";
 import { serverSupabase } from "@/lib/server-supabase";
+import { notifyChangesAfterResponse } from "@/lib/notify-changes";
 import { userSupabase } from "@/lib/session";
 import type { EventFormState } from "./novo/actions";
 import { readChanges } from "./read-event";
@@ -34,6 +35,7 @@ export async function saveEvent(id: number, _: EventFormState, form: FormData): 
     console.error(error);
     return { error: "Não foi possível salvar o Evento." };
   }
+  notifyChangesAfterResponse();
   try {
     await removeUnusedImages({ supabase: serverSupabase(), imageStore, urls: saved.replacedImages });
   } catch (error) {
@@ -80,5 +82,6 @@ async function applyRecurrence(id: number, changes: RecurrenceChanges): Promise<
     console.error(error);
     return { error: "Não foi possível salvar a Recorrência." };
   }
+  notifyChangesAfterResponse();
   redirect(`/curadoria/eventos/${id}?salvo=1`);
 }

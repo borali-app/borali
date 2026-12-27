@@ -142,6 +142,7 @@ test("a Past Event keeps its page, marked as over and without empty fields", asy
   expect((await page.request.get("/api/cron/generate-sessions")).status()).toBe(401);
   expect((await page.request.get("/api/cron/send-reminders")).status()).toBe(401);
   expect((await page.request.get("/api/cron/send-weekly-digest")).status()).toBe(401);
+  expect((await page.request.get("/api/cron/send-change-notices")).status()).toBe(401);
 
   const email = `arquivo-${id}@exemplo.com`;
   await supabase.from("member").insert({ email, role: "curator" });

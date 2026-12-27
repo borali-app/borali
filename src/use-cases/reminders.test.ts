@@ -3,8 +3,11 @@ import { describe, expect, it, vi } from "vitest";
 import { fakeClock } from "@/testing/fake-clock";
 import { fakePushSender } from "@/testing/fake-push-sender";
 import { createCity, createEvent } from "@/testing/test-agenda";
+import { fakeImageStore } from "@/testing/fake-image-store";
+import { signedInMember } from "@/testing/test-member";
 import { testSupabase } from "@/testing/test-supabase";
 import { syncPushSubscription } from "./push-subscriptions";
+import { editEvent } from "./curated-events";
 import { sendReminders } from "./reminders";
 
 const supabase = testSupabase();
@@ -66,6 +69,26 @@ describe("sendReminders", () => {
       ttlSeconds: 11.5 * 60 * 60,
     });
     expect(other.id).not.toBe(id);
+  });
+
+  it("moves along with the Session", async () => {
+    const { date, next, at8 } = nextDay();
+    const city = await createCity(supabase);
+    const curator = await signedInMember(supabase, { cities: [city] });
+    const { id } = await createEvent(supabase, { city, title: "Show", sessions: [{ start: `${date}T23:00:00Z`, venue: "Ribeira" }] });
+    await subscribe(city, [id]);
+    await editEvent({
+      supabase: curator.supabase,
+      imageStore: fakeImageStore(),
+      id,
+      changes: { sessions: [{ start: `${next}T21:00` }] },
+    });
+    const sender = fakePushSender();
+
+    await sendReminders({ supabase, clock: at8, sender });
+    expect(sender.sent).toEqual([]);
+    await sendReminders({ supabase, clock: fakeClock(`${next}T11:00:00Z`), sender });
+    expect(sender.sent.map(({ message }) => message.body)).toEqual(["Hoje, às 21:00 · Ribeira"]);
   });
 
   it("goes by the day in the City's time zone", async () => {

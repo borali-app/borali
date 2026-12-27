@@ -134,6 +134,10 @@ _Avoid_: Assinante, usuário
 Push notification sobre um **Evento salvo**, enviada na manhã do dia da sua próxima **Sessão**.
 _Avoid_: Alerta, aviso
 
+**Aviso de mudança** (`ChangeNotice`):
+Push notification enviada a quem salvou um **Evento** quando ele é cancelado, adiado ou confirmado de novo, ou quando uma próxima **Sessão** muda; vem de uma ou mais **Mudanças de Evento**.
+_Avoid_: Alerta, atualização
+
 **Resumo semanal** (`WeeklyDigest`):
 Push notification enviada às quintas com os **Eventos** do fim de semana numa **Cidade**, filtrados pelas **Categorias** que a pessoa segue.
 _Avoid_: Digest, newsletter

@@ -37,6 +37,7 @@ export function sendWeeklyDigests({
     supabase,
     clock,
     sender,
+    kind: "digest",
     async claim(now, maxCount) {
       const { data, error } = await supabase.rpc("claim_weekly_digests", { at: now.toISOString(), max_count: maxCount });
       if (error) throw error;

@@ -36,24 +36,31 @@ const BATCH = 200;
 const MAX_DURATION = 240_000;
 const RECORD_DAYS = 30;
 
-/** Sends, batch by batch, what `claim` takes and records in sent_notification, until there is nothing left. */
+/**
+ * Sends, batch by batch, what `claim` takes and records in sent_notification, until there is nothing left. null is for
+ * one recorded that has nothing to tell.
+ */
 export async function deliverClaimed({
   supabase,
   clock,
   sender,
+  kind,
   claim,
 }: {
   supabase: SupabaseClient;
   clock: Clock;
   sender: PushSender;
-  claim: (now: Date, maxCount: number) => Promise<Delivery[]>;
+  /** What the keys start with. */
+  kind: "reminder" | "digest" | "change";
+  claim: (now: Date, maxCount: number) => Promise<(Delivery | null)[]>;
 }): Promise<DeliveryTotal> {
   const start = clock.now();
   const total = { sent: 0, expired: 0 };
   const failed: Delivery[] = [];
   while (clock.now().getTime() - start.getTime() < MAX_DURATION) {
-    const deliveries = await claim(clock.now(), BATCH);
-    if (deliveries.length === 0) break;
+    const claimed = await claim(clock.now(), BATCH);
+    if (claimed.length === 0) break;
+    const deliveries = claimed.filter((delivery) => delivery !== null);
     const result = await deliver({ supabase, sender, deliveries });
     total.sent += result.sent;
     total.expired += result.expired;
@@ -63,7 +70,7 @@ export async function deliverClaimed({
   await forgetFailed(supabase, failed);
 
   const old = new Date(start.getTime() - RECORD_DAYS * 24 * 60 * 60 * 1000).toISOString();
-  const { error } = await supabase.from("sent_notification").delete().lt("sent_at", old);
+  const { error } = await supabase.from("sent_notification").delete().like("key", `${kind}:%`).lt("sent_at", old);
   if (error) throw error;
   return { ...total, failed: failed.length };
 }

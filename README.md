@@ -4,7 +4,7 @@ Agregador de agendas culturais por cidade (começando por Natal/RN), em PWA com 
 
 ## Decisões
 
-- **Stack**: Next.js (App Router, TypeScript) + Serwist para PWA/service worker; Supabase (Postgres, auth, storage); Vercel, com jobs no Vercel Cron; Web Push (VAPID) ([ADR 0002](./docs/adr/0002-nextjs-com-serwist.md)). Tudo em plano gratuito no início ([ADR 0005](./docs/adr/0005-planos-gratuitos-no-inicio.md)).
+- **Stack**: Next.js (App Router, TypeScript) + Serwist para PWA/service worker; Supabase (Postgres, auth, storage); Vercel, com jobs no Vercel Schedules; Web Push (VAPID) ([ADR 0002](./docs/adr/0002-nextjs-com-serwist.md)). Tudo em plano gratuito no início ([ADR 0005](./docs/adr/0005-planos-gratuitos-no-inicio.md)).
 - **Cidade**: abrange a região metropolitana (Natal inclui Parnamirim, São Gonçalo do Amarante, Macaíba, Extremoz); Local guarda o município real; um Evento pertence a uma única Cidade.
 - **Coleta**: Instagram Graph API (Business Discovery), uma vez por dia; "colar link" manual como fallback; sem scraping ([ADR 0001](./docs/adr/0001-coleta-via-business-discovery-sem-scraping.md)).
 - **Mapa Cultural de Natal** (Cadastro cultural da Funcarte): entra no MVP se a Funcarte liberar acesso à API a tempo, sem bloquear o lançamento. Eventos viram Rascunhos (com Revisão e deduplicação); Espaços viram Locais pré-cadastrados, sincronizados periodicamente e corrigíveis pelo Curador; Agentes não geram páginas em massa: a página de Produtor é criada ao associar o Agente a um Evento, e o ID do Agente serve para a verificação.
@@ -83,4 +83,4 @@ Testes:
 - `pnpm build && pnpm test:e2e`: Playwright
 - `pnpm lint` e `pnpm typecheck`
 
-Jobs agendados ficam em `vercel.json` (plano Hobby: no máximo 1x/dia) e exigem o cabeçalho `Authorization: Bearer $CRON_SECRET`.
+Jobs agendados ficam em `vercel.json`, como Vercel Schedules no fuso de Natal (plano Hobby: no máximo a cada 15 minutos, com início em até 15 minutos do horário), e exigem o cabeçalho `Authorization: Bearer $CRON_SECRET`.

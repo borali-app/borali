@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 import type { SavedEventDetails } from "@/use-cases/saved-events";
 import { toggleSavedEvent } from "@/lib/device-data";
 import { formatDateTime, statusLabel } from "@/lib/format";
+import { keepOnlySavedEvents } from "@/lib/offline-client";
+import { readSavedDetails, writeSavedDetails } from "@/lib/saved-details";
 import { useDeviceChange, useDeviceData, type PushConfig } from "../use-device";
 import { fetchSavedEvents } from "./actions";
 
@@ -22,18 +24,25 @@ export function SavedEvents({ push }: { push: PushConfig }) {
         if (!current) return;
         setEvents(found);
         setFailed(false);
+        writeSavedDetails(found);
+        const upcoming = found.filter(({ hasNext }) => hasNext).map(({ id, city }) => ({ id, city: city.slug }));
+        keepOnlySavedEvents(push.city, upcoming).catch(console.error);
       },
-      () => current && setFailed(true),
+      () => {
+        if (!current) return;
+        setEvents((shown) => shown ?? readSavedDetails());
+        setFailed(true);
+      },
     );
     return () => {
       current = false;
     };
-  }, [ids]);
+  }, [ids, push.city]);
 
   if (savedEvents.length === 0) {
     return <p>Você ainda não salvou nenhum Evento. Abra um Evento da agenda e toque em “Salvar Evento”.</p>;
   }
-  if (failed) return <p role="alert">Não foi possível carregar seus Eventos agora. Eles continuam salvos.</p>;
+  if (failed && !events) return <p role="alert">Não foi possível carregar seus Eventos agora. Eles continuam salvos.</p>;
   if (!events) return <p>Carregando…</p>;
 
   const saved = new Set(savedEvents.map(({ id }) => id));
@@ -51,6 +60,7 @@ export function SavedEvents({ push }: { push: PushConfig }) {
   return (
     <>
       {error && <p role="alert">{error}</p>}
+      {failed && <p role="alert">Não foi possível atualizar a lista. Estes são os últimos dados vistos neste aparelho.</p>}
       <ul>
         {events
           .filter(({ id }) => saved.has(id))
@@ -74,7 +84,7 @@ export function SavedEvents({ push }: { push: PushConfig }) {
             </li>
           ))}
         {savedEvents
-          .filter(({ id }) => !known.has(id))
+          .filter(({ id }) => !failed && !known.has(id))
           .map(({ id }) => (
             <li key={id}>Evento fora do ar {removeButton(id, "Evento fora do ar")}</li>
           ))}

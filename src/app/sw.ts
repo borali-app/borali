@@ -1,7 +1,8 @@
 import type { PushMessage } from "@/use-cases/push-delivery";
 import { defaultCache } from "@serwist/turbopack/worker";
 import type { PrecacheEntry, SerwistGlobalConfig } from "serwist";
-import { NetworkOnly, Serwist } from "serwist";
+import { ExpirationPlugin, NetworkFirst, NetworkOnly, Serwist, type SerwistPlugin } from "serwist";
+import { AGENDA_COPIES, copiedAt, COPY_HEADER, SAVED_COPIES, stampCopy } from "@/lib/offline-copy";
 
 declare global {
   interface WorkerGlobalScope extends SerwistGlobalConfig {
@@ -10,6 +11,28 @@ declare global {
 }
 
 declare const self: ServiceWorkerGlobalScope;
+
+const WEEK_SECONDS = 7 * 24 * 60 * 60;
+/** With a copy at hand, nobody waits longer than this on a bad connection. */
+const PAGE_TIMEOUT_SECONDS = 6;
+
+const isPage = (request: Request, sameOrigin: boolean) => sameOrigin && request.mode === "navigate";
+const isAgenda = (url: URL) => /^\/[^/~]+\/?$/.test(url.pathname);
+
+/** Looks also among the saved pages and, for an agenda with filters, for the one without; tells how old it is. */
+const offlineCopy: SerwistPlugin = {
+  async cachedResponseWillBeUsed({ request, cachedResponse }) {
+    const url = new URL(request.url);
+    const saved = await caches.match(url.pathname, { cacheName: SAVED_COPIES });
+    let copy = cachedResponse;
+    if (saved && (!copy || copiedAt(saved) > copiedAt(copy))) copy = saved;
+    if (!copy && isAgenda(url)) {
+      const agenda = await caches.match(url.pathname, { cacheName: AGENDA_COPIES });
+      if (agenda && Date.now() - copiedAt(agenda).getTime() < WEEK_SECONDS * 1000) copy = agenda;
+    }
+    return copy && stampCopy(copy);
+  },
+};
 
 const serwist = new Serwist({
   precacheEntries: self.__SW_MANIFEST,
@@ -26,6 +49,27 @@ const serwist = new Serwist({
       // Each Turnstile challenge is good only once.
       matcher: ({ url }) => url.hostname === "challenges.cloudflare.com",
       handler: new NetworkOnly(),
+    },
+    {
+      // A page to be kept: an old copy would not do.
+      matcher: ({ request, sameOrigin }) => sameOrigin && request.headers.has(COPY_HEADER),
+      handler: new NetworkOnly(),
+    },
+    {
+      matcher: ({ request, url, sameOrigin }) => isPage(request, sameOrigin) && isAgenda(url),
+      handler: new NetworkFirst({
+        cacheName: AGENDA_COPIES,
+        networkTimeoutSeconds: PAGE_TIMEOUT_SECONDS,
+        plugins: [new ExpirationPlugin({ maxEntries: 12, maxAgeSeconds: WEEK_SECONDS }), offlineCopy],
+      }),
+    },
+    {
+      matcher: ({ request, sameOrigin }) => isPage(request, sameOrigin),
+      handler: new NetworkFirst({
+        cacheName: "visited-pages",
+        networkTimeoutSeconds: PAGE_TIMEOUT_SECONDS,
+        plugins: [new ExpirationPlugin({ maxEntries: 30, maxAgeSeconds: WEEK_SECONDS }), offlineCopy],
+      }),
     },
     ...defaultCache,
   ],

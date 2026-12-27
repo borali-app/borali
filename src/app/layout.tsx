@@ -1,6 +1,8 @@
 import { SerwistProvider } from "@serwist/turbopack/react";
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
 import "./globals.css";
+import { OfflineNotice } from "./offline-notice";
 
 export const metadata: Metadata = {
   applicationName: "Borali",
@@ -27,7 +29,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="pt-BR">
       <body>
-        <SerwistProvider swUrl="/serwist/sw.js">{children}</SerwistProvider>
+        {/* Reloading whenever the connection comes back would lose a half-filled form: OfflineNotice reloads only copies. */}
+        <SerwistProvider swUrl="/serwist/sw.js" reloadOnOnline={false}>
+          <Suspense>
+            <OfflineNotice />
+          </Suspense>
+          {children}
+        </SerwistProvider>
       </body>
     </html>
   );

@@ -30,7 +30,7 @@ A fase de produto com produtores não soma custo enquanto o Resend ficar em até
 
 | Serviço | Uso no Borali | Plano grátis | Primeiro plano pago |
 |---|---|---|---|
-| Vercel Hobby | App Next.js, páginas públicas, cron | Grátis, só uso não comercial; cron no máximo 1x/dia por job | Pro: US$ 20/mês |
+| Vercel Hobby | App Next.js, páginas públicas, cron | Grátis, só uso não comercial; Schedules (beta) no máximo a cada 15 min e 5.000 execuções/mês | Pro: US$ 20/mês |
 | Supabase Free | Postgres, Auth, Storage | 500 MB de banco, 1 GB de arquivos, 5 GB de tráfego + 5 GB de tráfego em cache, 50 mil usuários/mês, 2 projetos; pausa após 1 semana sem uso; sem backup | Pro: US$ 25/mês (8 GB de banco, 100 GB de arquivos, 250 GB de tráfego, backup diário) |
 | Gemini Flash-Lite | Extração de Rascunhos a partir de flyer + legenda | Grátis, com limites de requisição; no plano grátis o Google pode usar os dados para melhorar produtos (os flyers já são públicos) | 3.5 Flash-Lite: US$ 0,30 por milhão de tokens de entrada e US$ 2,50 por milhão de saída |
 | Google Places (Autocomplete) | Busca de Local pelo Curador | 10 mil requisições/mês; exige cartão na conta de faturamento | US$ 2,83 por mil acima disso |

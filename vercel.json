@@ -1,13 +1,35 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "crons": [
-    { "path": "/api/cron/keep-alive", "schedule": "0 11 * * *" },
-    { "path": "/api/cron/send-reminders", "schedule": "0 11 * * *" },
-    { "path": "/api/cron/clean-images", "schedule": "0 7 * * *" },
-    { "path": "/api/cron/generate-sessions", "schedule": "0 8 * * *" },
-    { "path": "/api/cron/collect", "schedule": "0 9 * * *" },
-    { "path": "/api/cron/collect", "schedule": "0 13 * * *" },
-    { "path": "/api/cron/collect", "schedule": "0 17 * * *" },
-    { "path": "/api/cron/collect", "schedule": "0 21 * * *" }
-  ]
+  "schedules": {
+    "clean-images": {
+      "schedule": "0 4 * * *",
+      "timezone": "America/Fortaleza",
+      "path": "/api/cron/clean-images",
+      "requestMethod": "GET"
+    },
+    "generate-sessions": {
+      "schedule": "0 5 * * *",
+      "timezone": "America/Fortaleza",
+      "path": "/api/cron/generate-sessions",
+      "requestMethod": "GET"
+    },
+    "collect": {
+      "schedule": "0 6,10,14,18 * * *",
+      "timezone": "America/Fortaleza",
+      "path": "/api/cron/collect",
+      "requestMethod": "GET"
+    },
+    "keep-alive": {
+      "schedule": "0 8 * * *",
+      "timezone": "America/Fortaleza",
+      "path": "/api/cron/keep-alive",
+      "requestMethod": "GET"
+    },
+    "send-reminders": {
+      "schedule": "0 8 * * *",
+      "timezone": "America/Fortaleza",
+      "path": "/api/cron/send-reminders",
+      "requestMethod": "GET"
+    }
+  }
 }

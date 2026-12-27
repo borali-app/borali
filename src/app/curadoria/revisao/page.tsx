@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { listPosts, listReviewQueue, type PostStatus } from "@/use-cases/review";
 import { instantInZone } from "@/lib/time-zone";
+import { extractionFailureMessage } from "@/lib/extraction-failure";
 import { formatDateTime } from "@/lib/format";
 import { currentMember } from "@/lib/session";
 import { extractAgain } from "../posts/novo/actions";
@@ -58,7 +59,9 @@ async function Queue({ searchParams }: Pick<PageProps<"/curadoria/revisao">, "se
         <p role="alert">Você extraiu muitos posts em pouco tempo. Espere até uma hora e tente de novo.</p>
       )}
       {query.falhou && (
-        <p role="alert">O post foi registrado, mas a extração falhou. Tente de novo na lista de Posts abaixo.</p>
+        <p role="alert">
+          A extração falhou. {extractionFailureMessage(query.falhou)} O post está guardado na lista de Posts abaixo.
+        </p>
       )}
 
       <h2>Rascunhos ({queue.length})</h2>
@@ -91,6 +94,9 @@ async function Queue({ searchParams }: Pick<PageProps<"/curadoria/revisao">, "se
                 <form action={extractAgain.bind(null, city.slug, post.id)} className="inline">
                   <button type="submit">Extrair de novo</button>
                 </form>
+              )}
+              {post.extractionFailure && (
+                <p className="today">A última extração falhou. {extractionFailureMessage(post.extractionFailure)}</p>
               )}
             </li>
           ))}

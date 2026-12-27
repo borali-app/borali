@@ -2,10 +2,10 @@
 
 import { redirect } from "next/navigation";
 import { supabaseImageStore } from "@/adapters/supabase-image-store";
-import { ExtractorUnavailable, geminiExtractor } from "@/adapters/gemini";
+import { geminiExtractor } from "@/adapters/gemini";
 import { instagramMeta } from "@/adapters/instagram-meta";
 import { PermissionDenied } from "@/use-cases/create-event";
-import { InvalidExtraction, extractDrafts } from "@/use-cases/extract-drafts";
+import { ExtractionFailed, extractDrafts } from "@/use-cases/extract-drafts";
 import { InvalidPost, registerPostByLink } from "@/use-cases/register-post";
 import { RateLimited } from "@/use-cases/rate-limit";
 import { systemClock } from "@/lib/clock";
@@ -76,8 +76,8 @@ async function extract(postId: number): Promise<string> {
     });
     return `extraidos=${drafts}`;
   } catch (error) {
-    if (!(error instanceof ExtractorUnavailable || error instanceof InvalidExtraction)) throw error;
+    if (!(error instanceof ExtractionFailed)) throw error;
     console.error(error);
-    return "falhou=1";
+    return `falhou=${error.reason}`;
   }
 }

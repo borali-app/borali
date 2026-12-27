@@ -23,7 +23,10 @@ const wallTime = z
     error: "valid YYYY-MM-DDTHH:MM in the City's local time",
   });
 
-/** Output expected from the extractor. null means "not informed" in the post. */
+const sessionSchema = z.object({ start: wallTime, end: wallTime.nullable() });
+const lineupItemSchema = z.object({ time: z.string().nullable(), name: z.string() });
+
+/** Output asked of the extractor. null means "not informed" in the post. */
 export const extractionSchema = z.object({
   drafts: z.array(
     z.object({
@@ -34,7 +37,7 @@ export const extractionSchema = z.object({
       format: z.string().nullable(),
       categories: z.array(z.string()),
       venue: z.string().nullable(),
-      sessions: z.array(z.object({ start: wallTime, end: wallTime.nullable() })),
+      sessions: z.array(sessionSchema),
       ageRating: z.enum(ageRatings).nullable(),
       kidsArea: z.boolean().nullable(),
       isFree: z.boolean().nullable(),
@@ -42,7 +45,7 @@ export const extractionSchema = z.object({
       priceMax: z.number().min(0).nullable(),
       coverCharge: z.number().min(0).nullable(),
       ticketUrl: z.string().nullable(),
-      lineup: z.array(z.object({ time: z.string().nullable(), name: z.string() })).nullable(),
+      lineup: z.array(lineupItemSchema).nullable(),
       parking: z.array(z.enum(parkingOptions)).nullable(),
       contact: z.string().nullable(),
       accessibility: z.array(z.enum(accessibilityFeatures)).nullable(),
@@ -50,6 +53,69 @@ export const extractionSchema = z.object({
     }),
   ),
 });
+
+type ExtractedDraft = z.infer<typeof extractionSchema>["drafts"][number];
+
+/** Keeps the valid items and leaves the others out. */
+const validItems = <T>(item: z.ZodType<T>) =>
+  z
+    .array(z.unknown())
+    .catch([])
+    .transform((list) =>
+      list.flatMap((value) => {
+        const parsed = item.safeParse(value);
+        return parsed.success ? [parsed.data] : [];
+      }),
+    );
+const validItemsOrNull = <T>(item: z.ZodType<T>) =>
+  validItems(item).transform((list) => (list.length > 0 ? list : null));
+
+/** "24:00", which language models like, is 0:00 of the next day. */
+const lenientWallTime = z.preprocess((value) => {
+  const midnight = typeof value === "string" && /^(\d{4}-\d{2}-\d{2})T24:00$/.exec(value);
+  const day = midnight ? Date.parse(`${midnight[1]}T00:00Z`) : NaN;
+  return Number.isNaN(day) ? value : new Date(day + 24 * 60 * 60 * 1000).toISOString().slice(0, 16);
+}, wallTime);
+
+/**
+ * What is accepted: the Curator reviews every Draft, so an invalid field becomes "not informed" instead of losing the
+ * event. Only the title is indispensable.
+ */
+const lenientDraftSchema = z.object({
+  image: z.number().int().nullable().catch(null),
+  title: z.string().trim().min(1),
+  description: z.string().catch(""),
+  format: z.string().nullable().catch(null),
+  categories: validItems(z.string()),
+  venue: z.string().nullable().catch(null),
+  sessions: validItems(z.object({ start: lenientWallTime, end: lenientWallTime.nullable().catch(null) })),
+  ageRating: z.enum(ageRatings).nullable().catch(null),
+  kidsArea: z.boolean().nullable().catch(null),
+  isFree: z.boolean().nullable().catch(null),
+  priceMin: z.number().min(0).nullable().catch(null),
+  priceMax: z.number().min(0).nullable().catch(null),
+  coverCharge: z.number().min(0).nullable().catch(null),
+  ticketUrl: z.string().nullable().catch(null),
+  lineup: validItemsOrNull(z.object({ time: z.string().nullable().catch(null), name: z.string() })),
+  parking: validItemsOrNull(z.enum(parkingOptions)),
+  contact: z.string().nullable().catch(null),
+  accessibility: validItemsOrNull(z.enum(accessibilityFeatures)),
+  socials: validItemsOrNull(z.string()),
+}) satisfies z.ZodType<ExtractedDraft>;
+
+function readDrafts(output: unknown): ExtractedDraft[] {
+  const envelope = z.object({ drafts: z.array(z.unknown()) }).safeParse(output);
+  if (!envelope.success) throw new InvalidExtraction(z.prettifyError(envelope.error));
+  const { drafts } = envelope.data;
+  const valid = drafts.flatMap((draft) => {
+    const parsed = lenientDraftSchema.safeParse(draft);
+    return parsed.success ? [parsed.data] : [];
+  });
+  // Not the same as a post without events, which is discarded.
+  if (drafts.length > 0 && valid.length === 0) throw new InvalidExtraction("no draft has a title");
+  if (valid.length < drafts.length) console.warn(`${drafts.length - valid.length} extracted drafts without a title were left out`);
+  return valid;
+}
 
 export type ExtractionInput = {
   /** In carousel order. */
@@ -65,12 +131,31 @@ export interface DraftExtractor {
   extract(input: ExtractionInput): Promise<unknown>;
 }
 
-export class InvalidExtraction extends Error {
-  constructor(reason: string) {
-    super(`The extraction did not match the expected format: ${reason}`);
+export type ExtractionFailure =
+  | "no-credit"
+  | "rate-limited"
+  | "unavailable"
+  | "misconfigured"
+  /** The answer was cut off. */
+  | "too-long"
+  | "invalid";
+
+export class ExtractionFailed extends Error {
+  constructor(
+    readonly reason: ExtractionFailure,
+    message: string,
+  ) {
+    super(message);
   }
 }
 
+export class InvalidExtraction extends ExtractionFailed {
+  constructor(reason: string) {
+    super("invalid", `The extraction did not match the expected format: ${reason}`);
+  }
+}
+
+/** When it fails, the Post stays pending, with the reason, and can be extracted again. */
 export async function extractDrafts({
   supabase,
   imageStore,
@@ -95,23 +180,34 @@ export async function extractDrafts({
 
   const [formats, categories] = await Promise.all([names(supabase, "format"), names(supabase, "category")]);
   const timeZone = post.city.time_zone;
-  const output = await extractor.extract({
+  const input = {
     images: await Promise.all(post.images.map((path) => imageStore.readPostImage(path))),
     caption: post.caption ?? "",
     today: clock.now().toLocaleDateString("sv-SE", { timeZone }),
     timeZone,
     formats,
     categories,
-  });
-  const extraction = extractionSchema.safeParse(output);
-  if (!extraction.success) throw new InvalidExtraction(z.prettifyError(extraction.error));
-  const { drafts } = extraction.data;
+  };
+  let drafts: ExtractedDraft[];
+  try {
+    drafts = readDrafts(await extractor.extract(input));
+  } catch (error) {
+    const failure =
+      error instanceof ExtractionFailed ? error : new ExtractionFailed("unavailable", `The extractor failed: ${error}`);
+    const { error: recordError } = await supabase
+      .from("collected_post")
+      .update({ extraction_failure: failure.reason })
+      .eq("id", post.id)
+      .eq("status", "pending");
+    if (recordError) console.error(`The failure of Post ${post.id} was not recorded`, recordError);
+    throw failure;
+  }
 
   // Only one of the concurrent extractions of the same Post manages to take it out of pending.
   const claim = async (change: Record<string, unknown>) => {
     const { data, error: statusError } = await supabase
       .from("collected_post")
-      .update(change)
+      .update({ ...change, extraction_failure: null })
       .eq("id", post.id)
       .eq("status", "pending")
       .select("id");

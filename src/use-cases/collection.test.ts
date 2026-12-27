@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { ExtractionFailed } from "./extract-drafts";
 import { createCity } from "@/testing/test-agenda";
 import { fakeImageStore, testFlyer } from "@/testing/fake-image-store";
 import { fakeExtractor, extractedDraft } from "@/testing/fake-extractor";
@@ -170,6 +171,25 @@ describe("daily collection", () => {
     expect((await listPosts({ supabase, city: city.slug })).map((post) => post.status).sort()).toEqual([
       "pending",
       "processed",
+    ]);
+  });
+
+  it("stops extracting when the next Posts would fail just the same", async () => {
+    const { city, supabase } = await setUpCurator();
+    const agenda = username();
+    await registerSourceProfile({ supabase, city: city.slug, username: agenda, state: "authorized" });
+    const imageStore = fakeImageStore();
+    await collect(city.slug, fakeInstagram({ [agenda]: [instagramPost(), instagramPost()] }), imageStore);
+    const extract = vi.fn(() => Promise.reject(new ExtractionFailed("no-credit", "Gemini responded 402")));
+    const deadline = new Date("2026-12-14T09:04:00Z");
+
+    expect(
+      await extractPending({ supabase: admin, imageStore, extractor: { extract }, clock, city: city.slug, deadline }),
+    ).toEqual({ extracted: 0, failures: 1 });
+    expect(extract).toHaveBeenCalledOnce();
+    expect((await listPosts({ supabase, city: city.slug })).map((post) => post.extractionFailure).sort()).toEqual([
+      "no-credit",
+      null,
     ]);
   });
 });

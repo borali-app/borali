@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { EventStatus } from "./get-agenda";
 import { buildEventPayload, saveError, withImages, type EventInput } from "./create-event";
 import type { LineupItem } from "@/lib/lineup";
-import type { ageRatings, accessibilityFeatures, parkingOptions } from "./extract-drafts";
+import type { ageRatings, accessibilityFeatures, ExtractionFailure, parkingOptions } from "./extract-drafts";
 import type { ImageStore } from "./images";
 
 export type PostStatus = "pending" | "processed" | "discarded";
@@ -37,7 +37,15 @@ export type Draft = {
   post: { profile: string; link: string | null; caption: string | null; imageUrls: string[] };
 };
 
-export type ListedPost = { id: number; profile: string; link: string | null; status: PostStatus; collectedAt: Date };
+export type ListedPost = {
+  id: number;
+  profile: string;
+  link: string | null;
+  status: PostStatus;
+  collectedAt: Date;
+  /** Why the last extraction did not work, while the Post is pending. */
+  extractionFailure: ExtractionFailure | null;
+};
 
 type DraftRow = {
   id: number;
@@ -150,7 +158,7 @@ export async function listPosts({
 }): Promise<ListedPost[]> {
   const { data, error } = await supabase
     .from("collected_post")
-    .select("id, profile, link, status, collected_at, city!inner(slug)")
+    .select("id, profile, link, status, collected_at, extraction_failure, city!inner(slug)")
     .eq("city.slug", city)
     // Pending first (enum order), so that "Extrair de novo" does not drop off the list.
     .order("status")
@@ -164,6 +172,7 @@ export async function listPosts({
     link: post.link,
     status: post.status,
     collectedAt: new Date(post.collected_at),
+    extractionFailure: post.extraction_failure,
   }));
 }
 

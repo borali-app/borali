@@ -1,19 +1,28 @@
 import { z } from "zod";
-import { extractionSchema, type DraftExtractor } from "@/use-cases/extract-drafts";
+import { ExtractionFailed, extractionSchema, type DraftExtractor, type ExtractionFailure } from "@/use-cases/extract-drafts";
 
 const MODEL = "gemini-3.5-flash-lite";
 
-export class ExtractorUnavailable extends Error {}
+/** A big carousel takes long, but the function that waits for it has 300 s. */
+const TIMEOUT = 180_000;
+
+function failureReason(status: number, message: string): ExtractionFailure {
+  if (status === 402) return "no-credit";
+  if (status === 429) return "rate-limited";
+  if (status === 401 || status === 403 || status === 404 || /api key/i.test(message)) return "misconfigured";
+  return status >= 500 ? "unavailable" : "invalid";
+}
 
 /** Extracts Drafts from the images + caption with Gemini Flash-Lite (ADR 0005). Validation lives in the use case. */
 export function geminiExtractor(key = process.env.GEMINI_API_KEY, model = MODEL): DraftExtractor {
   return {
     async extract({ images, caption, today, timeZone, formats, categories }) {
-      if (!key) throw new ExtractorUnavailable("GEMINI_API_KEY is not set.");
+      if (!key) throw new ExtractionFailed("misconfigured", "GEMINI_API_KEY is not set.");
       const response = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
         {
           method: "POST",
+          signal: AbortSignal.timeout(TIMEOUT),
           headers: { "Content-Type": "application/json", "x-goog-api-key": key },
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: instructions({ today, timeZone, formats, categories }) }] },
@@ -38,9 +47,18 @@ export function geminiExtractor(key = process.env.GEMINI_API_KEY, model = MODEL)
         },
       );
       if (!response.ok) {
-        throw new ExtractorUnavailable(`Gemini responded ${response.status}: ${(await response.text()).slice(0, 300)}`);
+        const message = (await response.text()).slice(0, 300);
+        throw new ExtractionFailed(
+          failureReason(response.status, message),
+          `Gemini responded ${response.status}: ${message}`,
+        );
       }
-      const body = (await response.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
+      const body = (await response.json()) as {
+        candidates?: { finishReason?: string; content?: { parts?: { text?: string }[] } }[];
+      };
+      if (body.candidates?.[0]?.finishReason === "MAX_TOKENS") {
+        throw new ExtractionFailed("too-long", `Gemini cut the answer off, with ${images.length} images`);
+      }
       const text = body.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("") ?? "";
       try {
         return JSON.parse(text);

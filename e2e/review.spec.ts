@@ -180,7 +180,9 @@ test("a Curator pastes a carousel and reviews a Draft next to the image it came 
   await page.getByLabel("Perfil que publicou (@)").fill("@agenda_potiguar");
   await page.getByLabel("Imagens do post").setInputFiles(slides);
   await page.getByRole("button", { name: "Extrair Rascunhos" }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "O post foi registrado" })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("alert").filter({ hasText: "A chave do Gemini não está configurada" })).toBeVisible({ timeout: 15_000 });
+  // The reason also stays next to the Post.
+  await expect(page.getByText(/A última extração falhou\. A chave do Gemini/).first()).toBeVisible();
 
   const { data: post } = await supabase
     .from("collected_post")

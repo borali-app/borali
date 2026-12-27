@@ -65,6 +65,12 @@ insert into public.member (email, role) values ('voce@exemplo.com', 'admin');
 
 Localmente, o link de acesso por e-mail chega no Mailpit (`pnpm exec supabase start` sem `-x mailpit`). Em produção, configure no Supabase Auth o provedor Google, o SMTP, a URL do site com `/auth/confirmar` nas Redirect URLs e o hook `before_user_created` apontando para `public.only_invited`. Mantenha **Confirm email** ligado: o hook só confere o convite, quem prova a posse do e-mail é a confirmação.
 
+O login usa o [Cloudflare Turnstile](https://dash.cloudflare.com/?to=/:account/turnstile) contra robôs, com `TURNSTILE_SITE_KEY` e `TURNSTILE_SECRET_KEY`; o `.env.example` traz as chaves públicas de teste. Em produção, **nesta ordem**: crie um widget com o domínio do site, cadastre as duas chaves na Vercel, faça o deploy e só então ligue o captcha no Supabase (Authentication → Attack Protection, provedor Turnstile, com a mesma chave secreta). Ligar o captcha antes bloqueia o login por e-mail. Sem nenhuma das chaves, o Turnstile fica desligado; com só uma, o login falha.
+
+O uso das ações que gastam cota (extração, busca de Local) e do login é limitado por pessoa ou IP, em `src/use-cases/rate-limit.ts`. As chaves ficam no banco como hash.
+
+Tabelas novas não dão nenhuma permissão a `anon` e `authenticated`: conceda na migration só o necessário.
+
 Para extrair Rascunhos ao colar link de post, defina `GEMINI_API_KEY`. Sem ela, o post fica pendente e pode ser extraído de novo depois na tela de Revisão.
 
 A coleta (`/api/cron/collect`) busca pelo Business Discovery os Posts dos últimos 7 dias de cada Perfil-fonte autorizado e extrai os pendentes até perto do limite de 300 s da função. Cada execução extrai ~40 Posts, no ritmo do plano grátis do Gemini; por isso o job está agendado 4 vezes por dia, e o que sobrar fica para a próxima execução. Ela precisa de `INSTAGRAM_ACCESS_TOKEN` (permissões `instagram_basic`, `instagram_manage_insights` e `pages_read_engagement`) e `INSTAGRAM_BUSINESS_ID`, da conta Instagram Business ou Creator do Borali. Com eles, colar link de perfil Business ou Creator também dispensa o flyer e a legenda.

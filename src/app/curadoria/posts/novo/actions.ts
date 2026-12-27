@@ -7,7 +7,9 @@ import { instagramMeta } from "@/adapters/instagram-meta";
 import { PermissionDenied } from "@/use-cases/create-event";
 import { InvalidExtraction, extractDrafts } from "@/use-cases/extract-drafts";
 import { InvalidPost, registerPostByLink } from "@/use-cases/register-post";
+import { RateLimited } from "@/use-cases/rate-limit";
 import { systemClock } from "@/lib/clock";
+import { limitMember } from "@/lib/rate-limit";
 import { userSupabase } from "@/lib/session";
 import { serverSupabase } from "@/lib/server-supabase";
 
@@ -17,6 +19,13 @@ export async function pastePost(_: PostFormState, form: FormData): Promise<PostF
   const text = (field: string) => String(form.get(field) ?? "").trim();
   const city = text("city");
   const files = form.getAll("images").filter((file) => file instanceof File && file.size > 0) as File[];
+
+  try {
+    await limitMember("extraction");
+  } catch (error) {
+    if (error instanceof RateLimited || error instanceof PermissionDenied) return { error: error.message };
+    throw error;
+  }
 
   const supabase = await userSupabase();
   const imageStore = supabaseImageStore(serverSupabase());
@@ -47,6 +56,12 @@ export async function pastePost(_: PostFormState, form: FormData): Promise<PostF
 }
 
 export async function extractAgain(city: string, postId: number): Promise<void> {
+  try {
+    await limitMember("extraction");
+  } catch (error) {
+    if (!(error instanceof RateLimited)) throw error;
+    redirect(`/curadoria/revisao?cidade=${city}&limite=1`);
+  }
   redirect(`/curadoria/revisao?cidade=${city}&${await extract(postId)}`);
 }
 

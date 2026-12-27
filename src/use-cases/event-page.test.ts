@@ -84,13 +84,14 @@ describe("Event page fields", () => {
     const publishImage = vi.fn(curator.imageStore.publishImage);
     const imageStore = { ...curator.imageStore, publishImage };
 
-    for (const [supabase, city] of [
-      [curator.supabase, other],
-      [anonymousSupabase(), curator.city],
+    // Without a session, the database refuses the table itself.
+    for (const [supabase, city, refusal] of [
+      [curator.supabase, other, expect.any(PermissionDenied)],
+      [anonymousSupabase(), curator.city, expect.objectContaining({ code: "42501" })],
     ] as const) {
       await expect(
         createEvent({ supabase, imageStore, input: { ...input(city.slug), layoutImage: layoutImage() } }),
-      ).rejects.toThrow(PermissionDenied);
+      ).rejects.toEqual(refusal);
     }
     expect(publishImage).not.toHaveBeenCalled();
   });

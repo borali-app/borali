@@ -41,6 +41,8 @@ export type VenueResults = {
   found: FoundVenue[];
   /** The map search failed: an empty `found` does not mean that the place does not exist. */
   mapFailed: boolean;
+  /** Why the search did not run at all. */
+  refused?: string;
 };
 
 /** Without the map, the City's saved Venues still show up. */

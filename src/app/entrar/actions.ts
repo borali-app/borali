@@ -1,6 +1,9 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { turnstile } from "@/adapters/turnstile";
+import { RateLimited } from "@/use-cases/rate-limit";
+import { limitVisitor } from "@/lib/rate-limit";
 import { requestOrigin, userSupabase } from "@/lib/session";
 
 export type SignInState = { sentTo?: string; error?: string };
@@ -11,10 +14,18 @@ export async function signInByEmail(_: SignInState, form: FormData): Promise<Sig
   const email = String(form.get("email") ?? "").trim().toLowerCase();
   if (!email) return { error: "Informe seu e-mail." };
 
+  try {
+    await limitVisitor("signIn");
+  } catch (error) {
+    if (error instanceof RateLimited) return { error: error.message };
+    throw error;
+  }
+
   const supabase = await userSupabase();
   const { error } = await supabase.auth.signInWithOtp({
     email,
-    options: { emailRedirectTo: `${await requestOrigin()}/auth/confirmar` },
+    // Supabase Auth checks the captcha itself; each token is good only once.
+    options: { captchaToken: captchaToken(form), emailRedirectTo: `${await requestOrigin()}/auth/confirmar` },
   });
   if (error) {
     return { error: error.message.includes(NOT_INVITED) ? NOT_INVITED : "Não foi possível enviar o link agora." };
@@ -22,7 +33,19 @@ export async function signInByEmail(_: SignInState, form: FormData): Promise<Sig
   return { sentTo: email };
 }
 
-export async function signInWithGoogle(): Promise<void> {
+const captchaToken = (form: FormData) => String(form.get("captcha") ?? "") || undefined;
+
+export async function signInWithGoogle(form: FormData): Promise<void> {
+  try {
+    await limitVisitor("signIn");
+  } catch (error) {
+    if (error instanceof RateLimited) redirect("/entrar?erro=limite");
+    throw error;
+  }
+  // Supabase Auth's captcha does not cover OAuth.
+  const captcha = turnstile();
+  if (captcha && !(await captcha.verify(captchaToken(form)))) redirect("/entrar?erro=verificacao");
+
   const supabase = await userSupabase();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",

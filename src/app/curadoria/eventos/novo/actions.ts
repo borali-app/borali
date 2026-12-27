@@ -3,14 +3,22 @@
 import { redirect } from "next/navigation";
 import { googlePlaces } from "@/adapters/google-places";
 import { supabaseImageStore } from "@/adapters/supabase-image-store";
-import { searchVenues } from "@/use-cases/search-venues";
+import { RateLimited } from "@/use-cases/rate-limit";
+import { searchVenues, type VenueResults } from "@/use-cases/search-venues";
 import { DuplicateProducer } from "@/use-cases/producers";
 import { createEvent, PermissionDenied } from "@/use-cases/create-event";
 import { serverSupabase } from "@/lib/server-supabase";
+import { limitMember } from "@/lib/rate-limit";
 import { userSupabase } from "@/lib/session";
 import { readEvent } from "../read-event";
 
-export async function findVenues(city: string, text: string) {
+export async function findVenues(city: string, text: string): Promise<VenueResults> {
+  try {
+    await limitMember("venueSearch");
+  } catch (error) {
+    if (!(error instanceof RateLimited || error instanceof PermissionDenied)) throw error;
+    return { saved: [], found: [], mapFailed: false, refused: error.message };
+  }
   return searchVenues({ supabase: await userSupabase(), search: googlePlaces(), city, text });
 }
 

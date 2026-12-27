@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Suspense } from "react";
+import { turnstile } from "@/adapters/turnstile";
 import { SignInForm } from "./sign-in-form";
 
 export const metadata: Metadata = {
@@ -12,6 +14,8 @@ const messages: Record<string, string> = {
   "nao-convidado": "Este e-mail não foi convidado.",
   link: "O link de acesso expirou ou já foi usado. Peça outro.",
   google: "Não foi possível entrar com o Google.",
+  verificacao: "Não foi possível confirmar que você é uma pessoa. Tente de novo.",
+  limite: "Muitas tentativas em pouco tempo. Espere 15 minutos e tente de novo.",
 };
 
 export default function SignIn({ searchParams }: PageProps<"/entrar">) {
@@ -22,9 +26,17 @@ export default function SignIn({ searchParams }: PageProps<"/entrar">) {
       <Suspense>
         <ErrorMessage searchParams={searchParams} />
       </Suspense>
-      <SignInForm />
+      <Suspense fallback={<p>Carregando…</p>}>
+        <Form />
+      </Suspense>
     </main>
   );
+}
+
+/** The key is read on each request, not at build time. */
+async function Form() {
+  await connection();
+  return <SignInForm siteKey={turnstile()?.siteKey} />;
 }
 
 async function ErrorMessage({ searchParams }: Pick<PageProps<"/entrar">, "searchParams">) {

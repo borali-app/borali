@@ -16,7 +16,9 @@ import {
   listPosts,
   listReviewQueue,
   DraftNotFound,
+  isDraftOver,
   rejectDraft,
+  rejectDrafts,
 } from "./review";
 
 const admin = testSupabase();
@@ -85,7 +87,7 @@ describe("pasting a post link", () => {
     });
     const queue = await listReviewQueue({ supabase, city: city.slug });
     expect(queue).toEqual([
-      { id: expect.any(Number), title: "Forró na Ribeira", firstSession: "2026-12-20T20:00", profile: "agendanatal" },
+      { id: expect.any(Number), title: "Forró na Ribeira", firstSession: "2026-12-20T20:00", sessions: [{ start: "2026-12-20T20:00", end: null }], profile: "agendanatal" },
     ]);
     expect(await getDraft({ supabase, imageStore, id: queue[0].id })).toEqual({
       id: queue[0].id,
@@ -327,6 +329,43 @@ describe("pasting a post link", () => {
       expect.objectContaining({ link, status: "processed" }),
     ]);
     expect(curator.imageStore.storedCount()).toBe(0);
+  });
+
+  it("rejects several Drafts at once, discarding only the Posts with nothing left", async () => {
+    const curator = await setUpCurator();
+    const { supabase, imageStore, city } = curator;
+    await extractedPost(curator, [extractedDraft({ title: "A1" }), extractedDraft({ title: "A2" })]);
+    await extractedPost(curator, [extractedDraft({ title: "B1" }), extractedDraft({ title: "B2" })]);
+    const other = await setUpCurator();
+    await extractedPost(other, [extractedDraft({ title: "Other" })]);
+    const queue = await listReviewQueue({ supabase, city: city.slug });
+    const [othersDraft] = await listReviewQueue({ supabase: other.supabase, city: other.city.slug });
+    const ids = queue.filter(({ title }) => title !== "B2").map(({ id }) => id);
+
+    // Another City's Draft is skipped, as is one already reviewed.
+    expect(await rejectDrafts({ supabase, imageStore, ids: [...ids, othersDraft.id] })).toBe(3);
+    expect(await rejectDrafts({ supabase, imageStore, ids })).toBe(0);
+
+    expect((await listReviewQueue({ supabase, city: city.slug })).map(({ title }) => title)).toEqual(["B2"]);
+    expect((await listPosts({ supabase, city: city.slug })).map(({ status }) => status).sort()).toEqual([
+      "discarded",
+      "processed",
+    ]);
+    expect(imageStore.storedCount()).toBe(1);
+    expect(await listReviewQueue({ supabase: other.supabase, city: other.city.slug })).toHaveLength(1);
+    expect(other.imageStore.storedCount()).toBe(1);
+  });
+
+  it.each([
+    ["no date", [], false],
+    ["earlier today", [{ start: "2026-12-27T10:00", end: null }], true],
+    ["still going on", [{ start: "2026-12-27T10:00", end: "2026-12-27T18:00" }], false],
+    ["over", [{ start: "2026-12-27T10:00", end: "2026-12-27T11:00" }], true],
+    ["today without a time", [{ start: "2026-12-27T00:00", end: null }], false],
+    ["yesterday without a time", [{ start: "2026-12-26T00:00", end: null }], true],
+    ["one date left", [{ start: "2026-12-20T10:00", end: null }, { start: "2026-12-28T10:00", end: null }], false],
+  ])("knows whether a Draft is over: %s", (_, sessions, over) => {
+    expect(isDraftOver({ sessions }, "2026-12-27T12:00")).toBe(over);
   });
 
   it("reads the whole carousel and publishes each Event with the image it came from", async () => {

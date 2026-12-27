@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import sharp from "sharp";
 
 const supabase = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, {
@@ -208,4 +208,45 @@ test("a Curator pastes a carousel and reviews a Draft next to the image it came 
   await expect
     .poll(() => others.first().evaluate((image: HTMLImageElement) => image.naturalWidth), { timeout: 10_000 })
     .toBe(1080);
+});
+
+test("a Curator rejects at once the Drafts that are over", async ({ page }) => {
+  const suffix = Date.now().toString(36);
+  const email = `rejeita-${suffix}@exemplo.com`;
+  // A City of its own: the button marks every Draft that is over.
+  const { data: city } = await supabase
+    .from("city")
+    .insert({ slug: `city-${randomUUID()}`, name: `Cidade ${suffix}`, time_zone: "America/Fortaleza" })
+    .select("id")
+    .single();
+  await supabase.from("member").insert({ email, role: "curator" });
+  await supabase.from("member_city").insert({ email, city_id: city!.id });
+  await supabase.auth.admin.createUser({ email, email_confirm: true });
+  const { data: post } = await supabase
+    .from("collected_post")
+    .insert({ city_id: city!.id, instagram_id: `REJ${suffix}`, profile: "agenda", status: "processed" })
+    .select("id")
+    .single();
+  const draft = (title: string, days: number) => ({
+    post_id: post!.id,
+    city_id: city!.id,
+    title,
+    description: "",
+    categories: [],
+    sessions: [{ start: `${dayInFortaleza(days)}T19:00`, end: null }],
+  });
+  const { error } = await supabase.from("draft").insert([draft("Ontem", -1), draft("Anteontem", -2), draft("Amanhã", 1)]);
+  expect(error).toBeNull();
+
+  const { data: link } = await supabase.auth.admin.generateLink({ type: "magiclink", email });
+  await page.goto(`/auth/confirmar?token_hash=${link.properties!.hashed_token}&type=magiclink`);
+  await page.getByRole("link", { name: "Revisão" }).click();
+  await page.getByRole("button", { name: "Marcar os que já passaram (2)" }).click();
+  await expect(page.getByRole("checkbox", { name: "Marcar Amanhã" })).not.toBeChecked();
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Rejeitar marcados (2)" }).click();
+
+  await expect(page.getByText("2 Rascunhos rejeitados.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Rascunhos (1)" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Amanhã" })).toBeVisible();
 });

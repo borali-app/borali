@@ -10,7 +10,25 @@ export type AgeRating = (typeof ageRatings)[number];
 export type ParkingOption = (typeof parkingOptions)[number];
 export type AccessibilityFeature = (typeof accessibilityFeatures)[number];
 
-export type QueuedDraft = { id: number; title: string; firstSession: string | null; profile: string };
+export type QueuedDraft = {
+  id: number;
+  title: string;
+  firstSession: string | null;
+  sessions: DraftSession[];
+  profile: string;
+};
+
+type DraftSession = { start: string; end: string | null };
+
+/** Whether every Session of the Draft is over at this wall-clock time ("2026-12-05T20:00"), as the agenda sees it. */
+export function isDraftOver({ sessions }: Pick<QueuedDraft, "sessions">, now: string): boolean {
+  if (sessions.length === 0) return false;
+  return sessions.every(({ start, end }) => {
+    if (end) return end < now;
+    // 0:00 is also what the extraction gives when the post does not tell the time.
+    return start.endsWith("T00:00") ? start.slice(0, 10) < now.slice(0, 10) : start < now;
+  });
+}
 
 export type Draft = {
   id: number;
@@ -92,6 +110,7 @@ export async function listReviewQueue({
       id: row.id,
       title: row.title,
       firstSession: row.sessions.map((session) => session.start).sort()[0] ?? null,
+      sessions: row.sessions,
       profile: row.collected_post.profile,
     }))
     .sort((a, b) => (a.firstSession ?? "\uffff").localeCompare(b.firstSession ?? "\uffff"));
@@ -276,6 +295,33 @@ export async function rejectDraft({
   const { error } = await supabase.rpc("reject_draft", { draft_id: id });
   if (error) throw reviewError(error);
   await deleteReviewedImages({ supabase, imageStore, postId, images });
+}
+
+/** Rejects them all at once, skipping those already reviewed. Returns how many were rejected. */
+export async function rejectDrafts({
+  supabase,
+  imageStore,
+  ids,
+}: {
+  supabase: SupabaseClient;
+  imageStore: ImageStore;
+  ids: number[];
+}): Promise<number> {
+  if (ids.length === 0) return 0;
+  const { data: drafts, error: draftsError } = await supabase
+    .from("draft")
+    .select("post_id, collected_post(images)")
+    .in("id", ids)
+    .overrideTypes<{ post_id: number; collected_post: { images: string[] } }[], { merge: false }>();
+  if (draftsError) throw draftsError;
+  const imagesOf = new Map(drafts.map((draft) => [draft.post_id, draft.collected_post.images]));
+
+  const { data: rejected, error } = await supabase.rpc("reject_drafts", { draft_ids: ids });
+  if (error) throw saveError(error);
+  await Promise.all(
+    [...imagesOf].map(([postId, images]) => deleteReviewedImages({ supabase, imageStore, postId, images })),
+  );
+  return rejected;
 }
 
 async function draftPost(

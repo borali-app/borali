@@ -131,7 +131,7 @@ Autorização de um dispositivo para receber push notifications, com a **Cidade*
 _Avoid_: Assinante, usuário
 
 **Lembrete** (`Reminder`):
-Push notification sobre um **Evento salvo**, enviada perto do início da sua próxima **Sessão**.
+Push notification sobre um **Evento salvo**, enviada na manhã do dia da sua próxima **Sessão**.
 _Avoid_: Alerta, aviso
 
 **Resumo semanal** (`WeeklyDigest`):

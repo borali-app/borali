@@ -121,3 +121,44 @@ test.describe("on an iPhone, outside the installed app", () => {
     expect(await push.asked()).toBe(0);
   });
 });
+
+test("a push shows the Reminder, and touching it opens the Event", async ({ page, context }) => {
+  await page.goto("/natal");
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  const [worker] = context.serviceWorkers();
+
+  const result = await worker.evaluate(async () => {
+    const scope = self as unknown as ServiceWorkerGlobalScope;
+    const settle = async (event: ExtendableEvent) => {
+      const pending: Promise<unknown>[] = [];
+      event.waitUntil = (work) => void pending.push(work);
+      scope.dispatchEvent(event);
+      await Promise.all(pending);
+    };
+    // Chromium for tests shows no notifications, and browsers only open a window after a real touch.
+    const shown: { title: string; options?: NotificationOptions }[] = [];
+    const opened: string[] = [];
+    scope.registration.showNotification = async (title, options) => void shown.push({ title, options });
+    scope.clients.openWindow = async (url) => {
+      opened.push(String(url));
+      return null;
+    };
+    const push = (data: string) => settle(new PushEvent("push", { data }));
+    const touchLast = () => {
+      const notification = { close() {}, data: shown.at(-1)!.options!.data };
+      return settle(Object.assign(new ExtendableEvent("notificationclick"), { notification }));
+    };
+
+    const message = { title: "Sarau", body: "Hoje, às 19:30", path: "/natal/eventos/1", tag: "event-1" };
+    await push(JSON.stringify(message));
+    await touchLast();
+    await push(JSON.stringify({ ...message, path: "https://evil.test/" }));
+    await touchLast();
+    await push("not json");
+    return { shown, opened, origin: scope.location.origin };
+  });
+
+  expect(result.shown[0]).toMatchObject({ title: "Sarau", options: { body: "Hoje, às 19:30", tag: "event-1" } });
+  expect(result.shown[2].title).toBe("Borali");
+  expect(result.opened).toEqual([`${result.origin}/natal/eventos/1`, result.origin]);
+});

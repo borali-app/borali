@@ -15,14 +15,16 @@ export function formatDate(instant: Date, timeZone: string): string {
   return new Intl.DateTimeFormat("pt-BR", { timeZone, dateStyle: "medium" }).format(instant);
 }
 
+export function formatTime(instant: Date, timeZone: string): string {
+  return new Intl.DateTimeFormat("pt-BR", { timeZone, hour: "2-digit", minute: "2-digit" }).format(instant);
+}
+
 /** "até 23:00", with the date when the Session ends on another day. */
 export function formatEnd({ start, end }: { start: Date; end: Date | null }, timeZone: string): string {
   if (!end) return "término não informado";
   const sameDay = formatDate(start, timeZone) === formatDate(end, timeZone);
   return `até ${
-    sameDay
-      ? new Intl.DateTimeFormat("pt-BR", { timeZone, hour: "2-digit", minute: "2-digit" }).format(end)
-      : formatDateTime(end, timeZone)
+    sameDay ? formatTime(end, timeZone) : formatDateTime(end, timeZone)
   }`;
 }
 

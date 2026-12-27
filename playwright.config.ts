@@ -26,6 +26,7 @@ export default defineConfig({
       GOOGLE_PLACES_API_KEY: "",
       // Only offered to the browser, which the tests replace.
       VAPID_PUBLIC_KEY: "test-vapid-key",
+      VAPID_PRIVATE_KEY: "test-vapid-key",
       // Cloudflare's public test keys.
       TURNSTILE_SITE_KEY: "1x00000000000000000000AA",
       TURNSTILE_SECRET_KEY: "1x0000000000000000000000000000000AA",

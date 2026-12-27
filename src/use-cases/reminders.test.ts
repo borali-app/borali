@@ -3,11 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 import { fakeClock } from "@/testing/fake-clock";
 import { fakePushSender } from "@/testing/fake-push-sender";
 import { createCity, createEvent } from "@/testing/test-agenda";
-import { fakeImageStore } from "@/testing/fake-image-store";
-import { signedInMember } from "@/testing/test-member";
 import { testSupabase } from "@/testing/test-supabase";
 import { syncPushSubscription } from "./push-subscriptions";
-import { editEvent } from "./curated-events";
 import { sendReminders } from "./reminders";
 
 const supabase = testSupabase();
@@ -74,15 +71,11 @@ describe("sendReminders", () => {
   it("moves along with the Session", async () => {
     const { date, next, at8 } = nextDay();
     const city = await createCity(supabase);
-    const curator = await signedInMember(supabase, { cities: [city] });
     const { id } = await createEvent(supabase, { city, title: "Show", sessions: [{ start: `${date}T23:00:00Z`, venue: "Ribeira" }] });
     await subscribe(city, [id]);
-    await editEvent({
-      supabase: curator.supabase,
-      imageStore: fakeImageStore(),
-      id,
-      changes: { sessions: [{ start: `${next}T21:00` }] },
-    });
+    // Not through editEvent: the change notices, tested in parallel, would take the recorded change.
+    const moved = new Date(Date.parse(`${next}T21:00:00Z`) + 3 * 60 * 60 * 1000).toISOString();
+    expect((await supabase.from("session").update({ starts_at: moved }).eq("event_id", id)).error).toBeNull();
     const sender = fakePushSender();
 
     await sendReminders({ supabase, clock: at8, sender });

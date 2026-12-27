@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { accessibilityFeatures, ageRatings, venueAccessibilityFeatures } from "@/use-cases/extract-drafts";
 import type { AgendaFilters } from "@/use-cases/get-agenda";
-import { slugify, type FilterOptions } from "./read-filters";
+import { slugify } from "@/lib/slug";
+import type { FilterOptions } from "./read-filters";
 
 /** A GET form: works without JavaScript, which only keeps empty fields out of the URL. */
 export function AgendaFiltersForm({

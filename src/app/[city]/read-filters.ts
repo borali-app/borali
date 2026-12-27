@@ -1,18 +1,9 @@
+import { slugify } from "@/lib/slug";
 import { accessibilityFeatures, ageRatings, venueAccessibilityFeatures } from "@/use-cases/extract-drafts";
 import type { AgendaFilters } from "@/use-cases/get-agenda";
 
 export type FilterOptions = { categories: string[]; regions: string[] };
 export type SearchParams = Record<string, string | string[] | undefined>;
-
-/** How a list item shows up in the URL: "Zona Leste" → "zona-leste". */
-export function slugify(name: string): string {
-  return name
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
-}
 
 /** Reads the filters from the URL, ignoring what it does not recognize. */
 export function readFilters(params: SearchParams, options: FilterOptions): AgendaFilters {

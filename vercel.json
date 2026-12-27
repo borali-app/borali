@@ -30,6 +30,12 @@
       "timezone": "America/Fortaleza",
       "path": "/api/cron/send-reminders",
       "requestMethod": "GET"
+    },
+    "send-weekly-digest": {
+      "schedule": "0 18 * * 4",
+      "timezone": "America/Fortaleza",
+      "path": "/api/cron/send-weekly-digest",
+      "requestMethod": "GET"
     }
   }
 }

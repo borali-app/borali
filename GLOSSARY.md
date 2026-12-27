@@ -135,5 +135,5 @@ Push notification sobre um **Evento salvo**, enviada na manhã do dia da sua pr�
 _Avoid_: Alerta, aviso
 
 **Resumo semanal** (`WeeklyDigest`):
-Push notification periódica com os **Eventos** da semana numa **Cidade**, filtrados pelas **Categorias** que a pessoa segue.
+Push notification enviada às quintas com os **Eventos** do fim de semana numa **Cidade**, filtrados pelas **Categorias** que a pessoa segue.
 _Avoid_: Digest, newsletter

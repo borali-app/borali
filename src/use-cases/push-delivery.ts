@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Clock } from "@/lib/clock";
 
 export type PushMessage = {
   title: string;
@@ -27,7 +28,45 @@ export type Delivery = {
 
 export type DeliveryResult = { sent: number; expired: number; failed: Delivery[] };
 
+export type DeliveryTotal = { sent: number; expired: number; failed: number };
+
 const AT_ONCE = 25;
+const BATCH = 200;
+/** Less than the function's 300 s, leaving time for the last batch. */
+const MAX_DURATION = 240_000;
+const RECORD_DAYS = 30;
+
+/** Sends, batch by batch, what `claim` takes and records in sent_notification, until there is nothing left. */
+export async function deliverClaimed({
+  supabase,
+  clock,
+  sender,
+  claim,
+}: {
+  supabase: SupabaseClient;
+  clock: Clock;
+  sender: PushSender;
+  claim: (now: Date, maxCount: number) => Promise<Delivery[]>;
+}): Promise<DeliveryTotal> {
+  const start = clock.now();
+  const total = { sent: 0, expired: 0 };
+  const failed: Delivery[] = [];
+  while (clock.now().getTime() - start.getTime() < MAX_DURATION) {
+    const deliveries = await claim(clock.now(), BATCH);
+    if (deliveries.length === 0) break;
+    const result = await deliver({ supabase, sender, deliveries });
+    total.sent += result.sent;
+    total.expired += result.expired;
+    failed.push(...result.failed);
+  }
+  // Only at the end, or this same run would keep taking them.
+  await forgetFailed(supabase, failed);
+
+  const old = new Date(start.getTime() - RECORD_DAYS * 24 * 60 * 60 * 1000).toISOString();
+  const { error } = await supabase.from("sent_notification").delete().lt("sent_at", old);
+  if (error) throw error;
+  return { ...total, failed: failed.length };
+}
 
 /** Sends them all, a few at a time, and deletes the expired subscriptions. One failure does not stop the others. */
 export async function deliver({

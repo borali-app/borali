@@ -71,6 +71,8 @@ O uso das ações que gastam cota (extração, busca de Local) e do login é lim
 
 Tabelas novas não dão nenhuma permissão a `anon` e `authenticated`: conceda na migration só o necessário.
 
+As notificações precisam de `VAPID_PUBLIC_KEY`; gere o par de chaves com `pnpm dlx web-push generate-vapid-keys` e guarde a privada, usada no envio. Trocar o par invalida as inscrições existentes. Sem a chave, salvar Eventos e seguir Categorias funciona, mas as notificações não são oferecidas. Eventos salvos e Categorias seguidas ficam no `localStorage` (`src/lib/device-data.ts`) e são espelhados na inscrição de push.
+
 Para extrair Rascunhos ao colar link de post, defina `GEMINI_API_KEY`. Sem ela, o post fica pendente e pode ser extraído de novo depois na tela de Revisão.
 
 A coleta (`/api/cron/collect`) busca pelo Business Discovery os Posts dos últimos 7 dias de cada Perfil-fonte autorizado e extrai os pendentes até perto do limite de 300 s da função. Cada execução extrai ~40 Posts, no ritmo do plano grátis do Gemini; por isso o job está agendado 4 vezes por dia, e o que sobrar fica para a próxima execução. Ela precisa de `INSTAGRAM_ACCESS_TOKEN` (permissões `instagram_basic`, `instagram_manage_insights` e `pages_read_engagement`) e `INSTAGRAM_BUSINESS_ID`, da conta Instagram Business ou Creator do Borali. Com eles, colar link de perfil Business ou Creator também dispensa o flyer e a legenda.

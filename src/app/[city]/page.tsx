@@ -8,6 +8,7 @@ import { formatDateTime, formatVenue, statusLabel } from "@/lib/format";
 import { systemClock } from "@/lib/clock";
 import { serverSupabase } from "@/lib/server-supabase";
 import { AgendaFiltersForm } from "./agenda-filters";
+import { PushSync } from "./push-sync";
 import { readFilters } from "./read-filters";
 
 export async function generateMetadata({ params }: PageProps<"/[city]">): Promise<Metadata> {
@@ -44,6 +45,10 @@ async function Agenda({ params, searchParams }: PageProps<"/[city]">) {
   return (
     <>
       <h1>Agenda cultural de {city.name}</h1>
+      <p>
+        <Link href={`/${city.slug}/salvos`}>Salvos</Link>
+      </p>
+      <PushSync city={city.slug} />
       {/* The key resets the fields when the URL changes, such as on "Limpar filtros" or going back. */}
       <AgendaFiltersForm key={JSON.stringify(filters)} path={`/${city.slug}`} filters={filters} options={options} />
       {sessions.length === 0 && (

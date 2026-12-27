@@ -13,7 +13,9 @@ import { systemClock } from "@/lib/clock";
 import { serverSupabase } from "@/lib/server-supabase";
 import { requestOrigin } from "@/lib/session";
 import { Social } from "../../social";
+import { PushSync } from "../../push-sync";
 import { Open99Button, ShareButton } from "./event-actions";
+import { SaveButton } from "./save-button";
 
 type Props = PageProps<"/[city]/eventos/[id]">;
 
@@ -71,7 +73,8 @@ async function EventArticle({ params }: Pick<Props, "params">) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData({ ...event, sessions })).replace(/</g, "\\u003c") }}
       />
       <p>
-        <Link href={`/${event.city.slug}`}>Agenda de {event.city.name}</Link>
+        <Link href={`/${event.city.slug}`}>Agenda de {event.city.name}</Link> ·{" "}
+        <Link href={`/${event.city.slug}/salvos`}>Salvos</Link>
       </p>
       <h1>{event.title}</h1>
       {upcoming.length === 0 && (
@@ -122,6 +125,14 @@ async function EventArticle({ params }: Pick<Props, "params">) {
         ))}
       </ul>
       <ul className="actions">
+        <li>
+          <SaveButton
+            eventId={event.id}
+            canSave={upcoming.length > 0}
+            push={{ city: event.city.slug, vapidKey: process.env.VAPID_PUBLIC_KEY || undefined }}
+          />
+          <PushSync city={event.city.slug} />
+        </li>
         {next && (
           <>
             <li>

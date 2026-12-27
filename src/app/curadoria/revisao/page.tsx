@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { listPosts, listReviewQueue, type PostStatus } from "@/use-cases/review";
-import { instantInZone } from "@/lib/time-zone";
+import { isDraftOver, listPosts, listReviewQueue, type PostStatus } from "@/use-cases/review";
+import { systemClock } from "@/lib/clock";
+import { instantInZone, wallTimeInZone } from "@/lib/time-zone";
 import { extractionFailureMessage } from "@/lib/extraction-failure";
 import { formatDateTime } from "@/lib/format";
 import { currentMember } from "@/lib/session";
 import { extractAgain } from "../posts/novo/actions";
+import { DraftQueue } from "./draft-queue";
 
 export const metadata: Metadata = {
   title: "Revisão",
@@ -41,6 +43,8 @@ async function Queue({ searchParams }: Pick<PageProps<"/curadoria/revisao">, "se
     listPosts({ supabase, city: city.slug }),
   ]);
   const extracted = Number(query.extraidos);
+  const rejected = Number(query.rejeitados);
+  const now = wallTimeInZone(systemClock.now(), city.timeZone);
 
   return (
     <>
@@ -55,6 +59,9 @@ async function Queue({ searchParams }: Pick<PageProps<"/curadoria/revisao">, "se
             : `${extracted} ${extracted === 1 ? "Rascunho extraído" : "Rascunhos extraídos"}.`}
         </p>
       )}
+      {rejected > 0 && (
+        <p role="status">{rejected === 1 ? "1 Rascunho rejeitado" : `${rejected} Rascunhos rejeitados`}.</p>
+      )}
       {query.limite && (
         <p role="alert">Você extraiu muitos posts em pouco tempo. Espere até uma hora e tente de novo.</p>
       )}
@@ -68,18 +75,18 @@ async function Queue({ searchParams }: Pick<PageProps<"/curadoria/revisao">, "se
       {queue.length === 0 ? (
         <p>Nenhum Rascunho para revisar.</p>
       ) : (
-        <ul>
-          {queue.map((draft) => (
-            <li key={draft.id}>
-              <Link href={`/curadoria/revisao/${draft.id}`}>{draft.title || "(sem título)"}</Link>
-              {" · "}
-              {draft.firstSession
-                ? formatDateTime(instantInZone(draft.firstSession, city.timeZone), city.timeZone)
-                : "sem data"}
-              {" · "}@{draft.profile}
-            </li>
-          ))}
-        </ul>
+        <DraftQueue
+          city={city.slug}
+          drafts={queue.map((draft) => ({
+            id: draft.id,
+            title: draft.title || "(sem título)",
+            when: draft.firstSession
+              ? formatDateTime(instantInZone(draft.firstSession, city.timeZone), city.timeZone)
+              : "sem data",
+            profile: draft.profile,
+            isOver: isDraftOver(draft, now),
+          }))}
+        />
       )}
 
       <h2>Posts</h2>

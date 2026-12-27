@@ -10,6 +10,7 @@ import {
   approveDraft,
   DraftNotFound,
   rejectDraft,
+  rejectDrafts,
 } from "@/use-cases/review";
 import { getCuratedEvent } from "@/use-cases/get-event";
 import { userSupabase } from "@/lib/session";
@@ -90,6 +91,21 @@ export async function reject(id: number, city: string): Promise<void> {
     if (!(error instanceof DraftNotFound)) throw error;
   }
   redirect(`/curadoria/revisao?cidade=${city}`);
+}
+
+export async function rejectSelected(city: string, ids: number[]): Promise<{ failed: true } | undefined> {
+  let rejected: number;
+  try {
+    rejected = await rejectDrafts({
+      supabase: await userSupabase(),
+      imageStore: supabaseImageStore(serverSupabase()),
+      ids: ids.filter(Number.isSafeInteger),
+    });
+  } catch (error) {
+    console.error(error);
+    return { failed: true };
+  }
+  redirect(`/curadoria/revisao?${new URLSearchParams({ cidade: city, rejeitados: String(rejected) })}`);
 }
 
 /** An Event taken down has no public page to go to. */

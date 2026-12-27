@@ -190,3 +190,12 @@ body {
   display: grid;
   gap: 0.5rem;
 }
+
+.queue {
+  list-style: none;
+  padding: 0;
+}
+
+.queue li {
+  padding: 0.35rem 0;
+}

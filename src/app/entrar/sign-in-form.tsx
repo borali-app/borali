@@ -5,7 +5,7 @@ import { signInWithGoogle, signInByEmail, type SignInState } from "./actions";
 import { TurnstileWidget } from "./turnstile-widget";
 
 /** Without a site key, there is no captcha. */
-export function SignInForm({ siteKey }: { siteKey?: string }) {
+export function SignInForm({ siteKey, action }: { siteKey?: string; action: string }) {
   const [token, setToken] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [state, submit, submitting] = useActionState<SignInState, FormData>(async (previous, form) => {
@@ -27,7 +27,7 @@ export function SignInForm({ siteKey }: { siteKey?: string }) {
   const waiting = siteKey !== undefined && !token;
   return (
     <>
-      {siteKey && <TurnstileWidget key={attempt} siteKey={siteKey} onToken={setToken} />}
+      {siteKey && <TurnstileWidget key={attempt} siteKey={siteKey} action={action} onToken={setToken} />}
       <form action={signInWithGoogle}>
         <input type="hidden" name="captcha" value={token} />
         <button type="submit" disabled={waiting}>

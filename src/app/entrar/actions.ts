@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { turnstile } from "@/adapters/turnstile";
+import { SIGN_IN_ACTION, turnstile } from "@/adapters/turnstile";
 import { RateLimited } from "@/use-cases/rate-limit";
 import { limitVisitor } from "@/lib/rate-limit";
 import { requestOrigin, userSupabase } from "@/lib/session";
@@ -44,7 +44,11 @@ export async function signInWithGoogle(form: FormData): Promise<void> {
   }
   // Supabase Auth's captcha does not cover OAuth.
   const captcha = turnstile();
-  if (captcha && !(await captcha.verify(captchaToken(form)))) redirect("/entrar?erro=verificacao");
+  if (captcha) {
+    const { hostname } = new URL(await requestOrigin());
+    const verified = await captcha.verify(captchaToken(form), { action: SIGN_IN_ACTION, hostname });
+    if (!verified) redirect("/entrar?erro=verificacao");
+  }
 
   const supabase = await userSupabase();
   const { data, error } = await supabase.auth.signInWithOAuth({

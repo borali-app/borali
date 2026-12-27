@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { turnstile } from "@/adapters/turnstile";
+import { SIGN_IN_ACTION, turnstile } from "@/adapters/turnstile";
 import { SignInForm } from "./sign-in-form";
 
 export const metadata: Metadata = {
@@ -36,7 +36,7 @@ export default function SignIn({ searchParams }: PageProps<"/entrar">) {
 /** The key is read on each request, not at build time. */
 async function Form() {
   await connection();
-  return <SignInForm siteKey={turnstile()?.siteKey} />;
+  return <SignInForm siteKey={turnstile()?.siteKey} action={SIGN_IN_ACTION} />;
 }
 
 async function ErrorMessage({ searchParams }: Pick<PageProps<"/entrar">, "searchParams">) {

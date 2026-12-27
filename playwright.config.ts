@@ -21,7 +21,13 @@ export default defineConfig({
     command: "pnpm start",
     url: "http://localhost:3000",
     // Tests never reach the real extractor or the real map.
-    env: { GEMINI_API_KEY: "", GOOGLE_PLACES_API_KEY: "" },
+    env: {
+      GEMINI_API_KEY: "",
+      GOOGLE_PLACES_API_KEY: "",
+      // Cloudflare's public test keys.
+      TURNSTILE_SITE_KEY: "1x00000000000000000000AA",
+      TURNSTILE_SECRET_KEY: "1x0000000000000000000000000000000AA",
+    },
     reuseExistingServer: !process.env.CI,
   },
 });

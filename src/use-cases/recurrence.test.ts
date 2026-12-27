@@ -218,10 +218,14 @@ describe("Recurrence", () => {
     await set("2021-01-13", { until: "2021-01-21" });
     const other = await setUp();
 
-    for (const supabase of [other.supabase, anonymousSupabase()]) {
+    // Without a session, the database refuses the table itself.
+    for (const [supabase, refusal] of [
+      [other.supabase, expect.any(EventNotFound)],
+      [anonymousSupabase(), expect.objectContaining({ code: "42501" })],
+    ] as const) {
       await expect(
         changeRecurrence({ supabase, clock: at("2021-01-13"), id, changes: { paused: true } }),
-      ).rejects.toThrow(EventNotFound);
+      ).rejects.toEqual(refusal);
       const direct = await supabase.rpc("set_recurrence", { target_event: id, changes: { paused: true }, at: "2021-01-13" });
       expect(direct.error).not.toBeNull();
     }

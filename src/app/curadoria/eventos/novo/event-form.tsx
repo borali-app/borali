@@ -477,6 +477,7 @@ function VenuePicker({ city, regions, initialVenue }: { city: string; regions: s
       {result && !hasSearched && (
         <p>Este nome veio do post. Clique em “Buscar” para achar o Local com endereço e mapa.</p>
       )}
+      {result?.refused && <p role="alert">{result.refused}</p>}
       {result?.mapFailed && (
         <p role="alert">
           A busca no Google falhou, então só aparecem os Locais já cadastrados. Tente de novo ou use texto livre.
@@ -513,7 +514,7 @@ function VenuePicker({ city, regions, initialVenue }: { city: string; regions: s
               checked={choice === "text"}
               onChange={() => setChoice("text")}
             />{" "}
-            {hasSearched && !result.mapFailed && result.saved.length + result.found.length === 0 ? "Nada encontrado. " : ""}Usar “{search}”
+            {hasSearched && !result.mapFailed && !result.refused && result.saved.length + result.found.length === 0 ? "Nada encontrado. " : ""}Usar “{search}”
             como texto livre
           </label>
         </div>

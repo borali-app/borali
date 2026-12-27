@@ -1,3 +1,4 @@
+import { removeOldRateLimits } from "@/use-cases/rate-limit";
 import { recordHeartbeat } from "@/use-cases/record-heartbeat";
 import { systemClock } from "@/lib/clock";
 import { serverSupabase } from "@/lib/server-supabase";
@@ -8,9 +9,8 @@ export async function GET(request: Request) {
     return new Response("Unauthorized", { status: 401 });
   }
 
-  const heartbeat = await recordHeartbeat({
-    supabase: serverSupabase(),
-    clock: systemClock,
-  });
+  const supabase = serverSupabase();
+  const heartbeat = await recordHeartbeat({ supabase, clock: systemClock });
+  await removeOldRateLimits({ supabase, clock: systemClock });
   return Response.json(heartbeat);
 }

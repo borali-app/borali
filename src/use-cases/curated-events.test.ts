@@ -195,11 +195,15 @@ describe("editEvent", () => {
     const other = await setUp();
     const image = new Blob([new Uint8Array([1])], { type: "image/png" });
 
-    for (const supabase of [other.supabase, anonymousSupabase()]) {
-      await expect(editEvent({ supabase, imageStore, id, changes: { title: "X", image } })).rejects.toThrow(EventNotFound);
+    // Without a session, the database refuses the table itself.
+    for (const [supabase, refusal] of [
+      [other.supabase, expect.any(EventNotFound)],
+      [anonymousSupabase(), expect.objectContaining({ code: "42501" })],
+    ] as const) {
+      await expect(editEvent({ supabase, imageStore, id, changes: { title: "X", image } })).rejects.toEqual(refusal);
       const direct = await supabase.rpc("update_event", { target_event: id, changes: { title: "X" } });
       expect(direct.error).not.toBeNull();
-      await expect(setEventPublished({ supabase, clock, id, published: false })).rejects.toThrow(EventNotFound);
+      await expect(setEventPublished({ supabase, clock, id, published: false })).rejects.toEqual(refusal);
     }
     expect(await current()).toEqual(before);
     expect(await changes()).toEqual([]);

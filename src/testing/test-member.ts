@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
 import { inject } from "vitest";
+import { testSupabase } from "./test-supabase";
 
 export function anonymousSupabase(): SupabaseClient {
   return createClient(inject("supabaseUrl"), inject("supabasePublishableKey"), {
@@ -33,10 +34,12 @@ export async function invite(
 
 export async function signInAs(email: string): Promise<SupabaseClient> {
   const supabase = anonymousSupabase();
-  const password = randomUUID();
-  const { error: signUpError } = await supabase.auth.signUp({ email, password });
-  if (signUpError) throw signUpError;
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  // By link, as in the app, but without asking for it: that would go through the captcha.
+  const { data, error: linkError } = await testSupabase().auth.admin.generateLink({ type: "magiclink", email });
+  if (linkError) throw linkError;
+  // The first link of a new account is of another type.
+  const { hashed_token, verification_type } = data.properties;
+  const { error } = await supabase.auth.verifyOtp({ token_hash: hashed_token, type: verification_type });
   if (error) throw error;
   return supabase;
 }

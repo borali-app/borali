@@ -54,6 +54,9 @@ async function Queue({ searchParams }: Pick<PageProps<"/curadoria/revisao">, "se
             : `${extracted} ${extracted === 1 ? "Rascunho extraído" : "Rascunhos extraídos"}.`}
         </p>
       )}
+      {query.limite && (
+        <p role="alert">Você extraiu muitos posts em pouco tempo. Espere até uma hora e tente de novo.</p>
+      )}
       {query.falhou && (
         <p role="alert">O post foi registrado, mas a extração falhou. Tente de novo na lista de Posts abaixo.</p>
       )}

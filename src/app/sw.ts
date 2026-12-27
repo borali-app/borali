@@ -21,6 +21,11 @@ const serwist = new Serwist({
       matcher: ({ url, sameOrigin }) => sameOrigin && /^\/(curadoria|entrar|auth)(\/|$)/.test(url.pathname),
       handler: new NetworkOnly(),
     },
+    {
+      // Each Turnstile challenge is good only once.
+      matcher: ({ url }) => url.hostname === "challenges.cloudflare.com",
+      handler: new NetworkOnly(),
+    },
     ...defaultCache,
   ],
   fallbacks: {

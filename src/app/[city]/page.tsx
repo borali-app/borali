@@ -8,6 +8,7 @@ import { formatDateTime, formatVenue, statusLabel } from "@/lib/format";
 import { systemClock } from "@/lib/clock";
 import { serverSupabase } from "@/lib/server-supabase";
 import { AgendaFiltersForm } from "./agenda-filters";
+import { KeepAgenda } from "./keep-agenda";
 import { PushSync } from "./push-sync";
 import { readFilters } from "./read-filters";
 
@@ -49,6 +50,7 @@ async function Agenda({ params, searchParams }: PageProps<"/[city]">) {
         <Link href={`/${city.slug}/salvos`}>Salvos</Link>
       </p>
       <PushSync city={city.slug} />
+      <KeepAgenda city={city.slug} />
       {/* The key resets the fields when the URL changes, such as on "Limpar filtros" or going back. */}
       <AgendaFiltersForm key={JSON.stringify(filters)} path={`/${city.slug}`} filters={filters} options={options} />
       {sessions.length === 0 && (

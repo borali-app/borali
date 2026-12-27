@@ -8,6 +8,7 @@ type TurnstileApi = {
     element: HTMLElement,
     options: {
       sitekey: string;
+      action: string;
       language: string;
       callback(token: string): void;
       "expired-callback"(): void;
@@ -23,7 +24,15 @@ declare global {
 }
 
 /** Gives a token when Cloudflare is convinced that there is a person here. Each one is good only once: remount to get another. */
-export function TurnstileWidget({ siteKey, onToken }: { siteKey: string; onToken: (token: string) => void }) {
+export function TurnstileWidget({
+  siteKey,
+  action,
+  onToken,
+}: {
+  siteKey: string;
+  action: string;
+  onToken: (token: string) => void;
+}) {
   const container = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -33,6 +42,7 @@ export function TurnstileWidget({ siteKey, onToken }: { siteKey: string; onToken
     if (!ready || !api || !container.current) return;
     const id = api.render(container.current, {
       sitekey: siteKey,
+      action,
       language: "pt-br",
       callback(token) {
         setFailed(false);
@@ -45,7 +55,7 @@ export function TurnstileWidget({ siteKey, onToken }: { siteKey: string; onToken
       },
     });
     return () => api.remove(id);
-  }, [ready, siteKey, onToken]);
+  }, [ready, siteKey, action, onToken]);
 
   return (
     <>

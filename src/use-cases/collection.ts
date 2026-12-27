@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Clock } from "@/lib/clock";
-import { extractDrafts, type DraftExtractor } from "./extract-drafts";
+import { ExtractionFailed, extractDrafts, type DraftExtractor } from "./extract-drafts";
 import type { ImageStore } from "./images";
 import type { InstagramClient } from "./instagram";
 import { InvalidPost, registerPostByLink } from "./register-post";
@@ -142,6 +142,8 @@ export async function extractPending({
     } catch (error) {
       failures++;
       console.error(`Extraction of Post ${id} failed`, error);
+      // The next ones would fail just the same.
+      if (error instanceof ExtractionFailed && ["no-credit", "misconfigured"].includes(error.reason)) break;
     }
   }
   return { extracted, failures };

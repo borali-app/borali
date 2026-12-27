@@ -8,7 +8,7 @@ import { testSupabase } from "@/testing/test-supabase";
 import { getAgenda } from "./get-agenda";
 import { getEvent } from "./get-event";
 import { PermissionDenied } from "./create-event";
-import { InvalidExtraction, extractDrafts } from "./extract-drafts";
+import { ExtractionFailed, extractDrafts, type DraftExtractor } from "./extract-drafts";
 import { InvalidPost, registerPostByLink } from "./register-post";
 import {
   approveDraft,
@@ -174,7 +174,7 @@ describe("pasting a post link", () => {
     expect(curator.imageStore.storedCount()).toBe(1);
   });
 
-  it("leaves the Post pending when the extractor returns something outside the schema", async () => {
+  it("leaves the Post pending when the extraction fails, saying why until it works", async () => {
     const { city, supabase, imageStore } = await setUpCurator();
     const post = await registerPostByLink({
       supabase,
@@ -182,12 +182,64 @@ describe("pasting a post link", () => {
       input: { city: city.slug, link: postLink(), profile: "agendanatal", caption: "", images: [testFlyer] },
     });
     if (!("id" in post)) throw new Error("should register");
-    const extractor = fakeExtractor({ drafts: [extractedDraft({ sessions: [{ start: "2026-12-20T25:00", end: null }] })] });
+    const extract = (extractor: DraftExtractor) => extractDrafts({ supabase, imageStore, extractor, clock, postId: post.id });
+    const failWith = (error: Error): DraftExtractor => ({ extract: () => Promise.reject(error) });
+    const listed = async () => (await listPosts({ supabase, city: city.slug }))[0];
 
-    await expect(extractDrafts({ supabase, imageStore, extractor, clock, postId: post.id })).rejects.toThrow(
-      InvalidExtraction,
-    );
-    expect(await listPosts({ supabase, city: city.slug })).toEqual([expect.objectContaining({ status: "pending" })]);
+    for (const [extractor, reason] of [
+      [fakeExtractor("cut off {"), "invalid"],
+      [fakeExtractor({ drafts: "x" }), "invalid"],
+      // Not the same as a post without events.
+      [fakeExtractor({ drafts: [extractedDraft({ title: "" })] }), "invalid"],
+      [failWith(new ExtractionFailed("no-credit", "Gemini responded 402")), "no-credit"],
+      [failWith(new TypeError("fetch failed")), "unavailable"],
+    ] as const) {
+      await expect(extract(extractor)).rejects.toMatchObject({ reason });
+      expect(await listed()).toMatchObject({ status: "pending", extractionFailure: reason });
+    }
+
+    await extract(fakeExtractor({ drafts: [extractedDraft()] }));
+    expect(await listed()).toMatchObject({ status: "processed", extractionFailure: null });
+  });
+
+  it("keeps every event of the post, leaving out only the invalid fields", async () => {
+    const curator = await setUpCurator();
+    await extractedPost(curator, [
+      extractedDraft({ title: "Inteiro" }),
+      extractedDraft({ title: " " }),
+      extractedDraft({
+        title: "Com erros",
+        image: "1",
+        ageRating: "livre",
+        priceMin: -5,
+        kidsArea: "sim",
+        parking: ["Na rua", "Em Marte"],
+        accessibility: "Libras",
+        lineup: [{ time: null, name: "Dona Joana" }, { name: 3 }],
+        sessions: [
+          { start: "2026-12-20T24:00", end: null },
+          { start: "2026-12-21T20:00", end: "tarde" },
+          { start: "2026-12-22T25:00", end: null },
+        ],
+      }),
+    ]);
+
+    const queue = await listReviewQueue({ supabase: curator.supabase, city: curator.city.slug });
+    expect(queue.map(({ title }) => title).sort()).toEqual(["Com erros", "Inteiro"]);
+    const { id } = queue.find(({ title }) => title === "Com erros")!;
+    const draft = await getDraft({ supabase: curator.supabase, imageStore: curator.imageStore, id });
+    expect(draft).toMatchObject({
+      ageRating: null,
+      priceMin: null,
+      kidsArea: null,
+      parking: ["Na rua"],
+      accessibility: null,
+      lineup: [{ time: null, name: "Dona Joana" }],
+      sessions: [
+        { start: "2026-12-21T00:00", end: null },
+        { start: "2026-12-21T20:00", end: null },
+      ],
+    });
   });
 
   it("approves the corrected Draft as a new Event, with the flyer copied and credit to the post's profile", async () => {

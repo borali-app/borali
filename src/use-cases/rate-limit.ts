@@ -15,6 +15,8 @@ const limits = {
    * Supabase Auth already spaces out the links sent to the same email.
    */
   signIn: { max: 10, seconds: 15 * MINUTE },
+  /** Per IP: many phones share the same one on mobile networks. */
+  pushSync: { max: 300, seconds: HOUR },
 } as const;
 
 export type LimitedAction = keyof typeof limits;

@@ -185,3 +185,8 @@ body {
 .lineup time {
   font-weight: 600;
 }
+
+.follow {
+  display: grid;
+  gap: 0.5rem;
+}

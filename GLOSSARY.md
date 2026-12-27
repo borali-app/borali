@@ -122,6 +122,14 @@ _Avoid_: Recursos de acessibilidade, inclusão
 **Evento** que uma pessoa do público marcou no seu dispositivo para receber **Lembrete**.
 _Avoid_: Favorito, interesse
 
+**Categoria seguida** (`FollowedCategory`):
+**Categoria** que uma pessoa do público escolheu no seu dispositivo para receber o **Resumo semanal**.
+_Avoid_: Interesse, assinatura
+
+**Inscrição de push** (`PushSubscription`):
+Autorização de um dispositivo para receber push notifications, com a **Cidade** e uma cópia dos seus **Eventos salvos** e **Categorias seguidas**.
+_Avoid_: Assinante, usuário
+
 **Lembrete** (`Reminder`):
 Push notification sobre um **Evento salvo**, enviada perto do início da sua próxima **Sessão**.
 _Avoid_: Alerta, aviso

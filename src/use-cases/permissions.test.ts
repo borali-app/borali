@@ -8,7 +8,8 @@ const DENIED = "42501";
 
 const tables = [
   "category", "city", "collected_post", "draft", "event", "event_category", "event_change", "event_producer",
-  "event_source", "format", "heartbeat", "member", "member_city", "producer", "rate_limit", "recurrence", "region",
+  "event_source", "format", "heartbeat", "member", "member_city", "producer", "push_subscription",
+  "push_subscription_category", "push_subscription_event", "rate_limit", "recurrence", "region",
   "session", "source_profile", "venue",
 ];
 

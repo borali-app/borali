@@ -32,4 +32,16 @@ describe("lineup", () => {
     ]);
     expect(normalizeLineup([])).toBeNull();
   });
+
+  it.each([
+    ["20h", "20:00"],
+    ["20H30", "20:30"],
+    ["9h05min", "09:05"],
+    ["20:00:00", "20:00"],
+    ["25h", null],
+    ["20", null],
+    ["20h às 22h", null],
+  ])("reads a time the extractor copied from the flyer: %s", (time, expected) => {
+    expect(normalizeLineup([{ time, name: "A" }])).toEqual([{ time: expected, name: "A" }]);
+  });
 });

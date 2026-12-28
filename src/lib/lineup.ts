@@ -17,11 +17,11 @@ export function formatLineup(lineup: LineupItem[] | null | undefined): string {
   return (lineup ?? []).map(({ time, name }) => (time ? `${time} ${name}` : name)).join("\n");
 }
 
-/** Drops empty names and times that are not HH:MM, as they may come from the extractor. */
+/** Drops empty names and unreadable times, as they may come from the extractor: "20:00", "20h" and "20h30" are read. */
 export function normalizeLineup(lineup: LineupItem[] | null): LineupItem[] | null {
   const items = (lineup ?? []).flatMap(({ time, name }): LineupItem[] => {
-    const [, hours, minutes] = /^(\d{1,2}):(\d{2})$/.exec(time?.trim() ?? "") ?? [];
-    return name.trim() ? [{ time: hours ? validTime(hours, minutes) : null, name: name.trim() }] : [];
+    const [, hours, minutes, minutesAfterH] = /^(\d{1,2})(?::(\d{2})(?::\d{2})?|\s*h\s*(\d{2})?(?:min)?)$/i.exec(time?.trim() ?? "") ?? [];
+    return name.trim() ? [{ time: hours ? validTime(hours, minutes ?? minutesAfterH ?? "00") : null, name: name.trim() }] : [];
   });
   return items.length > 0 ? items : null;
 }

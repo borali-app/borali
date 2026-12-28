@@ -94,11 +94,11 @@ Rules:
 - categories: zero or more of these: ${categories.join(", ")}.
 - venue: name of the place as it appears in the post, with the address if there is one; null if not informed.
 - title: as it appears in the post, in its original language.
-- description: short summary in Brazilian Portuguese, without making up information.
+- description: short summary in Brazilian Portuguese, without making up information. When the price depends on something (who pays, half price, batch, arrival time, buying in advance), end it with those conditions as in the post, e.g. "Mulheres: R$ 10 até as 21h."
 - isFree: true only if the post says entry is free, false if it gives a ticket price or a ticket sale; ignore any cover charge (couvert). null if not informed.
-- priceMin and priceMax: ticket prices in reais, as numbers. With a single price, priceMax is null. coverCharge: the cover charge (couvert artístico), never mixed with the ticket price.
+- priceMin and priceMax: lowest and highest ticket prices in reais, as numbers. Look for them in every image and in the caption, small print included. A price that only applies to some people or up to some time counts too: "Mulheres: R$ 10 até as 21h" is priceMin 10. "R$ 30 (meia) / R$ 60 (inteira)" is priceMin 30 and priceMax 60. With a single price, priceMax is null. Never leave out a price written in the post. coverCharge: the cover charge (couvert artístico), never mixed with the ticket price.
 - ticketUrl: link to buy or reserve tickets, only if a full URL is written in the post.
-- lineup: attractions in order, each with its time as HH:MM or null. null if the post does not list more than one attraction.
+- lineup: attractions in order of performance, each with its time as HH:MM ("20h" is 20:00, "20h30" is 20:30). Give every time written in the post, also for the first attraction, even when it is the same as the start of the session: "15h Ana, 19h Bia" is 15:00 Ana and 19:00 Bia. Use null only for an attraction without a time of its own; do not guess. lineup is null if the post does not list more than one attraction.
 - contact: phone, WhatsApp or e-mail for information, as written in the post.
 - ageRating, kidsArea, parking, accessibility and socials: use null when the post says nothing about them. socials are links or @ of mentioned profiles.
 - Do not make up data that is not in the images or in the caption.`;

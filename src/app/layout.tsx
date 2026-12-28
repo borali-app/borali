@@ -1,8 +1,10 @@
 import { SerwistProvider } from "@serwist/turbopack/react";
 import type { Metadata, Viewport } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import "./globals.css";
 import { OfflineNotice } from "./offline-notice";
+import { UsageCount } from "./usage-count";
 
 export const metadata: Metadata = {
   applicationName: "Borali",
@@ -25,7 +27,12 @@ export const viewport: Viewport = {
   themeColor: "#E8590C",
 };
 
+/** Not a secret: every visitor's browser sends it. */
+const UMAMI_WEBSITE_ID = "7e80096f-a7f0-443b-8f25-f0fd595a47d6";
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
+  // Development, tests and previews are not counted.
+  const website = process.env.VERCEL_ENV === "production" ? UMAMI_WEBSITE_ID : null;
   return (
     <html lang="pt-BR">
       <body>
@@ -33,8 +40,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <SerwistProvider swUrl="/serwist/sw.js" reloadOnOnline={false}>
           <Suspense>
             <OfflineNotice />
+            {website && <UsageCount website={website} />}
           </Suspense>
           {children}
+          <footer>
+            <Link href="/privacidade" prefetch={false}>
+              Política de privacidade
+            </Link>
+          </footer>
         </SerwistProvider>
       </body>
     </html>

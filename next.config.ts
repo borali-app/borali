@@ -4,6 +4,7 @@ import type { NextConfig } from "next";
 const isDev = process.env.NODE_ENV === "development";
 // The local Supabase Storage is on plain HTTP.
 const localSupabase = process.env.VERCEL ? "" : " http://127.0.0.1:* http://localhost:*";
+const UMAMI = "https://gateway.umami.is";
 const TURNSTILE = "https://challenges.cloudflare.com";
 
 // Inline scripts stay allowed: Next.js needs them, and a nonce does not work with pages prerendered at build time.
@@ -13,7 +14,7 @@ const contentSecurityPolicy = [
   "style-src 'self' 'unsafe-inline'",
   // A Curator may give the flyer by URL, from any site.
   `img-src 'self' data: blob: https:${localSupabase}`,
-  `connect-src 'self'${isDev ? " ws:" : ""}`,
+  `connect-src 'self' ${UMAMI}${isDev ? " ws:" : ""}`,
   `frame-src ${TURNSTILE}`,
   "worker-src 'self'",
   "object-src 'none'",

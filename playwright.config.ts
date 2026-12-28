@@ -23,6 +23,8 @@ export default defineConfig({
     // Tests never reach the real extractor or the real map.
     env: {
       GEMINI_API_KEY: "",
+      // Nor count visits in Umami.
+      VERCEL_ENV: "",
       GOOGLE_PLACES_API_KEY: "",
       // Only offered to the browser, which the tests replace.
       VAPID_PUBLIC_KEY: "test-vapid-key",

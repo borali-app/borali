@@ -4,7 +4,7 @@ import { createCity, createEvent } from "@/testing/test-agenda";
 import { fakeClock } from "@/testing/fake-clock";
 import { anonymousSupabase } from "@/testing/test-member";
 import { testSupabase } from "@/testing/test-supabase";
-import { InvalidSubscription, removePushSubscription, syncPushSubscription } from "./push-subscriptions";
+import { InvalidSubscription, removeInactiveSubscriptions, removePushSubscription, syncPushSubscription } from "./push-subscriptions";
 import { getFollowOptions, getSavedEvents } from "./saved-events";
 
 const supabase = testSupabase();
@@ -138,4 +138,25 @@ it("getSavedEvents brings the next ones by date, then those over, without those 
   ]);
   expect(events[0]).toMatchObject({ session: new Date("2031-06-01T23:00:00Z"), city: { timeZone: "America/Fortaleza" } });
   expect(await getSavedEvents({ supabase, clock, ids: "x" })).toEqual([]);
+});
+
+describe("removeInactiveSubscriptions", () => {
+  it("removes, with what it had, whoever has not been active for 90 days, and running again changes nothing", async () => {
+    // Long before the other tests' subscriptions, which must survive.
+    const active = async (day: string) => {
+      const { event, input, stored } = await setUp();
+      const { id } = await event("Show", "2031-06-01T23:00:00Z");
+      await syncPushSubscription({ supabase, clock: fakeClock(day), input: { ...input, savedEvents: [id] } });
+      return stored;
+    };
+    const forgotten = await active("2001-01-01T12:00:00Z");
+    const recent = await active("2001-01-03T12:00:00Z");
+    const now = fakeClock("2001-04-02T12:00:00Z");
+
+    expect((await removeInactiveSubscriptions({ supabase, clock: now })).removed).toBe(1);
+    expect(await forgotten()).toBeNull();
+    expect(await recent()).not.toBeNull();
+    expect((await removeInactiveSubscriptions({ supabase, clock: now })).removed).toBe(0);
+    await supabase.from("push_subscription").delete().lt("last_active_at", "2002-01-01");
+  });
 });

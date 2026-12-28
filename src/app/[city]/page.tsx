@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { getAgenda, listFilterOptions, type AgendaFilters, type AgendaSession } from "@/use-cases/get-agenda";
+import { listPublicCities } from "@/use-cases/cities";
 import { formatDateTime, formatVenue, statusLabel } from "@/lib/format";
 import { systemClock } from "@/lib/clock";
 import { serverSupabase } from "@/lib/server-supabase";
@@ -36,7 +37,10 @@ async function Agenda({ params, searchParams }: PageProps<"/[city]">) {
   const [{ city: slug }, query] = await Promise.all([params, searchParams]);
   const options = await listFilterOptions({ supabase: serverSupabase(), city: slug });
   const filters = readFilters(query, options);
-  const agenda = await fetchAgenda(slug, filters);
+  const [agenda, cities] = await Promise.all([
+    fetchAgenda(slug, filters),
+    listPublicCities({ supabase: serverSupabase() }),
+  ]);
   if (!agenda) notFound();
   const { city, sessions } = agenda;
   const today = sessions.filter((session) => session.isToday);
@@ -48,6 +52,12 @@ async function Agenda({ params, searchParams }: PageProps<"/[city]">) {
       <h1>Agenda cultural de {city.name}</h1>
       <p>
         <Link href={`/${city.slug}/salvos`}>Salvos</Link>
+        {cities.some((other) => other.slug !== city.slug) && (
+          <>
+            {" · "}
+            <Link href="/?trocar">Trocar de Cidade</Link>
+          </>
+        )}
       </p>
       <PushSync city={city.slug} />
       <KeepAgenda city={city.slug} />

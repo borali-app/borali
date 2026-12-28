@@ -44,7 +44,8 @@ it("a Curator changes only what the app needs, even in their own City", async ()
       .update({ collected_at: "2020-01-01" })
       .eq("id", post!.id),
     "delete a Post": supabase.from("collected_post").delete().eq("id", post!.id),
-    "change a City": supabase.from("city").update({ name: "X" }).eq("id", city.id),
+    "create a City": supabase.from("city").insert({ slug: "x", name: "X", time_zone: "America/Fortaleza" }),
+    "delete a City": supabase.from("city").delete().eq("id", city.id),
     "create a Category": supabase.from("category").insert({ name: "X" }),
     "see the heartbeats": supabase.from("heartbeat").select(),
     "rename an invite": supabase.from("member").update({ email: "x@exemplo.com" }).eq("email", email),

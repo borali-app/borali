@@ -7,9 +7,8 @@ const supabase = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SE
 });
 
 test("the public opens the Natal agenda, which works as a PWA", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/natal");
 
-  await expect(page).toHaveURL("/natal");
   await expect(page.getByRole("heading", { name: "Agenda cultural de Natal" })).toBeVisible();
 
   const manifest = await page.request.get("/manifest.webmanifest");

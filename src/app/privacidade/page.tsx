@@ -22,6 +22,7 @@ export default function Privacy() {
       <ul>
         <li>os Eventos que você salvou e as Categorias que você segue;</li>
         <li>cópias da agenda e dos Eventos salvos, para abrir sem internet;</li>
+        <li>a Cidade que você escolheu;</li>
         <li>registros técnicos, como o de que o app já foi instalado.</li>
       </ul>
       <p>
@@ -52,6 +53,10 @@ export default function Privacy() {
         <li>
           <strong>Proteção contra abusos:</strong> ao ativar ou usar as notificações, contamos os pedidos de cada endereço
           IP. Ele é guardado embaralhado, de um jeito que não permite lê-lo, e apagado em até dois dias.
+        </li>
+        <li>
+          <strong>Sugestão de Cidade:</strong> na página de escolha, sugerimos a Cidade mais próxima do lugar aproximado
+          que a hospedagem calcula pelo endereço IP. Esse lugar não é guardado, e não pedimos a localização do aparelho.
         </li>
         <li>
           <strong>Hospedagem:</strong> como em qualquer site, a Vercel, que hospeda o Borali, recebe o endereço IP e pode

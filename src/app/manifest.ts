@@ -6,7 +6,9 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "Borali",
     description: "Agenda cultural da sua cidade.",
     lang: "pt-BR",
-    start_url: "/natal",
+    // The start used to be /natal, which then identified the app: with another id, phones would take it for a new one.
+    id: "/natal",
+    start_url: "/",
     display: "standalone",
     background_color: "#ffffff",
     theme_color: "#E8590C",

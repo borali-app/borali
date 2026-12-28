@@ -3,7 +3,7 @@ import { createCity } from "@/testing/test-agenda";
 import { testEmail, signInAs, signedInMember, anonymousSupabase } from "@/testing/test-member";
 import { testSupabase } from "@/testing/test-supabase";
 import { PermissionDenied } from "./create-event";
-import { inviteMember, getMember, listMembers } from "./members";
+import { inviteMember, getMember, listMembers, OwnAccess, removeMember } from "./members";
 
 const admin = testSupabase();
 
@@ -69,6 +69,34 @@ describe("members", () => {
         invite: { email: testEmail(), role: "curator", cities: [city.slug] },
       }),
     ).rejects.toThrow(PermissionDenied);
+  });
+
+  it("the Admin removes a Curator's access, even with a session open", async () => {
+    const city = await createCity(admin);
+    const adminMember = await signedInMember(admin, { role: "admin" });
+    const curator = await signedInMember(admin, { cities: [city] });
+    const addProfile = async () =>
+      (await curator.supabase.from("source_profile").insert({ city_id: cityId, username: "x", state: "authorized" })).error;
+    const cityId = (await admin.from("city").select("id").eq("slug", city.slug).single()).data!.id;
+
+    await removeMember({ supabase: adminMember.supabase, email: curator.email });
+
+    expect(await getMember({ supabase: curator.supabase })).toBeNull();
+    expect((await addProfile())?.code).toBe("42501");
+  });
+
+  it("nobody removes or demotes themselves, and the Curator removes no one", async () => {
+    const city = await createCity(admin);
+    const adminMember = await signedInMember(admin, { role: "admin" });
+    const curator = await signedInMember(admin, { cities: [city] });
+
+    await expect(removeMember({ supabase: adminMember.supabase, email: adminMember.email })).rejects.toThrow(OwnAccess);
+    const demotion = { email: adminMember.email, role: "curator" as const, cities: [city.slug] };
+    await expect(inviteMember({ supabase: adminMember.supabase, invite: demotion })).rejects.toThrow(PermissionDenied);
+    for (const { email } of [adminMember, curator]) {
+      await expect(removeMember({ supabase: curator.supabase, email })).rejects.toThrow(PermissionDenied);
+    }
+    expect((await getMember({ supabase: adminMember.supabase }))?.role).toBe("admin");
   });
 
   it("the Admin changes the Cities of someone already invited", async () => {

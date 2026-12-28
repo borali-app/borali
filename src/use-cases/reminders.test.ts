@@ -68,6 +68,20 @@ describe("sendReminders", () => {
     expect(other.id).not.toBe(id);
   });
 
+  it("waits for 8:00 in each City's time zone", async () => {
+    const { date, at8 } = nextDay();
+    const city = await createCity(supabase);
+    await supabase.from("city").update({ time_zone: "America/Manaus" }).eq("slug", city.slug);
+    const { id } = await createEvent(supabase, { city, title: "Boi", sessions: [{ start: `${date}T23:00:00Z`, venue: "X" }] });
+    const device = await subscribe(city, [id]);
+    const sender = fakePushSender();
+
+    await sendReminders({ supabase, clock: at8, sender });
+    expect(sender.sent).toEqual([]);
+    await sendReminders({ supabase, clock: fakeClock(`${date}T12:00:00Z`), sender });
+    expect(sender.sent).toMatchObject([{ endpoint: device, message: { body: "Hoje, às 19:00 · X" } }]);
+  });
+
   it("moves along with the Session", async () => {
     const { date, next, at8 } = nextDay();
     const city = await createCity(supabase);

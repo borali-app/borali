@@ -71,3 +71,20 @@ type MemberRow = {
   role: Role;
   member_city: { city: { slug: string; name: string } }[];
 };
+
+export class OwnAccess extends Error {
+  constructor() {
+    super("Ninguém remove o próprio acesso. Peça a outro Admin.");
+  }
+}
+
+/** Takes effect at once: every permission comes from the invite, even with a session open. */
+export async function removeMember({ supabase, email }: { supabase: SupabaseClient; email: string }): Promise<void> {
+  const { data, error } = await supabase.from("member").delete().eq("email", email).select("email");
+  if (error) throw error.code === RLS_DENIED ? new PermissionDenied() : error;
+  if (data.length > 0) return;
+  const member = await getMember({ supabase });
+  if (member?.role !== "admin") throw new PermissionDenied();
+  // For an Admin only their own is refused; anyone else's was already gone.
+  if (member.email === email) throw new OwnAccess();
+}

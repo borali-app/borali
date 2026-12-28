@@ -19,8 +19,8 @@ type ClaimedReminder = {
 };
 
 /**
- * Sends the Reminders of the Sessions still to start today, in each City's time zone. Running again only sends what
- * is missing.
+ * Sends the Reminders of the Sessions still to start today, in the Cities where it is 8:00 or later. Running again only
+ * sends what is missing.
  */
 export function sendReminders({
   supabase,

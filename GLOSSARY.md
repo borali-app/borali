@@ -53,7 +53,7 @@ Pessoa autorizada a fazer **Revisão** e a gerenciar os **Perfis-fonte** nas **C
 _Avoid_: Moderador, revisor, admin
 
 **Admin** (`Admin`):
-Pessoa que gerencia a plataforma como um todo: **Cidades**, **Categorias** e **Curadores**.
+Pessoa que gerencia a plataforma como um todo: **Cidades** e suas **Regiões**, **Categorias**, **Formatos** e **Curadores**.
 _Avoid_: Superusuário, gestor, dono
 
 ## Público

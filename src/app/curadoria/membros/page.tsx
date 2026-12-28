@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { listMembers } from "@/use-cases/members";
 import { currentMember } from "@/lib/session";
 import { InviteForm } from "./invite-form";
+import { RemoveButton } from "./remove-button";
 
 export const metadata: Metadata = {
   title: "Curadores",
@@ -36,7 +37,8 @@ async function Invites() {
         {members.map((invited) => (
           <li key={invited.email}>
             {invited.email}: {invited.role === "admin" ? "Admin" : "Curador"}
-            {invited.cities.length > 0 && ` em ${invited.cities.map((city) => city.name).join(", ")}`}
+            {invited.cities.length > 0 && ` em ${invited.cities.map((city) => city.name).join(", ")}`}{" "}
+            {invited.email !== member.email && <RemoveButton email={invited.email} />}
           </li>
         ))}
       </ul>

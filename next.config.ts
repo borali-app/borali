@@ -28,6 +28,16 @@ const contentSecurityPolicy = [
 const serviceWorkerPolicy = `default-src 'self'; connect-src 'self' https:${localSupabase}; object-src 'none'`;
 
 const nextConfig: NextConfig = {
+  redirects: async () => [
+    {
+      // The address before the domain. The scheduled jobs may be called on it, and they do not follow redirects; nor
+      // may the service worker's script be one.
+      source: "/:path((?!api/|serwist/).*)",
+      has: [{ type: "host", value: "borali-pied\\.vercel\\.app" }],
+      destination: "https://www.eiborali.com.br/:path",
+      permanent: true,
+    },
+  ],
   headers: async () => [
     {
       source: "/:path*",

@@ -133,3 +133,16 @@ test("above the limit, a Curator gets no Venue search nor extraction", async ({ 
   await expect(page.getByText(/Muitas tentativas em pouco tempo/)).toBeVisible();
   expect((await supabase.from("collected_post").select("id").eq("instagram_id", code)).data).toEqual([]);
 });
+
+test("the old address leads to the same page on the domain, except for the scheduled jobs", async ({ request }) => {
+  const get = (path: string, host = "borali-pied.vercel.app") =>
+    request.get(path, { headers: { host }, maxRedirects: 0 });
+  for (const path of ["/", "/natal/eventos/4", "/natal?quando=hoje&categoria=circo"]) {
+    const response = await get(path);
+    expect(response.status()).toBe(308);
+    expect(response.headers().location).toBe(`https://www.eiborali.com.br${path}`);
+  }
+  expect((await get("/api/cron/send-reminders")).status()).toBe(401);
+  expect((await get("/serwist/sw.js")).status()).toBe(200);
+  expect((await get("/natal", "borali-git-x.vercel.app")).status()).toBe(200);
+});

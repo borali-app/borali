@@ -3,7 +3,7 @@ import { vapidKeys } from "@/lib/vapid";
 import type { PushSender } from "@/use-cases/push-delivery";
 
 /** What the push services see as the sender's contact. */
-const SUBJECT = `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL ?? "borali-pied.vercel.app"}`;
+const SUBJECT = `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL ?? "www.eiborali.com.br"}`;
 const TIMEOUT = 10_000;
 
 /** null without the VAPID keys. */

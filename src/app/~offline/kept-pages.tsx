@@ -8,7 +8,7 @@ import { readSavedDetails } from "@/lib/saved-details";
 export function KeptPages() {
   const path = useSyncExternalStore(() => () => {}, () => location.pathname, () => "");
   if (!path) return null;
-  const city = /^\/([a-z0-9-]+)/.exec(path)?.[1] ?? "natal";
+  const city = /^\/(?!privacidade)([a-z0-9-]+)/.exec(path)?.[1] ?? "natal";
   const events = readSavedDetails() ?? [];
   return (
     <>

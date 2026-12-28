@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
 import { PermissionDenied } from "./create-event";
 import { POST_IMAGES_LIMIT, UPLOAD_SIZE_LIMIT, type ImageStore, type Image } from "./images";
-import { normalizeProfile, ProfileUnavailable, type InstagramClient } from "./instagram";
+import { normalizeProfile, postedAt, ProfileUnavailable, type InstagramClient } from "./instagram";
 
 export class InvalidPost extends Error {}
 
@@ -68,7 +68,7 @@ export async function registerPostByLink({
   const posts = supabase.from("collected_post");
   const { data: post, error } = await (existing
     ? posts.update({ ...content, status: "pending" }).eq("id", existing.id).eq("status", "discarded")
-    : posts.insert({ city_id: city.id, instagram_id: code, ...content })
+    : posts.insert({ city_id: city.id, instagram_id: code, posted_at: postedAt(code)?.toISOString() ?? null, ...content })
   )
     .select("id")
     .maybeSingle();

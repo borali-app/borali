@@ -5,6 +5,9 @@ import { SAVED_EVENTS_LIMIT } from "@/lib/device-data";
 
 export class InvalidSubscription extends Error {}
 
+/** The device tells it is in use once a day, when Borali is open. The metrics' SQL counts the same period. */
+const INACTIVE_AFTER_MS = 90 * 24 * 60 * 60 * 1000;
+
 /**
  * The push services of the browsers. The server will send requests to this address, which comes from the visitor:
  * anything else could point to an internal one.
@@ -75,4 +78,20 @@ export async function removePushSubscription({
   if (!parsed.success) throw new InvalidSubscription("Invalid endpoint");
   const { error } = await supabase.from("push_subscription").delete().eq("endpoint", parsed.data);
   if (error) throw error;
+}
+
+/** As the privacy policy promises. Whoever comes back later is subscribed again by the next daily sync. */
+export async function removeInactiveSubscriptions({
+  supabase,
+  clock,
+}: {
+  supabase: SupabaseClient;
+  clock: Clock;
+}): Promise<{ removed: number }> {
+  const { count, error } = await supabase
+    .from("push_subscription")
+    .delete({ count: "exact" })
+    .lt("last_active_at", new Date(clock.now().getTime() - INACTIVE_AFTER_MS).toISOString());
+  if (error) throw error;
+  return { removed: count ?? 0 };
 }

@@ -7,6 +7,12 @@
       "path": "/api/cron/clean-images",
       "requestMethod": "GET"
     },
+    "clean-subscriptions": {
+      "schedule": "30 4 * * *",
+      "timezone": "America/Fortaleza",
+      "path": "/api/cron/clean-subscriptions",
+      "requestMethod": "GET"
+    },
     "generate-sessions": {
       "schedule": "0 5 * * *",
       "timezone": "America/Fortaleza",

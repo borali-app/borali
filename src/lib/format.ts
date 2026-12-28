@@ -28,6 +28,13 @@ export function formatEnd({ start, end }: { start: Date; end: Date | null }, tim
   }`;
 }
 
+/** "45 min", "5 h", "3 dias": only the size matters. */
+export function formatDuration(hours: number): string {
+  if (hours < 1) return `${Math.round(hours * 60)} min`;
+  if (hours < 48) return `${Math.round(hours)} h`;
+  return `${Math.round(hours / 24)} dias`;
+}
+
 export function formatVenue(venue: { name: string; municipality: string | null }): string {
   return venue.municipality ? `${venue.name}, ${venue.municipality}` : venue.name;
 }

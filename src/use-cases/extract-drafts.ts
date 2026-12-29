@@ -16,7 +16,7 @@ export const venueAccessibilityFeatures = [
   "Assentos reservados",
 ] as const;
 
-const wallTime = z
+export const wallTime = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/)
   .refine((value) => !Number.isNaN(Date.parse(`${value}:00Z`)) && new Date(`${value}:00Z`).toISOString().startsWith(value), {

@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useState, useTransition, type ReactNode } from "react";
+import { startTransition, useActionState, useState, useTransition, type FormEvent, type ReactNode } from "react";
 import type { VenueResults } from "@/use-cases/search-venues";
 import type { EventStatus } from "@/use-cases/get-agenda";
 import type { EventVenue } from "@/use-cases/create-event";
@@ -10,11 +10,11 @@ import type { Draft } from "@/use-cases/review";
 import { formatAgeRating, statusLabel } from "@/lib/format";
 import { formatLineup } from "@/lib/lineup";
 import { frequencyLabel } from "@/lib/recurrence";
-import { shrinkImages } from "../../shrink-images";
+import { shrinkImages } from "@/lib/shrink-images";
 import type { EventField } from "../read-event";
 import { findVenues, publishEvent, type EventFormState } from "./actions";
 
-export type InitialValues = Omit<Draft, "id" | "city" | "post"> & { producers?: { id: number }[] };
+export type InitialValues = Omit<Draft, "id" | "city" | "origin"> & { producers?: { id: number }[] };
 
 export type ProducerOption = { id: number; name: string; city: string };
 
@@ -22,9 +22,40 @@ export type ProducerOption = { id: number; name: string; city: string };
 export type CurrentEvent = {
   status: EventStatus;
   values: Record<EventField, string>;
-  /** Where a new flyer may come from: the Draft's Post or a file. */
-  flyer: "post" | "upload" | null;
+  /** Where a new flyer may come from: the Draft or a file. */
+  flyer: "draft" | "upload" | null;
 };
+
+/** Submits without clearing the fields, with the images shrunk. */
+export function useEventSubmit(action: (state: EventFormState, form: FormData) => Promise<EventFormState>) {
+  const [state, submit, submitting] = useActionState<EventFormState, FormData>(action, {});
+  const [imageError, setImageError] = useState<string>();
+  const [preparing, setPreparing] = useState(false);
+  const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    // Without the action prop, React does not clear the fields when the server returns an error.
+    event.preventDefault();
+    const input = new FormData(event.currentTarget);
+    setImageError(undefined);
+    const images = ["flyer-file", "layout"].flatMap((name) => {
+      const file = input.get(name);
+      return file instanceof File && file.size > 0 ? [{ name, file }] : [];
+    });
+    if (images.length > 0) {
+      setPreparing(true);
+      try {
+        const shrunk = await shrinkImages(images.map(({ file }) => file));
+        images.forEach(({ name }, index) => input.set(name, shrunk[index]));
+      } catch {
+        setImageError("Não consegui ler a imagem. Use JPG, PNG ou WebP.");
+        return;
+      } finally {
+        setPreparing(false);
+      }
+    }
+    startTransition(() => submit(input));
+  };
+  return { onSubmit, busy: preparing || submitting, error: imageError ?? state.error };
+}
 
 type Props = {
   cities: CuratedCity[];
@@ -53,41 +84,13 @@ export function EventForm({
   label = "Publicar Evento",
   current,
 }: Props) {
-  const [state, submit, submitting] = useActionState<EventFormState, FormData>(action ?? publishEvent, {});
-  const [imageError, setImageError] = useState<string>();
-  const [preparing, setPreparing] = useState(false);
-  const busy = preparing || submitting;
-  const error = imageError ?? state.error;
+  const { onSubmit, busy, error } = useEventSubmit(action ?? publishEvent);
   const [city, setCity] = useState(initialCity);
-  const initialSessions = initial?.sessions ?? [];
-  const [sessions, setSessions] = useState(initialSessions.length > 0 ? initialSessions.map((_, index) => index) : [0]);
 
   return (
     <form
       className="form"
-      onSubmit={async (event) => {
-        // Without the action prop, React does not clear the fields when the server returns an error.
-        event.preventDefault();
-        const input = new FormData(event.currentTarget);
-        setImageError(undefined);
-        const images = ["flyer-file", "layout"].flatMap((name) => {
-          const file = input.get(name);
-          return file instanceof File && file.size > 0 ? [{ name, file }] : [];
-        });
-        if (images.length > 0) {
-          setPreparing(true);
-          try {
-            const shrunk = await shrinkImages(images.map(({ file }) => file));
-            images.forEach(({ name }, index) => input.set(name, shrunk[index]));
-          } catch {
-            setImageError("Não consegui ler a imagem. Use JPG, PNG ou WebP.");
-            return;
-          } finally {
-            setPreparing(false);
-          }
-        }
-        startTransition(() => submit(input));
-      }}
+      onSubmit={onSubmit}
     >
       {cities.length > 1 ? (
         <label>
@@ -122,6 +125,52 @@ export function EventForm({
           <input name="image" type="url" />
         </label>
       )}
+      <Kinds formats={formats} categories={categories} initial={initial} current={current} />
+
+      <Field field="venue" name="o Local de todas as Sessões" current={current}>
+        <VenuePicker
+          key={city}
+          city={city}
+          regions={regionsByCity[city] ?? []}
+          initialVenue={initial?.venue ?? ""}
+        />
+      </Field>
+
+      <Field field="sessions" name="as Sessões" current={current}>
+        <Sessions
+          cityName={cities.find((c) => c.slug === city)?.name}
+          initial={initial?.sessions}
+          canRepeat={!current}
+        />
+      </Field>
+
+      <Field field="producers" name="os Produtores culturais" current={current}>
+        <ProducersPicker
+          key={city}
+          options={producers.filter((producer) => producer.city === city)}
+          initial={initial?.producers ?? []}
+        />
+      </Field>
+
+      <MoreFields initial={initial} current={current} />
+
+      {error && <p role="alert">{error}</p>}
+      <button type="submit" disabled={busy}>
+        {busy ? "Salvando…" : label}
+      </button>
+    </form>
+  );
+}
+
+/** The Format and the Categories. */
+export function Kinds({
+  formats,
+  categories,
+  initial,
+  current,
+}: Pick<Props, "formats" | "categories" | "initial" | "current">) {
+  return (
+    <>
       <Field field="format" name="o Formato" current={current}>
         <label>
           Formato
@@ -151,76 +200,63 @@ export function EventForm({
           ))}
         </fieldset>
       </Field>
+    </>
+  );
+}
 
-      <Field field="venue" name="o Local de todas as Sessões" current={current}>
-        <VenuePicker
-          key={city}
-          city={city}
-          regions={regionsByCity[city] ?? []}
-          initialVenue={initial?.venue ?? ""}
-        />
-      </Field>
-
-      <Field field="sessions" name="as Sessões" current={current}>
-        <fieldset>
-          <legend>Sessões (horário de {cities.find((c) => c.slug === city)?.name})</legend>
-          {sessions.map((key, index) => (
-            <div key={key} className="session">
-              <label>
-                Início da Sessão {index + 1}
-                <input name="start" type="datetime-local" required defaultValue={initialSessions[key]?.start} />
-              </label>
-              <label>
-                Fim (opcional)
-                <input name="end" type="datetime-local" defaultValue={initialSessions[key]?.end ?? undefined} />
-              </label>
-              {sessions.length > 1 && (
-                <button type="button" onClick={() => setSessions(sessions.filter((s) => s !== key))}>
-                  Remover Sessão {index + 1}
-                </button>
-              )}
-            </div>
-          ))}
-          <button type="button" onClick={() => setSessions([...sessions, Math.max(...sessions) + 1])}>
-            Adicionar Sessão
-          </button>
-          {!current && (
-            <>
-              <label>
-                Repetir a primeira Sessão
-                <select name="repeat" defaultValue="">
-                  <option value="">Não se repete</option>
-                  {Object.entries(frequencyLabel).map(([frequency, label]) => (
-                    <option key={frequency} value={frequency}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Repetir até (opcional)
-                <input name="repeat-until" type="date" />
-              </label>
-            </>
+export function Sessions({
+  cityName,
+  initial: initialSessions = [],
+  canRepeat = false,
+}: {
+  cityName?: string;
+  initial?: InitialValues["sessions"];
+  canRepeat?: boolean;
+}) {
+  const [sessions, setSessions] = useState(initialSessions.length > 0 ? initialSessions.map((_, index) => index) : [0]);
+  return (
+    <fieldset>
+      <legend>Sessões (horário de {cityName})</legend>
+      {sessions.map((key, index) => (
+        <div key={key} className="session">
+          <label>
+            Início da Sessão {index + 1}
+            <input name="start" type="datetime-local" required defaultValue={initialSessions[key]?.start} />
+          </label>
+          <label>
+            Fim (opcional)
+            <input name="end" type="datetime-local" defaultValue={initialSessions[key]?.end ?? undefined} />
+          </label>
+          {sessions.length > 1 && (
+            <button type="button" onClick={() => setSessions(sessions.filter((s) => s !== key))}>
+              Remover Sessão {index + 1}
+            </button>
           )}
-        </fieldset>
-      </Field>
-
-      <Field field="producers" name="os Produtores culturais" current={current}>
-        <ProducersPicker
-          key={city}
-          options={producers.filter((producer) => producer.city === city)}
-          initial={initial?.producers ?? []}
-        />
-      </Field>
-
-      <OptionalFields initial={initial} current={current} />
-
-      {error && <p role="alert">{error}</p>}
-      <button type="submit" disabled={busy}>
-        {busy ? "Salvando…" : label}
+        </div>
+      ))}
+      <button type="button" onClick={() => setSessions([...sessions, Math.max(...sessions) + 1])}>
+        Adicionar Sessão
       </button>
-    </form>
+      {canRepeat && (
+        <>
+          <label>
+            Repetir a primeira Sessão
+            <select name="repeat" defaultValue="">
+              <option value="">Não se repete</option>
+              {Object.entries(frequencyLabel).map(([frequency, label]) => (
+                <option key={frequency} value={frequency}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Repetir até (opcional)
+            <input name="repeat-until" type="date" />
+          </label>
+        </>
+      )}
+    </fieldset>
   );
 }
 
@@ -284,7 +320,7 @@ function EventOnlyChanges({ current }: { current: CurrentEvent }) {
           </select>
         </label>
       </Change>
-      {current.flyer === "post" && <Change field="flyer" name="a imagem para o flyer deste post" />}
+      {current.flyer === "draft" && <Change field="flyer" name="a imagem para o flyer deste Rascunho" />}
       {current.flyer === "upload" && (
         <Change field="image" name="a imagem do Evento">
           <label>
@@ -299,8 +335,17 @@ function EventOnlyChanges({ current }: { current: CurrentEvent }) {
 
 const yesOrNo = (value?: boolean | null) => (value == null ? "" : value ? "yes" : "no");
 
-/** Empty means "not informed". */
-function OptionalFields({ initial, current }: { initial?: InitialValues; current?: CurrentEvent }) {
+/** Empty means "not informed", which is not an answer for whoever sends their own Event (`mustInform`). */
+export function MoreFields({
+  initial,
+  current,
+  mustInform = false,
+}: {
+  initial?: Partial<InitialValues>;
+  current?: CurrentEvent;
+  mustInform?: boolean;
+}) {
+  const notInformed = mustInform ? "Escolha" : "Não informado";
   return (
     <>
       <Field field="price" name="o preço do ingresso" current={current}>
@@ -308,8 +353,8 @@ function OptionalFields({ initial, current }: { initial?: InitialValues; current
           <legend>Ingresso (sem contar o couvert)</legend>
           <label>
             Gratuito
-            <select name="is-free" defaultValue={yesOrNo(initial?.isFree)}>
-              <option value="">Não informado</option>
+            <select name="is-free" required={mustInform} defaultValue={yesOrNo(initial?.isFree)}>
+              <option value="">{notInformed}</option>
               <option value="yes">Sim</option>
               <option value="no">Não</option>
             </select>
@@ -347,8 +392,8 @@ function OptionalFields({ initial, current }: { initial?: InitialValues; current
       <Field field="ageRating" name="a classificação indicativa" current={current}>
         <label>
           Classificação indicativa
-          <select name="ageRating" defaultValue={initial?.ageRating ?? ""}>
-            <option value="">Não informado</option>
+          <select name="ageRating" required={mustInform} defaultValue={initial?.ageRating ?? ""}>
+            <option value="">{notInformed}</option>
             {ageRatings.map((ageRating) => (
               <option key={ageRating} value={ageRating}>
                 {formatAgeRating(ageRating)}
@@ -360,8 +405,8 @@ function OptionalFields({ initial, current }: { initial?: InitialValues; current
       <Field field="kidsArea" name="o espaço kids" current={current}>
         <label>
           Espaço kids
-          <select name="kids-area" defaultValue={yesOrNo(initial?.kidsArea)}>
-            <option value="">Não informado</option>
+          <select name="kids-area" required={mustInform} defaultValue={yesOrNo(initial?.kidsArea)}>
+            <option value="">{notInformed}</option>
             <option value="yes">Sim</option>
             <option value="no">Não</option>
           </select>
@@ -385,7 +430,7 @@ function OptionalFields({ initial, current }: { initial?: InitialValues; current
       </Field>
       <Field field="accessibility" name="a Acessibilidade do Evento" current={current}>
         <fieldset>
-          <legend>Acessibilidade do Evento (nada marcado: não informado)</legend>
+          <legend>Acessibilidade do Evento {mustInform ? "(marque ao menos uma opção)" : "(nada marcado: não informado)"}</legend>
           {accessibilityFeatures.map((feature) => (
             <label key={feature} className="option">
               <input
@@ -397,6 +442,11 @@ function OptionalFields({ initial, current }: { initial?: InitialValues; current
               {feature}
             </label>
           ))}
+          {mustInform && (
+            <label className="option">
+              <input type="checkbox" name="accessibility-none" value="yes" /> Nenhum destes recursos
+            </label>
+          )}
         </fieldset>
       </Field>
       <Field field="contact" name="o contato" current={current}>
@@ -407,8 +457,8 @@ function OptionalFields({ initial, current }: { initial?: InitialValues; current
       </Field>
       <Field field="socials" name="as redes" current={current}>
         <label>
-          Redes (uma por linha; vazio: não informado)
-          <textarea name="socials" rows={2} defaultValue={initial?.socials?.join("\n")} />
+          Redes (uma por linha{mustInform ? ", ao menos uma" : "; vazio: não informado"})
+          <textarea name="socials" rows={2} required={mustInform} defaultValue={initial?.socials?.join("\n")} />
         </label>
       </Field>
     </>
@@ -475,7 +525,7 @@ function VenuePicker({ city, regions, initialVenue }: { city: string; regions: s
         {searching ? "Buscando…" : "Buscar"}
       </button>
       {result && !hasSearched && (
-        <p>Este nome veio do post. Clique em “Buscar” para achar o Local com endereço e mapa.</p>
+        <p>Este nome veio do Rascunho. Clique em “Buscar” para achar o Local com endereço e mapa.</p>
       )}
       {result?.refused && <p role="alert">{result.refused}</p>}
       {result?.mapFailed && (

@@ -47,8 +47,8 @@ export type EventInput = {
 export const RLS_DENIED = "42501";
 
 export class PermissionDenied extends Error {
-  constructor() {
-    super("Você não tem permissão para curar esta Cidade.");
+  constructor(message = "Você não tem permissão para curar esta Cidade.") {
+    super(message);
   }
 }
 

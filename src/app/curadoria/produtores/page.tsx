@@ -41,6 +41,7 @@ async function ProducerList({ searchParams }: Pick<PageProps<"/curadoria/produto
             <li key={producer.id}>
               <Link href={`/curadoria/produtores/${producer.id}`}>{producer.name}</Link>
               {producer.company && ` · ${producer.company}`}
+              {producer.verified && " · verificado"}
             </li>
           ))}
         </ul>

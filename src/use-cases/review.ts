@@ -15,7 +15,7 @@ export type QueuedDraft = {
   title: string;
   firstSession: string | null;
   sessions: DraftSession[];
-  profile: string;
+  origin: { type: "post"; profile: string } | { type: "submission"; producer: string };
 };
 
 type DraftSession = { start: string; end: string | null };
@@ -29,6 +29,18 @@ export function isDraftOver({ sessions }: Pick<QueuedDraft, "sessions">, now: st
     return start.endsWith("T00:00") ? start.slice(0, 10) < now.slice(0, 10) : start < now;
   });
 }
+
+/** Where the Draft came from, and who the Event credits. */
+export type DraftOrigin =
+  /** The image the Draft came from is the first. */
+  | { type: "post"; profile: string; link: string | null; caption: string | null; imageUrls: string[] }
+  | {
+      type: "submission";
+      producer: { id: number; name: string };
+      submittedAt: Date;
+      imageUrls: string[];
+      layoutUrl: string | null;
+    };
 
 export type Draft = {
   id: number;
@@ -51,8 +63,7 @@ export type Draft = {
   contact: string | null;
   accessibility: AccessibilityFeature[] | null;
   socials: string[] | null;
-  /** The image the Draft came from is the first. */
-  post: { profile: string; link: string | null; caption: string | null; imageUrls: string[] };
+  origin: DraftOrigin;
 };
 
 export type ListedPost = {
@@ -86,7 +97,14 @@ type DraftRow = {
   accessibility: AccessibilityFeature[] | null;
   socials: string[] | null;
   city: { slug: string };
-  collected_post: { profile: string; link: string | null; caption: string | null; images: string[] };
+  /** Either this or the submission. */
+  collected_post: { profile: string; link: string | null; caption: string | null; images: string[] } | null;
+  submission: {
+    submitted_at: string;
+    images: string[];
+    layout_image: string | null;
+    producer: { id: number; name: string };
+  } | null;
   image_index: number;
 };
 
@@ -100,10 +118,10 @@ export async function listReviewQueue({
 }): Promise<QueuedDraft[]> {
   const { data, error } = await supabase
     .from("draft")
-    .select("id, title, sessions, collected_post(profile), city!inner(slug)")
+    .select("id, title, sessions, collected_post(profile), submission(producer(name)), city!inner(slug)")
     .eq("city.slug", city)
     .order("id")
-    .overrideTypes<Pick<DraftRow, "id" | "title" | "sessions" | "collected_post">[], { merge: false }>();
+    .overrideTypes<Pick<DraftRow, "id" | "title" | "sessions" | "collected_post" | "submission">[], { merge: false }>();
   if (error) throw error;
   return data
     .map((row) => ({
@@ -111,7 +129,9 @@ export async function listReviewQueue({
       title: row.title,
       firstSession: row.sessions.map((session) => session.start).sort()[0] ?? null,
       sessions: row.sessions,
-      profile: row.collected_post.profile,
+      origin: row.submission
+        ? { type: "submission" as const, producer: row.submission.producer.name }
+        : { type: "post" as const, profile: row.collected_post!.profile },
     }))
     .sort((a, b) => (a.firstSession ?? "\uffff").localeCompare(b.firstSession ?? "\uffff"));
 }
@@ -128,16 +148,13 @@ export async function getDraft({
   const { data, error } = await supabase
     .from("draft")
     .select(
-      "id, title, description, format, categories, venue_text, sessions, age_rating, kids_area, is_free, price_min, price_max, cover_charge, ticket_url, lineup, parking, contact, accessibility, socials, image_index, city(slug), collected_post(profile, link, caption, images)",
+      "id, title, description, format, categories, venue_text, sessions, age_rating, kids_area, is_free, price_min, price_max, cover_charge, ticket_url, lineup, parking, contact, accessibility, socials, image_index, city(slug), collected_post(profile, link, caption, images), submission(submitted_at, images, layout_image, producer(id, name))",
     )
     .eq("id", id)
     .maybeSingle()
     .overrideTypes<DraftRow, { merge: false }>();
   if (error) throw error;
   if (!data) return null;
-  const post = data.collected_post;
-  const flyer = flyerOf(post.images, data.image_index);
-  const images = flyer ? [flyer, ...post.images.filter((path) => path !== flyer)] : [];
   return {
     id: data.id,
     city: data.city.slug,
@@ -159,13 +176,26 @@ export async function getDraft({
     contact: data.contact,
     accessibility: data.accessibility,
     socials: data.socials,
-    post: {
-      profile: post.profile,
-      link: post.link,
-      caption: post.caption,
-      imageUrls: await Promise.all(images.map((path) => imageStore.postImageUrl(path))),
-    },
+    origin: await draftOrigin(imageStore, data),
   };
+}
+
+async function draftOrigin(imageStore: ImageStore, draft: DraftRow): Promise<DraftOrigin> {
+  const urls = (paths: string[]) => Promise.all(paths.map((path) => imageStore.postImageUrl(path)));
+  if (draft.submission) {
+    const { producer, submitted_at, images, layout_image } = draft.submission;
+    return {
+      type: "submission",
+      producer,
+      submittedAt: new Date(submitted_at),
+      imageUrls: await urls(images),
+      layoutUrl: layout_image && (await imageStore.postImageUrl(layout_image)),
+    };
+  }
+  const { profile, link, caption, images } = draft.collected_post!;
+  const flyer = flyerOf(images, draft.image_index);
+  const ordered = flyer ? [flyer, ...images.filter((path) => path !== flyer)] : [];
+  return { type: "post", profile, link, caption, imageUrls: await urls(ordered) };
 }
 
 export async function listPosts({
@@ -215,21 +245,25 @@ export async function approveDraft({
   id: number;
   input: Omit<EventInput, "imageUrl">;
 }): Promise<{ id: number }> {
-  const { postId, images, flyer } = await draftPost(supabase, id);
+  const { flyer, layout, ...reviewed } = await draftImages(supabase, id);
+  const layoutUrl = !input.layoutImage && layout ? await imageStore.publishFlyer(layout) : undefined;
   const imageUrl = flyer ? await imageStore.publishFlyer(flyer) : null;
   const event = await withImages({ supabase, imageStore, city: input.city, images: { layout: input.layoutImage } }, async (urls) => {
     const { data, error } = await supabase.rpc("approve_draft", {
       draft_id: id,
-      input: await buildEventPayload(supabase, { ...input, imageUrl, layoutImageUrl: urls.layout }),
+      input: await buildEventPayload(supabase, { ...input, imageUrl, layoutImageUrl: layoutUrl ?? urls.layout }),
     });
     if (error) throw reviewError(error);
     return data as number;
   });
-  await deleteReviewedImages({ supabase, imageStore, postId, images });
+  await deleteReviewedImages({ supabase, imageStore, ...reviewed });
   return { id: event };
 }
 
-/** The Draft repeats an already published Event: the Post becomes one more source of it, and nothing else changes. */
+/**
+ * The Draft repeats an already published Event: the Post becomes one more source of it, or whoever sent it one more of
+ * its Producers, and nothing else changes.
+ */
 export async function approveAsDuplicate({
   supabase,
   imageStore,
@@ -241,10 +275,10 @@ export async function approveAsDuplicate({
   id: number;
   eventId: number;
 }): Promise<void> {
-  const { postId, images } = await draftPost(supabase, id);
+  const reviewed = await draftImages(supabase, id);
   const { error } = await supabase.rpc("approve_as_duplicate", { draft_id: id, target_event: eventId });
   if (error) throw reviewError(error);
-  await deleteReviewedImages({ supabase, imageStore, postId, images });
+  await deleteReviewedImages({ supabase, imageStore, ...reviewed });
 }
 
 export type EventChanges = Partial<Omit<EventInput, "city" | "imageUrl">> & {
@@ -253,7 +287,7 @@ export type EventChanges = Partial<Omit<EventInput, "city" | "imageUrl">> & {
   flyer?: boolean;
 };
 
-/** Applies to the published Event only the changes the Curator chose, and credits the Post. */
+/** Applies to the published Event only the changes the Curator chose, and credits the Draft's origin. */
 export async function approveAsUpdate({
   supabase,
   imageStore,
@@ -269,35 +303,46 @@ export async function approveAsUpdate({
   eventId: number;
   changes: EventChanges;
 }): Promise<void> {
-  const { postId, images, flyer } = await draftPost(supabase, id);
+  const { flyer, layout, ...reviewed } = await draftImages(supabase, id);
+  const layoutUrl = fields.layoutImage === null && layout ? await imageStore.publishFlyer(layout) : undefined;
   const imageUrl = useFlyer && flyer ? await imageStore.publishFlyer(flyer) : undefined;
   await withImages({ supabase, imageStore, city, images: { layout: fields.layoutImage } }, async (urls) => {
     const { error } = await supabase.rpc("approve_as_update", {
       draft_id: id,
       target_event: eventId,
-      changes: { ...(await buildEventPayload(supabase, { ...fields, city, imageUrl, layoutImageUrl: urls.layout })), status },
+      changes: { ...(await buildEventPayload(supabase, { ...fields, city, imageUrl, layoutImageUrl: layoutUrl ?? urls.layout })), status },
     });
     if (error) throw reviewError(error);
   });
-  await deleteReviewedImages({ supabase, imageStore, postId, images });
+  await deleteReviewedImages({ supabase, imageStore, ...reviewed });
+}
+
+export class MissingReason extends Error {
+  constructor() {
+    super("Escreva o motivo da recusa: o Produtor cultural vai lê-lo.");
+  }
 }
 
 export async function rejectDraft({
   supabase,
   imageStore,
   id,
+  reason = "",
 }: {
   supabase: SupabaseClient;
   imageStore: ImageStore;
   id: number;
+  /** For the Producer who sent it. */
+  reason?: string;
 }): Promise<void> {
-  const { postId, images } = await draftPost(supabase, id);
-  const { error } = await supabase.rpc("reject_draft", { draft_id: id });
+  const reviewed = await draftImages(supabase, id);
+  if (reviewed.postId === null && !reason.trim()) throw new MissingReason();
+  const { error } = await supabase.rpc("reject_draft", { draft_id: id, reason: reason.trim() || null });
   if (error) throw reviewError(error);
-  await deleteReviewedImages({ supabase, imageStore, postId, images });
+  await deleteReviewedImages({ supabase, imageStore, ...reviewed });
 }
 
-/** Rejects them all at once, skipping those already reviewed. Returns how many were rejected. */
+/** Rejects them all at once, skipping those already reviewed and those sent by Producers, which need a reason. Returns how many were rejected. */
 export async function rejectDrafts({
   supabase,
   imageStore,
@@ -312,6 +357,7 @@ export async function rejectDrafts({
     .from("draft")
     .select("post_id, collected_post(images)")
     .in("id", ids)
+    .not("post_id", "is", null)
     .overrideTypes<{ post_id: number; collected_post: { images: string[] } }[], { merge: false }>();
   if (draftsError) throw draftsError;
   const imagesOf = new Map(drafts.map((draft) => [draft.post_id, draft.collected_post.images]));
@@ -324,37 +370,53 @@ export async function rejectDrafts({
   return rejected;
 }
 
-async function draftPost(
+type ReviewedImages = {
+  /** null for a submission, which has a single Draft. */
+  postId: number | null;
+  /** All of them, the layout included. */
+  images: string[];
+};
+
+async function draftImages(
   supabase: SupabaseClient,
   id: number,
-): Promise<{ postId: number; images: string[]; flyer: string | null }> {
+): Promise<ReviewedImages & { flyer: string | null; layout: string | null }> {
   const { data, error } = await supabase
     .from("draft")
-    .select("post_id, image_index, collected_post(images)")
+    .select("post_id, image_index, collected_post(images), submission(images, layout_image)")
     .eq("id", id)
     .maybeSingle()
-    .overrideTypes<{ post_id: number; image_index: number; collected_post: { images: string[] } }, { merge: false }>();
+    .overrideTypes<
+      {
+        post_id: number | null;
+        image_index: number;
+        collected_post: { images: string[] } | null;
+        submission: { images: string[]; layout_image: string | null } | null;
+      },
+      { merge: false }
+    >();
   if (error) throw error;
   if (!data) throw new DraftNotFound();
-  const { images } = data.collected_post;
-  return { postId: data.post_id, images, flyer: flyerOf(images, data.image_index) };
+  const { images, layout_image: layout = null } = data.submission ?? { images: data.collected_post!.images };
+  return {
+    postId: data.post_id,
+    images: layout ? [...images, layout] : images,
+    flyer: flyerOf(images, data.image_index),
+    layout,
+  };
 }
 
 const flyerOf = (images: string[], index: number): string | null => images[index] ?? images[0] ?? null;
 
-/** Once the last Draft is reviewed, the Post's images are no longer read: approved Events have a public copy. */
+/** Once the last Draft is reviewed, the origin's images are no longer read: approved Events have a public copy. */
 async function deleteReviewedImages({
   supabase,
   imageStore,
   postId,
   images,
-}: {
-  supabase: SupabaseClient;
-  imageStore: ImageStore;
-  postId: number;
-  images: string[];
-}) {
+}: { supabase: SupabaseClient; imageStore: ImageStore } & ReviewedImages) {
   if (images.length === 0) return;
+  if (postId === null) return imageStore.deletePostImages(images);
   const { count, error } = await supabase
     .from("draft")
     .select("id", { count: "exact", head: true })

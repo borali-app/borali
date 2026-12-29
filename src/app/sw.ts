@@ -17,7 +17,7 @@ const WEEK_SECONDS = 7 * 24 * 60 * 60;
 const PAGE_TIMEOUT_SECONDS = 6;
 
 const isPage = (request: Request, sameOrigin: boolean) => sameOrigin && request.mode === "navigate";
-const isAgenda = (url: URL) => /^\/(?!privacidade)[^/~]+\/?$/.test(url.pathname);
+const isAgenda = (url: URL) => /^\/(?!(?:privacidade|termos)\/?$)[^/~]+\/?$/.test(url.pathname);
 
 /** Looks also among the saved pages and, for an agenda with filters, for the one without; tells how old it is. */
 const offlineCopy: SerwistPlugin = {

@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Clock } from "@/lib/clock";
+import { PermissionDenied } from "./create-event";
 import type { EventStatus } from "./get-agenda";
 import { nextOrLast, notOverAt } from "./past-events";
 
@@ -10,7 +11,12 @@ export type ProducerInput = {
   socials: string[] | null;
 };
 
-export type Producer = ProducerInput & { id: number; city: string };
+export type Producer = ProducerInput & {
+  id: number;
+  city: string;
+  /** Trusted by a Curator: publishes without a Review. */
+  verified: boolean;
+};
 
 /** One of those who put on an Event: a saved Producer of the City or one to create together with it. */
 export type EventProducer = { type: "saved"; id: number } | ({ type: "new" } & ProducerInput);
@@ -41,8 +47,8 @@ const clean = ({ name, company, socials }: ProducerInput): ProducerInput => ({
   socials: socials?.length ? socials : null,
 });
 
-const columns = "id, name, company, socials, city!inner(slug)";
-type ProducerRow = ProducerInput & { id: number; city: { slug: string } };
+const columns = "id, name, company, socials, verified, city!inner(slug)";
+type ProducerRow = ProducerInput & { id: number; verified: boolean; city: { slug: string } };
 const toProducer = ({ city, ...producer }: ProducerRow): Producer => ({ ...producer, city: city.slug });
 
 /** With the Curator's session, only the Producers of their Cities show up. */
@@ -96,6 +102,21 @@ export async function updateProducer({
   return { city: data[0].city.slug };
 }
 
+/** Only a Curator of the City. Takes effect on the next submission; Events already published stay. */
+export async function setProducerVerified({
+  supabase,
+  id,
+  verified,
+}: {
+  supabase: SupabaseClient;
+  id: number;
+  verified: boolean;
+}): Promise<void> {
+  const { error } = await supabase.rpc("set_producer_verified", { target_producer: id, trusted: verified });
+  if (error?.code === "42501") throw new PermissionDenied();
+  if (error) throw error;
+}
+
 export type ProducerEvent = {
   id: number;
   title: string;
@@ -106,7 +127,7 @@ export type ProducerEvent = {
   isPaused: boolean;
 };
 
-export type ProducerPage = Omit<Producer, "city"> & {
+export type ProducerPage = Omit<Producer, "city" | "verified"> & {
   city: { slug: string; name: string; timeZone: string };
   /** By next Session. */
   upcoming: ProducerEvent[];

@@ -1,6 +1,29 @@
-import type { Draft } from "@/use-cases/review";
+import type { DraftOrigin } from "@/use-cases/review";
 
-export function OriginalPost({ post }: { post: Draft["post"] }) {
+/** What the Curator compares the Draft with. */
+export function Origin({ origin }: { origin: DraftOrigin }) {
+  return origin.type === "post" ? <OriginalPost post={origin} /> : <OriginalSubmission submission={origin} />;
+}
+
+function OriginalSubmission({ submission }: { submission: Extract<DraftOrigin, { type: "submission" }> }) {
+  return (
+    <section aria-label="Envio de Produtor">
+      <p>Enviado pelo Produtor cultural {submission.producer.name}.</p>
+      {submission.imageUrls.map((url) => (
+        <PostImage key={url} url={url} alt="Flyer enviado" />
+      ))}
+      {submission.imageUrls.length === 0 && <p>Sem flyer.</p>}
+      {submission.layoutUrl && (
+        <>
+          <p>Layout do local enviado. Vai para o Evento se você não anexar outro:</p>
+          <PostImage url={submission.layoutUrl} alt="Layout do local enviado" />
+        </>
+      )}
+    </section>
+  );
+}
+
+function OriginalPost({ post }: { post: Extract<DraftOrigin, { type: "post" }> }) {
   const [flyer, ...others] = post.imageUrls;
   return (
     <section aria-label="Post original">

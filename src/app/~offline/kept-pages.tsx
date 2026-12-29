@@ -8,7 +8,7 @@ import { readSavedDetails } from "@/lib/saved-details";
 /** Shown at the address that could not be opened. Plain links: these pages come whole from their copies. */
 export function KeptPages() {
   const path = useSyncExternalStore(() => () => {}, () => location.pathname, () => "");
-  const city = /^\/(?!privacidade)([a-z0-9-]+)/.exec(path)?.[1] ?? (path ? readChosenCity() : null);
+  const city = /^\/(?!(?:privacidade|termos)$)([a-z0-9-]+)/.exec(path)?.[1] ?? (path ? readChosenCity() : null);
   const isStart = path === "/" && city !== null;
   // The installed app starts there.
   useEffect(() => {

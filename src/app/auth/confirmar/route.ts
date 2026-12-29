@@ -1,6 +1,8 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import { userSupabase } from "@/lib/session";
+import { getMember } from "@/use-cases/members";
+import { listOwnProducers } from "@/use-cases/producer-accounts";
 
 export async function GET(request: NextRequest) {
   const query = request.nextUrl.searchParams;
@@ -17,5 +19,7 @@ export async function GET(request: NextRequest) {
       ? await supabase.auth.verifyOtp({ token_hash: tokenHash, type: query.get("type") as EmailOtpType })
       : { error: new Error("missing code") };
 
-  return redirectTo(error ? "/entrar?erro=link" : "/curadoria");
+  if (error) return redirectTo("/entrar?erro=link");
+  const isProducer = !(await getMember({ supabase })) && (await listOwnProducers({ supabase })).length > 0;
+  return redirectTo(isProducer ? "/produtor" : "/curadoria");
 }

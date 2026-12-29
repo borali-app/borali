@@ -42,7 +42,7 @@ const serwist = new Serwist({
   runtimeCaching: [
     {
       // Screens of signed-in members are not cached: they would outlive "Sair".
-      matcher: ({ url, sameOrigin }) => sameOrigin && /^\/(curadoria|entrar|auth)(\/|$)/.test(url.pathname),
+      matcher: ({ url, sameOrigin }) => sameOrigin && /^\/(curadoria|produtor|entrar|auth)(\/|$)/.test(url.pathname),
       handler: new NetworkOnly(),
     },
     {

@@ -2,13 +2,18 @@
 
 import { startTransition, useActionState } from "react";
 import type { Producer } from "@/use-cases/producers";
-import { saveProducer, type ProducerFormState } from "../actions";
 
-export function ProducerForm({ producer }: { producer: Producer }) {
-  const [state, submit, submitting] = useActionState<ProducerFormState, FormData>(
-    saveProducer.bind(null, producer.id),
-    {},
-  );
+export type ProducerFormState = { error?: string };
+
+/** The same for the Curator and for the Producer's own account: only where it goes after saving differs. */
+export function ProducerForm({
+  producer,
+  save,
+}: {
+  producer: Producer;
+  save: (state: ProducerFormState, form: FormData) => Promise<ProducerFormState>;
+}) {
+  const [state, submit, submitting] = useActionState<ProducerFormState, FormData>(save, {});
   return (
     <form
       className="form"

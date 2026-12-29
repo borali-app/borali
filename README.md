@@ -7,12 +7,11 @@ Agregador de agendas culturais por cidade (começando por Natal/RN), em PWA com 
 - **Stack**: Next.js (App Router, TypeScript) + Serwist para PWA/service worker; Supabase (Postgres, auth, storage); Vercel, com jobs no Vercel Schedules; Web Push (VAPID) ([ADR 0002](./docs/adr/0002-nextjs-com-serwist.md)). Tudo em plano gratuito no início ([ADR 0005](./docs/adr/0005-planos-gratuitos-no-inicio.md)).
 - **Cidade**: abrange a região metropolitana (Natal inclui Parnamirim, São Gonçalo do Amarante, Macaíba, Extremoz); Local guarda o município real; um Evento pertence a uma única Cidade.
 - **Coleta**: Instagram Graph API (Business Discovery), uma vez por dia; "colar link" manual como fallback; sem scraping ([ADR 0001](./docs/adr/0001-coleta-via-business-discovery-sem-scraping.md)).
-- **Mapa Cultural de Natal** (Cadastro cultural da Funcarte): entra no MVP se a Funcarte liberar acesso à API a tempo, sem bloquear o lançamento. Eventos viram Rascunhos (com Revisão e deduplicação); Espaços viram Locais pré-cadastrados, sincronizados periodicamente e corrigíveis pelo Curador; Agentes não geram páginas em massa: a página de Produtor é criada ao associar o Agente a um Evento, e o ID do Agente serve para a verificação.
-- **Origem do Rascunho**: Post coletado, Envio de Produtor ou Importação do Cadastro cultural; o crédito no Evento segue a origem (Perfil-fonte, Produtor ou Mapa Cultural de Natal).
+- **Origem do Rascunho**: Post coletado ou, na fase 2, Envio de Produtor; o crédito no Evento segue a origem (Perfil-fonte ou Produtor).
 - **Extração**: LLM com visão lê todas as imagens do post (carrossel inclusive; vídeos ficam de fora) + legenda e gera Rascunhos; um Post coletado pode gerar vários, cada um com a imagem de onde saiu.
 - **Deduplicação de coleta**: Posts coletados indexados pelo ID do Instagram com status `pending | processed | discarded`; coleta ignora IDs já vistos.
-- **Revisão**: obrigatória para tudo, exceto Eventos e edições de Produtor verificado, publicados direto e moderados depois ([ADR 0004](./docs/adr/0004-produtor-verificado-publica-sem-revisao.md)). Curador aprova como novo Evento, duplicata ou Atualização, ou rejeita. Rascunho rejeitado é apagado; o Post fica `discarded` com dados mínimos, e a coleta não o traz de volta; o Curador pode colar o link de novo.
-- **Papéis**: Admin (global: Cidades e Regiões, Categorias, Formatos, Curadores); Curador (por Cidade: Revisão e Perfis-fonte); Produtor cultural (fase 2; cadastro com nome, e-mail, telefone, CPF, CNPJ opcional e registro cultural opcional, que torna Produtor verificado); público sem conta. Login de Curador, Admin e Produtor: Google (principal, sem custo de e-mail) e magic link como alternativa para quem não tem conta Google.
+- **Revisão**: obrigatória para tudo; a exceção para Produtor verificado está suspensa ([ADR 0004](./docs/adr/0004-produtor-verificado-publica-sem-revisao.md)). Curador aprova como novo Evento, duplicata ou Atualização, ou rejeita. Rascunho rejeitado é apagado; o Post fica `discarded` com dados mínimos, e a coleta não o traz de volta; o Curador pode colar o link de novo.
+- **Papéis**: Admin (global: Cidades e Regiões, Categorias, Formatos, Curadores); Curador (por Cidade: Revisão e Perfis-fonte); Produtor cultural (fase 2; cadastro com nome, e-mail, telefone, CPF, CNPJ opcional); público sem conta. Login de Curador, Admin e Produtor: Google (principal, sem custo de e-mail) e magic link como alternativa para quem não tem conta Google.
 - **Evento**: uma ou mais Sessões; Local via busca em mapa (Google Places) com fallback para texto livre; uma ou mais Categorias e exatamente um Formato, de listas globais; Status Confirmado/Adiado/Cancelado; encerrado sai da agenda e só é listado no arquivo do Curador e na página do Produtor, mas o link continua abrindo; as imagens dele são apagadas após 7 dias.
 - **Campos do Evento**: título, descrição (inclui serviços extras), imagem/banner (JPG/PNG/WebP, ≤ 5 MB, ≥ 1080 px de largura; recomendado 1080×1350; cópia no nosso storage), gratuito sim/não + valor mínimo e máximo opcional, couvert artístico, link de ingresso, link de origem / redes sociais, Produtor cultural.
 - **Obrigatoriedade**: campos obrigatórios valem no formulário do produtor; Rascunhos do Instagram aceitam "não informado" e o Curador completa.
@@ -26,17 +25,12 @@ Agregador de agendas culturais por cidade (começando por Natal/RN), em PWA com 
 - **Acessibilidade do Local**: acesso sem degraus/rampa, elevador, banheiro acessível, vagas PCD, piso tátil, assentos reservados; cadastrada no Local e exibida/filtrada junto com a do Evento. Ambas aceitam "não informado". "Como chegar" abre Google Maps, Uber e 99 a partir do Local.
 - **Categorias** (linguagem, uma ou mais): Música, Teatro, Dança, Comédia, Circo, Artes plásticas, Fotografia, Desenho, HQ, Audiovisual/Cinema, Literatura, Artesanato, Gastronomia, Games, Tecnologias digitais, Cultura Black, Indígena e quilombola, Manifestação religiosa, Carnaval, Museus e galerias, Educação, Empreendedorismo, Agricultura familiar.
 - **Formatos** (exatamente um): Show, Festival, Feira, Exposição, Festa, Sarau, Oficina, Congresso/Seminário, Outro.
-- **Edição pelo produtor**: gera Atualização que passa pela Revisão (exceto Produtor verificado).
+- **Edição pelo produtor**: gera Atualização que passa pela Revisão.
 - **Escopo**: só pt-BR; MVP cobre os "Deve ter" da pesquisa, sem conta do público; sem monetização no MVP (destaque pago previsto depois).
 - **LGPD**: política de privacidade desde o lançamento; inscrições de push inativas há 90 dias são apagadas; métricas sem cookies (Umami Cloud).
 - **Métricas do MVP**: Eventos publicados/semana; tempo médio post → publicação; instalações do PWA e inscrições de push ativas.
 
-## Pendentes
-
-- Qual é o "registro na prefeitura" usado para verificar Produtores (hipótese: ID de Agente no [Mapa Cultural de Natal](https://mapacultural.natal.rn.gov.br), da Funcarte; confirmar com a Funcarte e se a API pode ser usada para validação automática).
-- Contato com a Funcarte para liberar a API do Mapa Cultural (bloqueia requisições automáticas hoje).
-
-Fora de escopo: compra de ingresso, caronas, espaço de dúvidas, avaliação de eventos, lista de presença para produtores.
+Fora de escopo: integração com o Mapa Cultural de Natal, compra de ingresso, caronas, espaço de dúvidas, avaliação de eventos, lista de presença para produtores.
 
 ## Próximas fases
 

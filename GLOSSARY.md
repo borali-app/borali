@@ -18,10 +18,6 @@ _Avoid_: Fonte, conta, página, perfil de agenda
 Publicação de um **Perfil-fonte**, identificada pelo seu ID no Instagram e coletada uma única vez; pode dar origem a zero, um ou vários **Rascunhos**.
 _Avoid_: Entrada, item, publicação
 
-**Cadastro cultural** (`CulturalRegistry`):
-Base pública de agentes, espaços e eventos culturais mantida pelo poder público de uma **Cidade** (em Natal, o Mapa Cultural de Natal, da Funcarte); serve para verificar **Produtores culturais**, pré-cadastrar **Locais** e importar **Rascunhos**.
-_Avoid_: Registro na prefeitura, mapa, base oficial
-
 **Produtor cultural** (`Producer`):
 Pessoa ou organização que realiza eventos, com página própria que reúne seus **Eventos**; numa segunda fase, reivindica essa página com uma conta para enviar e acompanhar seus **Rascunhos**.
 _Avoid_: Organizador, promotor, artista
@@ -29,7 +25,7 @@ _Avoid_: Organizador, promotor, artista
 ## Revisão
 
 **Produtor verificado** (`VerifiedProducer`):
-**Produtor cultural** cujo registro no **Cadastro cultural** da **Cidade** foi validado; seus **Eventos** e **Atualizações** são publicados sem **Revisão**, podendo ser retirados do ar por um **Curador** depois.
+**Produtor cultural** de confiança, cujos **Eventos** e **Atualizações** seriam publicados sem **Revisão**. Ideia suspensa (ADR 0004): hoje nenhum **Produtor cultural** é verificado.
 _Avoid_: Produtor aprovado, produtor oficial, parceiro
 
 **Rascunho** (`Draft`):
@@ -37,11 +33,11 @@ Candidato a **Evento**, com uma **Origem do Rascunho**, aguardando **Revisão**.
 _Avoid_: Entrada, sugestão, pendente
 
 **Origem do Rascunho** (`DraftOrigin`):
-De onde veio um **Rascunho**: Post coletado, Envio de Produtor ou Importação do **Cadastro cultural**; determina quem recebe o crédito no **Evento**.
+De onde veio um **Rascunho**: Post coletado ou, numa segunda fase, Envio de Produtor; determina quem recebe o crédito no **Evento**.
 _Avoid_: Fonte, canal, procedência
 
 **Revisão** (`Review`):
-Etapa humana em que um **Curador** corrige um **Rascunho** e o aprova (como novo **Evento**, duplicata de um **Evento** existente ou **Atualização**) ou o rejeita. Obrigatória para todo **Rascunho**, exceto os de **Produtor verificado**.
+Etapa humana em que um **Curador** corrige um **Rascunho** e o aprova (como novo **Evento**, duplicata de um **Evento** existente ou **Atualização**) ou o rejeita. Obrigatória para todo **Rascunho**.
 _Avoid_: Moderação, curadoria, aprovação
 
 **Atualização** (`Update`):
@@ -75,7 +71,7 @@ Subdivisão de uma **Cidade** usada para filtrar **Eventos**, derivada do **Loca
 _Avoid_: Zona, bairro, área
 
 **Local** (`Venue`):
-Lugar confirmado por busca em mapa (nome, endereço, município, coordenadas), pertencente a uma **Cidade** e reaproveitado entre **Sessões**; pode vir pré-cadastrado do **Cadastro cultural**. Quando não é encontrado, a **Sessão** guarda o local em texto livre até um **Curador** convertê-lo em **Local**.
+Lugar confirmado por busca em mapa (nome, endereço, município, coordenadas), pertencente a uma **Cidade** e reaproveitado entre **Sessões**. Quando não é encontrado, a **Sessão** guarda o local em texto livre até um **Curador** convertê-lo em **Local**.
 _Avoid_: Venue, espaço, endereço
 
 **Status do Evento** (`EventStatus`):

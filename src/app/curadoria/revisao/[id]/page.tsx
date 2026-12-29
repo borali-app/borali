@@ -11,7 +11,7 @@ import { currentMember } from "@/lib/session";
 import { serverSupabase } from "@/lib/server-supabase";
 import { EventForm } from "../../eventos/novo/event-form";
 import { approve, approveDuplicate, reject } from "../actions";
-import { OriginalPost } from "./original-post";
+import { Origin } from "./origin";
 
 export const metadata: Metadata = {
   title: "Revisar Rascunho",
@@ -44,7 +44,7 @@ async function Review({ params, searchParams }: Props) {
   const city = member.cities.find((c) => c.slug === draft.city);
   if (!city) notFound();
 
-  const { evento: searched } = await searchParams;
+  const { evento: searched, motivo: missingReason } = await searchParams;
   const search = typeof searched === "string" ? searched : "";
   const [suggested, searchResults, zone, formats, categories, regions] = await Promise.all([
     suggestDuplicates({ supabase, draftId: draft.id }),
@@ -56,7 +56,8 @@ async function Review({ params, searchParams }: Props) {
   ]);
   for (const { error } of [zone, formats, categories, regions]) if (error) throw error;
   const producers = await listProducers({ supabase, city: city.slug });
-  const { post, ...values } = draft;
+  const { origin, ...values } = draft;
+  const sentBy = origin.type === "submission" ? [origin.producer] : undefined;
 
   return (
     <>
@@ -64,7 +65,7 @@ async function Review({ params, searchParams }: Props) {
         <Link href={`/curadoria/revisao?cidade=${city.slug}`}>Voltar para a fila de {city.name}</Link>
       </p>
       <div className="review">
-        <OriginalPost post={post} />
+        <Origin origin={origin} />
         <section aria-label="Rascunho">
           <AlreadyPublished
             draft={draft}
@@ -80,11 +81,18 @@ async function Review({ params, searchParams }: Props) {
             categories={categories.data!.map((category) => category.name)}
             regionsByCity={{ [city.slug]: regions.data!.map((region) => region.name) }}
             producers={producers}
-            initial={values}
+            initial={{ ...values, producers: sentBy }}
             action={approve.bind(null, draft.id)}
             label="Aprovar como novo Evento"
           />
-          <form action={reject.bind(null, draft.id, city.slug)}>
+          <form action={reject.bind(null, draft.id, city.slug)} className="form">
+            {sentBy && (
+              <label>
+                Motivo da recusa (o Produtor vai ler)
+                <textarea name="reason" rows={3} required maxLength={1000} />
+              </label>
+            )}
+            {missingReason && <p role="alert">Escreva o motivo da recusa.</p>}
             <button type="submit">Rejeitar Rascunho</button>
           </form>
         </section>

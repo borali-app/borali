@@ -29,7 +29,7 @@ _Avoid_: Usuário, login, perfil
 ## Revisão
 
 **Produtor verificado** (`VerifiedProducer`):
-**Produtor cultural** de confiança, cujos **Eventos** e **Atualizações** seriam publicados sem **Revisão**. Ideia suspensa (ADR 0004): hoje nenhum **Produtor cultural** é verificado.
+**Produtor cultural** que um **Curador** da **Cidade** marcou como de confiança: os **Eventos** que ele envia são publicados sem **Revisão** (ADR 0004).
 _Avoid_: Produtor aprovado, produtor oficial, parceiro
 
 **Rascunho** (`Draft`):
@@ -37,11 +37,15 @@ Candidato a **Evento**, com uma **Origem do Rascunho**, aguardando **Revisão**.
 _Avoid_: Entrada, sugestão, pendente
 
 **Origem do Rascunho** (`DraftOrigin`):
-De onde veio um **Rascunho**: Post coletado ou, numa segunda fase, Envio de Produtor; determina quem recebe o crédito no **Evento**.
+De onde veio um **Rascunho**: **Post coletado** ou **Envio de Produtor**; determina quem recebe o crédito no **Evento**.
 _Avoid_: Fonte, canal, procedência
 
+**Envio de Produtor** (`Submission`):
+**Evento** que uma **Conta de Produtor** manda, com aceite dos termos de uso; vira um **Rascunho** e termina no ar ou recusado, com o motivo. O de um **Produtor verificado** vai direto ao ar.
+_Avoid_: Solicitação, cadastro, inscrição
+
 **Revisão** (`Review`):
-Etapa humana em que um **Curador** corrige um **Rascunho** e o aprova (como novo **Evento**, duplicata de um **Evento** existente ou **Atualização**) ou o rejeita. Obrigatória para todo **Rascunho**.
+Etapa humana em que um **Curador** corrige um **Rascunho** e o aprova (como novo **Evento**, duplicata de um **Evento** existente ou **Atualização**) ou o rejeita. Obrigatória para todo **Rascunho**, menos os de **Produtor verificado**.
 _Avoid_: Moderação, curadoria, aprovação
 
 **Atualização** (`Update`):

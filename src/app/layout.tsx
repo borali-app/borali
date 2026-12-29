@@ -46,6 +46,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <footer>
             <Link href="/privacidade" prefetch={false}>
               Política de privacidade
+            </Link>{" "}
+            ·{" "}
+            <Link href="/termos" prefetch={false}>
+              Termos de uso
             </Link>
           </footer>
         </SerwistProvider>

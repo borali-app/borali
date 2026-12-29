@@ -8,6 +8,8 @@ const HOUR = 60 * MINUTE;
 const limits = {
   /** Gemini and Instagram: pasting a post link and extracting again. */
   extraction: { max: 30, seconds: HOUR },
+  /** Events sent by a Producer account. */
+  submission: { max: 20, seconds: 24 * HOUR },
   /** Google Places. */
   venueSearch: { max: 60, seconds: HOUR },
   /**

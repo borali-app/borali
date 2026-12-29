@@ -2,6 +2,7 @@ import { createHmac } from "node:crypto";
 import { headers } from "next/headers";
 import { PermissionDenied } from "@/use-cases/create-event";
 import { getMember } from "@/use-cases/members";
+import { listOwnProducers } from "@/use-cases/producer-accounts";
 import { enforceRateLimit, type LimitedAction } from "@/use-cases/rate-limit";
 import { systemClock } from "./clock";
 import { serverSupabase } from "./server-supabase";
@@ -12,6 +13,15 @@ export async function limitMember(action: LimitedAction): Promise<void> {
   const member = await getMember({ supabase: await userSupabase() });
   if (!member) throw new PermissionDenied();
   await limit(action, member.email);
+}
+
+/** Limits the action per account of a Producer, and denies it to anyone else. */
+export async function limitProducerAccount(action: LimitedAction): Promise<void> {
+  const supabase = await userSupabase();
+  const [producers, { data }] = await Promise.all([listOwnProducers({ supabase }), supabase.auth.getClaims()]);
+  const email = data?.claims.email?.toLowerCase();
+  if (!email || producers.length === 0) throw new PermissionDenied("Sua conta não cuida de nenhuma página.");
+  await limit(action, email);
 }
 
 /** Limits the action per IP. */

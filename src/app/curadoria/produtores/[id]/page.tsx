@@ -8,6 +8,7 @@ import { ProducerForm } from "@/app/producer-form";
 import { listProducerAccounts } from "@/use-cases/producer-accounts";
 import { saveProducer } from "../actions";
 import { Accounts } from "./accounts";
+import { Verification } from "./verification";
 
 export const metadata: Metadata = {
   title: "Editar Produtor cultural",
@@ -40,6 +41,7 @@ async function Form({ params }: Pick<PageProps<"/curadoria/produtores/[id]">, "p
       </p>
       <ProducerForm producer={producer} save={saveProducer.bind(null, producer.id)} />
       <Accounts producerId={producer.id} emails={emails} />
+      <Verification producerId={producer.id} verified={producer.verified} />
     </>
   );
 }

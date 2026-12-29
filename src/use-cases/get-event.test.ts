@@ -73,6 +73,7 @@ describe("getEvent", () => {
       accessibility: null,
       socials: null,
       sources: [],
+      submittedBy: [],
     });
   });
 

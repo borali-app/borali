@@ -87,7 +87,7 @@ describe("pasting a post link", () => {
     });
     const queue = await listReviewQueue({ supabase, city: city.slug });
     expect(queue).toEqual([
-      { id: expect.any(Number), title: "Forró na Ribeira", firstSession: "2026-12-20T20:00", sessions: [{ start: "2026-12-20T20:00", end: null }], profile: "agendanatal" },
+      { id: expect.any(Number), title: "Forró na Ribeira", firstSession: "2026-12-20T20:00", sessions: [{ start: "2026-12-20T20:00", end: null }], origin: { type: "post", profile: "agendanatal" } },
     ]);
     expect(await getDraft({ supabase, imageStore, id: queue[0].id })).toEqual({
       id: queue[0].id,
@@ -110,7 +110,8 @@ describe("pasting a post link", () => {
       contact: null,
       accessibility: null,
       socials: null,
-      post: {
+      origin: {
+        type: "post",
         profile: "agendanatal",
         link: link.split("?")[0],
         caption: "Forró sábado!",
@@ -392,7 +393,7 @@ describe("pasting a post link", () => {
     const [cover, second, third] = data!.images.map((path: string) => `https://posts.exemplo/${path}`);
     const queue = await listReviewQueue({ supabase, city: city.slug });
     const imagesOf = async (title: string) =>
-      (await getDraft({ supabase, imageStore, id: queue.find((draft) => draft.title === title)!.id }))!.post.imageUrls;
+      (await getDraft({ supabase, imageStore, id: queue.find((draft) => draft.title === title)!.id }))!.origin.imageUrls;
     expect(await imagesOf("A")).toEqual([third, cover, second]);
     // An image that does not exist falls back to the cover.
     expect(await imagesOf("B")).toEqual([cover, second, third]);

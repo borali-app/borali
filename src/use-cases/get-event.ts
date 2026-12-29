@@ -46,6 +46,8 @@ export type EventDetails = {
   socials: string[] | null;
   /** Credited profiles, with the link to the post the Event came from. */
   sources: { profile: string; link: string | null }[];
+  /** Credited Producers, who sent the Event themselves. */
+  submittedBy: { id: number; name: string }[];
 };
 
 type EventRow = {
@@ -80,6 +82,7 @@ type EventRow = {
   accessibility: AccessibilityFeature[] | null;
   socials: string[] | null;
   event_source: { collected_post: { profile: string; link: string | null } }[];
+  submission: { producer: { id: number; name: string } }[];
 };
 
 /** For the public: an Event taken down is as good as missing. */
@@ -111,7 +114,7 @@ async function fetchEvent(supabase: SupabaseClient, id: number): Promise<EventDe
   const { data, error } = await supabase
     .from("event")
     .select(
-      "id, unpublished_at, title, description, image_url, status, city!inner(slug, name, time_zone), format(name), category(name), session(starts_at, ends_at, venue_text, venue(id, name, municipality, address, latitude, longitude, google_place_id, accessibility)), recurrence(frequency, start_day, start_time, end_time, until, paused), event_producer(producer(id, name, company)), age_rating, kids_area, is_free, price_min, price_max, cover_charge, ticket_url, lineup, parking, contact, layout_image_url, accessibility, socials, event_source(collected_post(profile, link))",
+      "id, unpublished_at, title, description, image_url, status, city!inner(slug, name, time_zone), format(name), category(name), session(starts_at, ends_at, venue_text, venue(id, name, municipality, address, latitude, longitude, google_place_id, accessibility)), recurrence(frequency, start_day, start_time, end_time, until, paused), event_producer(producer(id, name, company)), age_rating, kids_area, is_free, price_min, price_max, cover_charge, ticket_url, lineup, parking, contact, layout_image_url, accessibility, socials, event_source(collected_post(profile, link)), submission(producer(id, name))",
     )
     .eq("id", id)
     .order("starts_at", { referencedTable: "session" })
@@ -153,6 +156,7 @@ async function fetchEvent(supabase: SupabaseClient, id: number): Promise<EventDe
     accessibility: data.accessibility,
     socials: data.socials,
     sources: data.event_source.map(({ collected_post }) => collected_post),
+    submittedBy: [...new Map(data.submission.map(({ producer }) => [producer.id, producer])).values()],
   };
 }
 

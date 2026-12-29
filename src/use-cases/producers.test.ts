@@ -57,7 +57,7 @@ describe("an Event's Producer", () => {
     const [producer] = await listProducers({ supabase, city: city.slug });
     expect(producer).toEqual({
       id: expect.any(Number),
-      city: city.slug,
+      verified: false, city: city.slug,
       name: "Coco de Roda",
       company: "Zambê Produções",
       socials: ["@coco"],
@@ -197,7 +197,7 @@ describe("updateProducer", () => {
 
     expect(await getProducer({ supabase, id: producer.id })).toEqual({
       id: producer.id,
-      city: city.slug,
+      verified: false, city: city.slug,
       name: "Coco Novo",
       company: null,
       socials: null,

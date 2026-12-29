@@ -12,7 +12,7 @@ import { serverSupabase } from "@/lib/server-supabase";
 import { describeEvent } from "../../../../eventos/describe-event";
 import { EventForm } from "../../../../eventos/novo/event-form";
 import { approveUpdate } from "../../../actions";
-import { OriginalPost } from "../../original-post";
+import { Origin } from "../../origin";
 
 export const metadata: Metadata = {
   title: "Atualizar Evento",
@@ -53,7 +53,7 @@ async function UpdateReview({ params }: Pick<Props, "params">) {
   ]);
   for (const { error } of [formats, categories, regions]) if (error) throw error;
   const producers = await listProducers({ supabase, city: city.slug });
-  const { post, ...values } = draft;
+  const { origin, ...values } = draft;
 
   return (
     <>
@@ -61,7 +61,7 @@ async function UpdateReview({ params }: Pick<Props, "params">) {
         <Link href={`/curadoria/revisao/${draft.id}`}>Voltar para o Rascunho</Link>
       </p>
       <div className="review">
-        <OriginalPost post={post} />
+        <Origin origin={origin} />
         <section aria-label="Atualização">
           <h2>{event.title}</h2>
           <p>Marque o que muda no Evento. Os campos já vêm com o que diz o Rascunho, e o que não for marcado fica como está.</p>
@@ -73,7 +73,7 @@ async function UpdateReview({ params }: Pick<Props, "params">) {
             regionsByCity={{ [city.slug]: regions.data!.map((region) => region.name) }}
             producers={producers}
             initial={{ ...values, producers: event.producers, sessions: mergeSessions(event.sessions, draft.sessions, event.city.timeZone) }}
-            current={describeEvent(event, post.imageUrls.length > 0 ? "post" : null)}
+            current={describeEvent(event, origin.imageUrls.length > 0 ? "draft" : null)}
             action={approveUpdate.bind(null, draft.id, city.slug, event.id)}
             label="Aplicar Atualização"
           />

@@ -67,10 +67,10 @@ export async function listOwnProducers({ supabase }: { supabase: SupabaseClient 
   if (!email) return [];
   const { data, error } = await supabase
     .from("producer")
-    .select("id, name, company, socials, city!inner(slug), producer_account!inner(email)")
+    .select("id, name, company, socials, verified, city!inner(slug), producer_account!inner(email)")
     .eq("producer_account.email", email)
     .order("name")
     .overrideTypes<(Omit<Producer, "city"> & { city: { slug: string } })[], { merge: false }>();
   if (error) throw error;
-  return data.map(({ id, name, company, socials, city }) => ({ id, name, company, socials, city: city.slug }));
+  return data.map(({ id, name, company, socials, verified, city }) => ({ id, name, company, socials, verified, city: city.slug }));
 }

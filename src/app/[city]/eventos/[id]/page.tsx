@@ -183,6 +183,7 @@ async function EventArticle({ params }: Pick<Props, "params">) {
           ))}
         </p>
       )}
+      {event.submittedBy.length > 0 && <p>Enviado por: {event.submittedBy.map(({ name }) => name).join(", ")}</p>}
     </article>
   );
 }

@@ -9,6 +9,7 @@ import {
   approveAsDuplicate,
   approveDraft,
   DraftNotFound,
+  MissingReason,
   rejectDraft,
   rejectDrafts,
 } from "@/use-cases/review";
@@ -86,10 +87,12 @@ export async function approveUpdate(
   redirect(await eventPath(city, eventId));
 }
 
-export async function reject(id: number, city: string): Promise<void> {
+export async function reject(id: number, city: string, form: FormData): Promise<void> {
+  const reason = String(form.get("reason") ?? "").slice(0, 1000);
   try {
-    await rejectDraft({ supabase: await userSupabase(), imageStore: supabaseImageStore(serverSupabase()), id });
+    await rejectDraft({ supabase: await userSupabase(), imageStore: supabaseImageStore(serverSupabase()), id, reason });
   } catch (error) {
+    if (error instanceof MissingReason) redirect(`/curadoria/revisao/${id}?motivo=falta`);
     if (!(error instanceof DraftNotFound)) throw error;
   }
   redirect(`/curadoria/revisao?cidade=${city}`);

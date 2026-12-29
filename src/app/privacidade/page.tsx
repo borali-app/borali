@@ -12,7 +12,7 @@ export default function Privacy() {
   return (
     <main>
       <h1>Política de privacidade</h1>
-      <p>Última atualização: 28 de dezembro de 2026.</p>
+      <p>Última atualização: 29 de dezembro de 2026.</p>
       <p>
         O Borali é uma agenda cultural aberta: dá para usar tudo sem conta e sem informar quem você é. Não vendemos dados,
         não mostramos anúncios e não usamos cookies de rastreamento.
@@ -83,6 +83,12 @@ export default function Privacy() {
         Quem cuida da agenda ou da página de um Produtor cultural entra, por convite, com e-mail ou com a conta Google. Guardamos o e-mail, o nome e a foto que o Google
         informa, as Cidades ou páginas de que a pessoa cuida e um cookie que mantém a sessão aberta. A tela de entrada usa o Turnstile,
         da Cloudflare, para barrar robôs. O acesso é apagado a pedido.
+      </p>
+
+      <p>
+        Quando um Produtor cultural envia um Evento, guardamos também o e-mail de quem enviou, a data e a versão dos{" "}
+        <Link href="/termos">termos de uso</Link> aceita. O e-mail não aparece para o público. As imagens ficam em área
+        privada até a Revisão; se o envio é recusado, elas são apagadas.
       </p>
 
       <h2>Quem processa os dados</h2>

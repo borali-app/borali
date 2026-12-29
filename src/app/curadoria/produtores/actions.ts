@@ -6,7 +6,7 @@ import type { ProducerFormState } from "@/app/producer-form";
 import { userSupabase } from "@/lib/session";
 import { PermissionDenied } from "@/use-cases/create-event";
 import { InvalidAccount, inviteProducerAccount, removeProducerAccount } from "@/use-cases/producer-accounts";
-import { InvalidProducer, ProducerNotFound, updateProducer } from "@/use-cases/producers";
+import { InvalidProducer, ProducerNotFound, setProducerVerified, updateProducer } from "@/use-cases/producers";
 import { readProducer } from "./read-producer";
 
 export async function saveProducer(id: number, _: ProducerFormState, form: FormData): Promise<ProducerFormState> {
@@ -43,6 +43,18 @@ export async function removeAccount(producerId: number, email: string): Promise<
     if (error instanceof PermissionDenied) return { error: error.message };
     console.error(error);
     return { error: "Não foi possível remover o acesso." };
+  }
+  refresh();
+  return {};
+}
+
+export async function verifyProducer(id: number, verified: boolean): Promise<{ error?: string }> {
+  try {
+    await setProducerVerified({ supabase: await userSupabase(), id, verified: verified === true });
+  } catch (error) {
+    if (error instanceof PermissionDenied) return { error: error.message };
+    console.error(error);
+    return { error: "Não foi possível mudar a verificação." };
   }
   refresh();
   return {};

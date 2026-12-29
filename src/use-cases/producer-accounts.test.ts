@@ -35,7 +35,7 @@ describe("Producer accounts", () => {
     const { city, curator, own, other, email, account } = await setUp();
     expect(await listProducerAccounts({ supabase: curator, producerId: own })).toEqual([email]);
     expect(await listOwnProducers({ supabase: account })).toEqual([
-      { id: own, name: "Coco de Roda", company: null, socials: null, city: city.slug },
+      { id: own, name: "Coco de Roda", company: null, socials: null, verified: false, city: city.slug },
     ]);
 
     const input = { name: "Coco Novo", company: "Zambê", socials: ["@coco"] };

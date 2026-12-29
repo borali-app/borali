@@ -19,8 +19,12 @@ Publicação de um **Perfil-fonte**, identificada pelo seu ID no Instagram e col
 _Avoid_: Entrada, item, publicação
 
 **Produtor cultural** (`Producer`):
-Pessoa ou organização que realiza eventos, com página própria que reúne seus **Eventos**; numa segunda fase, reivindica essa página com uma conta para enviar e acompanhar seus **Rascunhos**.
+Pessoa ou organização que realiza eventos, com página própria que reúne seus **Eventos**; quem cuida dela tem uma **Conta de Produtor**.
 _Avoid_: Organizador, promotor, artista
+
+**Conta de Produtor** (`ProducerAccount`):
+E-mail convidado por um **Curador** para cuidar da página de um **Produtor cultural**: entra e edita os dados da página, sem acesso à Curadoria. Uma página pode ter várias, e uma pessoa pode cuidar de várias páginas.
+_Avoid_: Usuário, login, perfil
 
 ## Revisão
 

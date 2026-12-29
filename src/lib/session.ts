@@ -4,6 +4,8 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { getMember, type Member } from "@/use-cases/members";
+import { listOwnProducers } from "@/use-cases/producer-accounts";
+import type { Producer } from "@/use-cases/producers";
 
 export function supabaseConfig(): { url: string; key: string } {
   const url = process.env.SUPABASE_URL;
@@ -39,6 +41,13 @@ export async function currentMember(): Promise<{ supabase: SupabaseClient; membe
   const member = await getMember({ supabase });
   if (!member) redirect("/entrar?erro=sem-acesso");
   return { supabase, member };
+}
+
+/** The Producers whose pages the signed-in person takes care of: at least one. */
+export async function currentProducers(): Promise<Producer[]> {
+  const producers = await listOwnProducers({ supabase: await userSupabase() });
+  if (producers.length === 0) redirect("/entrar?erro=sem-acesso");
+  return producers;
 }
 
 export async function requestOrigin(): Promise<string> {

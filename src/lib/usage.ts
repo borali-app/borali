@@ -2,8 +2,8 @@
 const ENDPOINT = "https://gateway.umami.is/api/send";
 const INSTALL_COUNTED_KEY = "borali:install-counted";
 
-/** Screens of Curators and Admins, and the offline page, are not counted. */
-export const isCounted = (pathname: string): boolean => !/^\/(curadoria|entrar|auth|~offline)(\/|$)/.test(pathname);
+/** Screens of Curators, Admins and Producers, and the offline page, are not counted. */
+export const isCounted = (pathname: string): boolean => !/^\/(curadoria|produtor|entrar|auth|~offline)(\/|$)/.test(pathname);
 
 /** Without the filters used, nor the exact page the person came from. */
 export function usagePayload({

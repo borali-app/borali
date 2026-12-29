@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { signOut } from "@/app/entrar/actions";
+import { listOwnProducers } from "@/use-cases/producer-accounts";
 import { failingProfiles } from "@/use-cases/source-profiles";
 import { currentMember } from "@/lib/session";
 
@@ -23,7 +24,7 @@ export default function Curation() {
 
 async function Dashboard() {
   const { supabase, member } = await currentMember();
-  const failures = await failingProfiles({ supabase });
+  const [failures, ownPages] = await Promise.all([failingProfiles({ supabase }), listOwnProducers({ supabase })]);
   return (
     <>
       <p>
@@ -43,6 +44,11 @@ async function Dashboard() {
             ))}
           </ul>
         </section>
+      )}
+      {ownPages.length > 0 && (
+        <p>
+          <Link href="/produtor">Suas páginas de Produtor cultural</Link>
+        </p>
       )}
       <h2>Suas Cidades</h2>
       {member.cities.length === 0 ? (

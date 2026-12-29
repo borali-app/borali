@@ -78,10 +78,10 @@ export default function Privacy() {
         acesso público, como registro da fonte. Se algo sobre você não deveria estar aqui, peça a correção ou a retirada.
       </p>
 
-      <h2>Curadores e Admins</h2>
+      <h2>Curadores, Admins e Produtores culturais</h2>
       <p>
-        Quem cuida da agenda entra com e-mail ou com a conta Google. Guardamos o e-mail, o nome e a foto que o Google
-        informa, as Cidades de que a pessoa cuida e um cookie que mantém a sessão aberta. A tela de entrada usa o Turnstile,
+        Quem cuida da agenda ou da página de um Produtor cultural entra, por convite, com e-mail ou com a conta Google. Guardamos o e-mail, o nome e a foto que o Google
+        informa, as Cidades ou páginas de que a pessoa cuida e um cookie que mantém a sessão aberta. A tela de entrada usa o Turnstile,
         da Cloudflare, para barrar robôs. O acesso é apagado a pedido.
       </p>
 

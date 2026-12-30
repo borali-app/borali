@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { signOut } from "@/app/entrar/actions";
 import { listOwnProducers } from "@/use-cases/producer-accounts";
+import { countPageRequests } from "@/use-cases/page-requests";
 import { failingProfiles } from "@/use-cases/source-profiles";
 import { currentMember } from "@/lib/session";
 
@@ -24,7 +25,11 @@ export default function Curation() {
 
 async function Dashboard() {
   const { supabase, member } = await currentMember();
-  const [failures, ownPages] = await Promise.all([failingProfiles({ supabase }), listOwnProducers({ supabase })]);
+  const [failures, ownPages, requests] = await Promise.all([
+    failingProfiles({ supabase }),
+    listOwnProducers({ supabase }),
+    countPageRequests({ supabase }),
+  ]);
   return (
     <>
       <p>
@@ -64,7 +69,18 @@ async function Dashboard() {
               <Link href={`/curadoria/revisao?cidade=${city.slug}`}>Revisão</Link> ·{" "}
               <Link href={`/curadoria/perfis?cidade=${city.slug}`}>Perfis-fonte</Link> ·{" "}
               <Link href={`/curadoria/locais?cidade=${city.slug}`}>Locais</Link> ·{" "}
-              <Link href={`/curadoria/produtores?cidade=${city.slug}`}>Produtores</Link> ·{" "}
+              <Link href={`/curadoria/produtores?cidade=${city.slug}`}>Produtores</Link>
+              {requests.has(city.slug) && (
+                <>
+                  {" "}
+                  (
+                  <Link href={`/curadoria/produtores/pedidos?cidade=${city.slug}`}>
+                    pedidos de página: {requests.get(city.slug)}
+                  </Link>
+                  )
+                </>
+              )}{" "}
+              ·{" "}
               <Link href={`/curadoria/arquivo?cidade=${city.slug}`}>Arquivo</Link>
             </li>
           ))}

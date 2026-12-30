@@ -10,6 +10,8 @@ const limits = {
   extraction: { max: 30, seconds: HOUR },
   /** Events sent by a Producer account. */
   submission: { max: 20, seconds: 24 * HOUR },
+  /** Per IP: asking for a Producer's page. */
+  pageRequest: { max: 10, seconds: 24 * HOUR },
   /** Google Places. */
   venueSearch: { max: 60, seconds: HOUR },
   /**

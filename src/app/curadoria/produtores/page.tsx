@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { countPageRequests } from "@/use-cases/page-requests";
 import { listProducers } from "@/use-cases/producers";
 import { currentMember } from "@/lib/session";
 
@@ -25,16 +26,25 @@ async function ProducerList({ searchParams }: Pick<PageProps<"/curadoria/produto
   const query = await searchParams;
   const city = member.cities.find((c) => c.slug === query.cidade) ?? member.cities[0];
   if (!city) return <p>Nenhuma Cidade atribuída ainda. Fale com um Admin.</p>;
-  const producers = await listProducers({ supabase, city: city.slug });
+  const [producers, requests] = await Promise.all([
+    listProducers({ supabase, city: city.slug }),
+    countPageRequests({ supabase }),
+  ]);
 
   return (
     <>
       <p>
         <Link href="/curadoria">Curadoria</Link> · {city.name}
       </p>
+      <p>
+        <Link href={`/curadoria/produtores/pedidos?cidade=${city.slug}`}>
+          Pedidos de página ({requests.get(city.slug) ?? 0})
+        </Link>
+      </p>
       {query.salvo && <p role="status">Produtor cultural salvo.</p>}
       {producers.length === 0 ? (
-        <p>Nenhum Produtor cadastrado. Eles entram aqui quando você cadastra um ao criar, revisar ou editar um Evento.</p>
+        <p>Nenhum Produtor cadastrado. Eles entram aqui quando você cadastra um ao criar, revisar ou editar um Evento, ou
+          aprova um pedido de página.</p>
       ) : (
         <ul>
           {producers.map((producer) => (

@@ -108,6 +108,9 @@ async function Agenda({ params, searchParams }: PageProps<"/[city]">) {
             </ol>
           </section>
         )}
+        <p>
+          Realiza eventos em {city.name}? <Link href={`${path}/produtores/pedir`}>Peça uma página de Produtor cultural</Link>
+        </p>
       </div>
     </>
   );

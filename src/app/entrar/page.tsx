@@ -23,6 +23,7 @@ export default function SignIn({ searchParams }: PageProps<"/entrar">) {
     <main>
       <h1>Entrar</h1>
       <p>Só para Curadores, Admins e Produtores culturais convidados. A agenda é aberta a todos, sem login.</p>
+      <p>Realiza eventos e ainda não tem acesso? Abra a agenda da sua Cidade e peça uma página de Produtor cultural.</p>
       <Suspense>
         <ErrorMessage searchParams={searchParams} />
       </Suspense>

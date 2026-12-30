@@ -64,7 +64,8 @@ export function TurnstileWidget({
         onReady={() => setReady(true)}
         onError={() => setFailed(true)}
       />
-      <div ref={container} />
+      {/* Its size from the start: arriving late, it would push the button away from under a finger. */}
+      <div ref={container} className="captcha" />
       {failed && (
         <p role="alert">A verificação contra robôs não carregou. Recarregue a página ou desative bloqueadores.</p>
       )}

@@ -23,7 +23,7 @@ export default function Terms() {
         <li>
           Você precisa ter o direito de usar o flyer e as outras imagens, inclusive as fotos de pessoas que aparecem neles.
         </li>
-        <li>Se algo mudar, como data, Local ou cancelamento, avise assim que souber.</li>
+        <li>Se algo mudar, como data, Local ou cancelamento, avise assim que souber, pela sua página de Produtor.</li>
       </ul>
 
       <h2>O que o Borali faz com o envio</h2>
@@ -33,7 +33,7 @@ export default function Terms() {
           Os envios passam pela Revisão de um Curador, que pode corrigir ou recusar. Na recusa, você vê o motivo.
         </li>
         <li>
-          O Borali pode marcar um Produtor como verificado: os Eventos dele entram na agenda sem Revisão. Essa marca pode ser
+          O Borali pode marcar um Produtor como verificado: os Eventos dele e as mudanças que fizer neles entram na agenda sem Revisão. Essa marca pode ser
           retirada a qualquer momento.
         </li>
         <li>

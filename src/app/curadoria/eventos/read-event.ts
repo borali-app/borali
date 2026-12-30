@@ -5,6 +5,7 @@ import { ageRatings, accessibilityFeatures, parkingOptions } from "@/use-cases/e
 import type { EventProducer } from "@/use-cases/producers";
 import type { EventEdit } from "@/use-cases/curated-events";
 import type { EventChanges } from "@/use-cases/review";
+import type { ChangeRequestInput } from "@/use-cases/event-change-requests";
 import type { SubmissionInput } from "@/use-cases/submissions";
 
 type Parsed<T> = { input: T } | { error: string };
@@ -237,6 +238,44 @@ export function readSubmission(form: FormData): Parsed<SubmissionFields> {
       termsVersion: text(form, "terms"),
     },
   };
+}
+
+/** Reads only the fields a Producer checked to change in their Event. */
+export function readChangeRequest(form: FormData): Parsed<Omit<ChangeRequestInput, "producerId" | "eventId">> {
+  const checked = form.getAll("apply").map(String);
+  if (checked.length === 0) return { error: "Marque ao menos uma mudança." };
+  const parsed = readFields(
+    form,
+    allFields.filter((field) => field !== "venue" && field !== "producers" && checked.includes(field)),
+  );
+  if ("error" in parsed) return parsed;
+  const { sessions, title, description, format, categories, ageRating, kidsArea, isFree, priceMin, priceMax } = parsed.input;
+  const { coverCharge, ticketUrl, lineup, parking, accessibility, contact, socials, layoutImage } = parsed.input;
+  const input: Omit<ChangeRequestInput, "producerId" | "eventId"> = {
+    ...{ title, description, format, categories, ageRating, kidsArea, isFree, priceMin, priceMax },
+    ...{ coverCharge, ticketUrl, lineup, parking, accessibility, contact, socials, layoutImage },
+    sessions: sessions?.map(({ start, end }) => ({ start, end: end ?? null })),
+    termsVersion: text(form, "terms"),
+  };
+  if (description === "") return { error: "Escreva a descrição." };
+  if (checked.includes("venue")) {
+    const venue = { name: text(form, "venue-name"), address: text(form, "venue-address") };
+    if (!venue.name || !venue.address) return { error: "Informe o nome e o endereço do Local." };
+    input.venue = venue;
+  }
+  if (checked.includes("status")) {
+    const status = oneOf(text(form, "status"), ["confirmed", "postponed", "cancelled"]);
+    if (!status) return { error: "Escolha o Status do Evento." };
+    input.status = status;
+  }
+  if (checked.includes("image")) {
+    const flyer = imageFile(form, "flyer-file");
+    if (flyer === "invalid") return { error: INVALID_IMAGE };
+    if (!flyer) return { error: "Anexe o flyer novo." };
+    input.flyer = flyer;
+  }
+  if (!input.termsVersion) return { error: "Aceite os termos de uso para enviar." };
+  return { input };
 }
 
 /** Reads and validates only the fields the Curator checked to change in the published Event. */

@@ -23,7 +23,9 @@ export type CurrentEvent = {
   status: EventStatus;
   values: Record<EventField, string>;
   /** Where a new flyer may come from: the Draft or a file. */
-  flyer: "draft" | "upload" | null;
+  flyer: "draft" | "upload" | "replace" | null;
+  /** What a Producer asked to change: already checked for the Curator. */
+  requested?: { fields: string[]; status: EventStatus | null };
 };
 
 /** Submits without clearing the fields, with the images shrunk. */
@@ -262,7 +264,7 @@ export function Sessions({
 }
 
 /** In an Update, a field only counts if checked: while disabled, the browser neither validates nor submits it. */
-function Field({
+export function Field({
   field,
   name,
   current,
@@ -275,14 +277,26 @@ function Field({
 }) {
   if (!current) return children;
   return (
-    <Change field={field} name={name} today={current.values[field]}>
+    <Change field={field} name={name} today={current.values[field]} requested={current.requested}>
       {children}
     </Change>
   );
 }
 
-function Change({ field, name, today, children }: { field: string; name: string; today?: string; children?: ReactNode }) {
-  const [checked, setChecked] = useState(false);
+function Change({
+  field,
+  name,
+  today,
+  requested,
+  children,
+}: {
+  field: string;
+  name: string;
+  today?: string;
+  requested?: CurrentEvent["requested"];
+  children?: ReactNode;
+}) {
+  const [checked, setChecked] = useState(requested?.fields.includes(field) ?? false);
   return (
     <div className="change">
       <label className="option">
@@ -306,13 +320,13 @@ function Change({ field, name, today, children }: { field: string; name: string;
 }
 
 /** What only exists in an already published Event: the Status and the flyer swap. */
-function EventOnlyChanges({ current }: { current: CurrentEvent }) {
+export function EventOnlyChanges({ current }: { current: CurrentEvent }) {
   return (
     <>
-      <Change field="status" name="o Status" today={statusLabel[current.status]}>
+      <Change field="status" name="o Status" today={statusLabel[current.status]} requested={current.requested}>
         <label>
           Status do Evento
-          <select name="status" defaultValue={current.status}>
+          <select name="status" defaultValue={current.requested?.status ?? current.status}>
             {Object.entries(statusLabel).map(([status, name]) => (
               <option key={status} value={status}>
                 {name}
@@ -321,12 +335,17 @@ function EventOnlyChanges({ current }: { current: CurrentEvent }) {
           </select>
         </label>
       </Change>
-      {current.flyer === "draft" && <Change field="flyer" name="a imagem para o flyer deste Rascunho" />}
-      {current.flyer === "upload" && (
+      {current.flyer === "draft" && <Change field="flyer" name="a imagem para o flyer deste Rascunho" requested={current.requested} />}
+      {(current.flyer === "upload" || current.flyer === "replace") && (
         <Change field="image" name="a imagem do Evento">
           <label>
-            Flyer (JPG, PNG ou WebP; sem arquivo, tira o atual)
-            <input name="flyer-file" type="file" accept="image/jpeg,image/png,image/webp" />
+            {current.flyer === "replace" ? "Flyer novo (JPG, PNG ou WebP)" : "Flyer (JPG, PNG ou WebP; sem arquivo, tira o atual)"}
+            <input
+              name="flyer-file"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              required={current.flyer === "replace"}
+            />
           </label>
         </Change>
       )}

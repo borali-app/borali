@@ -91,7 +91,7 @@ type EventRow = {
   accessibility: AccessibilityFeature[] | null;
   socials: string[] | null;
   event_source: { collected_post: { profile: string; link: string | null } }[];
-  submission: { producer: { id: number; name: string } }[];
+  submission: { producer: { id: number; name: string }; target_event_id: number | null }[];
 };
 
 /** For the public: an Event taken down is as good as missing. */
@@ -123,7 +123,7 @@ async function fetchEvent(supabase: SupabaseClient, id: number): Promise<EventDe
   const { data, error } = await supabase
     .from("event")
     .select(
-      "id, unpublished_at, title, description, image_url, status, city!inner(slug, name, time_zone), format(name), category(name), session(starts_at, ends_at, all_day, over_at, venue_text, venue(id, name, municipality, address, latitude, longitude, google_place_id, accessibility)), recurrence(frequency, start_day, start_time, end_time, until, paused), event_producer(producer(id, name, company)), age_rating, kids_area, is_free, price_min, price_max, cover_charge, ticket_url, lineup, parking, contact, layout_image_url, accessibility, socials, event_source(collected_post(profile, link)), submission(producer(id, name))",
+      "id, unpublished_at, title, description, image_url, status, city!inner(slug, name, time_zone), format(name), category(name), session(starts_at, ends_at, all_day, over_at, venue_text, venue(id, name, municipality, address, latitude, longitude, google_place_id, accessibility)), recurrence(frequency, start_day, start_time, end_time, until, paused), event_producer(producer(id, name, company)), age_rating, kids_area, is_free, price_min, price_max, cover_charge, ticket_url, lineup, parking, contact, layout_image_url, accessibility, socials, event_source(collected_post(profile, link)), submission(target_event_id, producer(id, name))",
     )
     .eq("id", id)
     .order("starts_at", { referencedTable: "session" })
@@ -167,7 +167,10 @@ async function fetchEvent(supabase: SupabaseClient, id: number): Promise<EventDe
     accessibility: data.accessibility,
     socials: data.socials,
     sources: data.event_source.map(({ collected_post }) => collected_post),
-    submittedBy: [...new Map(data.submission.map(({ producer }) => [producer.id, producer])).values()],
+    submittedBy: [...new Map(
+        // Asking for a change does not make them the source of the Event.
+        data.submission.filter((sent) => sent.target_event_id === null).map(({ producer }) => [producer.id, producer]),
+      ).values()],
   };
 }
 

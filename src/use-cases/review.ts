@@ -15,7 +15,7 @@ export type QueuedDraft = {
   title: string;
   firstSession: string | null;
   sessions: DraftSession[];
-  origin: { type: "post"; profile: string } | { type: "submission"; producer: string };
+  origin: { type: "post"; profile: string } | { type: "submission"; producer: string; isChange: boolean };
 };
 
 type DraftSession = { start: string; end: string | null };
@@ -40,7 +40,11 @@ export type DraftOrigin =
       submittedAt: Date;
       imageUrls: string[];
       layoutUrl: string | null;
+      /** When it asks to change an Event: which fields, with the values in the Draft, except the Status. */
+      change: RequestedChange | null;
     };
+
+export type RequestedChange = { eventId: number; fields: string[]; status: EventStatus | null };
 
 export type Draft = {
   id: number;
@@ -104,6 +108,9 @@ type DraftRow = {
     images: string[];
     layout_image: string | null;
     producer: { id: number; name: string };
+    target_event_id: number | null;
+    changed_fields: string[] | null;
+    proposed_status: EventStatus | null;
   } | null;
   image_index: number;
 };
@@ -118,7 +125,7 @@ export async function listReviewQueue({
 }): Promise<QueuedDraft[]> {
   const { data, error } = await supabase
     .from("draft")
-    .select("id, title, sessions, collected_post(profile), submission(producer(name)), city!inner(slug)")
+    .select("id, title, sessions, collected_post(profile), submission(target_event_id, producer(name)), city!inner(slug)")
     .eq("city.slug", city)
     .order("id")
     .overrideTypes<Pick<DraftRow, "id" | "title" | "sessions" | "collected_post" | "submission">[], { merge: false }>();
@@ -130,7 +137,7 @@ export async function listReviewQueue({
       firstSession: row.sessions.map((session) => session.start).sort()[0] ?? null,
       sessions: row.sessions,
       origin: row.submission
-        ? { type: "submission" as const, producer: row.submission.producer.name }
+        ? { type: "submission" as const, producer: row.submission.producer.name, isChange: row.submission.target_event_id !== null }
         : { type: "post" as const, profile: row.collected_post!.profile },
     }))
     .sort((a, b) => (a.firstSession ?? "\uffff").localeCompare(b.firstSession ?? "\uffff"));
@@ -148,7 +155,7 @@ export async function getDraft({
   const { data, error } = await supabase
     .from("draft")
     .select(
-      "id, title, description, format, categories, venue_text, sessions, age_rating, kids_area, is_free, price_min, price_max, cover_charge, ticket_url, lineup, parking, contact, accessibility, socials, image_index, city(slug), collected_post(profile, link, caption, images), submission(submitted_at, images, layout_image, producer(id, name))",
+      "id, title, description, format, categories, venue_text, sessions, age_rating, kids_area, is_free, price_min, price_max, cover_charge, ticket_url, lineup, parking, contact, accessibility, socials, image_index, city(slug), collected_post(profile, link, caption, images), submission(submitted_at, images, layout_image, target_event_id, changed_fields, proposed_status, producer(id, name))",
     )
     .eq("id", id)
     .maybeSingle()
@@ -183,13 +190,14 @@ export async function getDraft({
 async function draftOrigin(imageStore: ImageStore, draft: DraftRow): Promise<DraftOrigin> {
   const urls = (paths: string[]) => Promise.all(paths.map((path) => imageStore.postImageUrl(path)));
   if (draft.submission) {
-    const { producer, submitted_at, images, layout_image } = draft.submission;
+    const { producer, submitted_at, images, layout_image, target_event_id, changed_fields, proposed_status } = draft.submission;
     return {
       type: "submission",
       producer,
       submittedAt: new Date(submitted_at),
       imageUrls: await urls(images),
       layoutUrl: layout_image && (await imageStore.postImageUrl(layout_image)),
+      change: target_event_id === null ? null : { eventId: target_event_id, fields: changed_fields ?? [], status: proposed_status },
     };
   }
   const { profile, link, caption, images } = draft.collected_post!;

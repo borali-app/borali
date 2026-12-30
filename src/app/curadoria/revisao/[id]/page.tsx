@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { supabaseImageStore } from "@/adapters/supabase-image-store";
 import { searchEventsByTitle, suggestDuplicates, type SimilarEvent } from "@/use-cases/similar-events";
@@ -10,8 +10,9 @@ import { listProducers } from "@/use-cases/producers";
 import { currentMember } from "@/lib/session";
 import { serverSupabase } from "@/lib/server-supabase";
 import { EventForm } from "../../eventos/novo/event-form";
-import { approve, approveDuplicate, reject } from "../actions";
+import { approve, approveDuplicate } from "../actions";
 import { Origin } from "./origin";
+import { RejectForm } from "./reject-form";
 
 export const metadata: Metadata = {
   title: "Revisar Rascunho",
@@ -45,6 +46,9 @@ async function Review({ params, searchParams }: Props) {
   if (!city) notFound();
 
   const { evento: searched, motivo: missingReason } = await searchParams;
+  if (draft.origin.type === "submission" && draft.origin.change) {
+    redirect(`/curadoria/revisao/${draft.id}/atualizar/${draft.origin.change.eventId}${missingReason ? "?motivo=falta" : ""}`);
+  }
   const search = typeof searched === "string" ? searched : "";
   const [suggested, searchResults, zone, formats, categories, regions] = await Promise.all([
     suggestDuplicates({ supabase, draftId: draft.id }),
@@ -85,18 +89,7 @@ async function Review({ params, searchParams }: Props) {
             action={approve.bind(null, draft.id)}
             label="Aprovar como novo Evento"
           />
-          <form action={reject.bind(null, draft.id, city.slug)} className="form">
-            {sentBy && (
-              <label>
-                Motivo da recusa (o Produtor vai ler)
-                <textarea name="reason" rows={3} required maxLength={1000} />
-              </label>
-            )}
-            {missingReason && <p role="alert">Escreva o motivo da recusa.</p>}
-            <button type="submit" className="plain">
-              Rejeitar Rascunho
-            </button>
-          </form>
+          <RejectForm draft={draft} missingReason={Boolean(missingReason)} />
         </section>
       </div>
     </>

@@ -37,6 +37,8 @@ describe("createEvent", () => {
       format: "Show",
       categories: ["Dança", "Música"],
       isFree: true,
+      priceMin: null,
+      priceMax: null,
     };
     expect(agenda?.sessions).toEqual([
       {

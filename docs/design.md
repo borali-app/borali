@@ -20,6 +20,12 @@ O resultado aparece em **Curadoria → Tema visual** (`/curadoria/tema`), com to
 
 Para trocar um tom, mude a paleta. Para trocar qual cor faz o quê, mude o papel. Cada fundo `--color-x` tem o texto `--color-on-x`.
 
+## As telas
+
+- **Agenda:** topo laranja com a chamada do dia ("Hoje tem", "Vem aí"), faixas coloridas para hoje e datas grandes para os próximos.
+- **Página do Evento:** folha amarela, flyer, e uma faixa preta com horário e preço.
+- A ordem das cores das faixas fica em `.agenda.strips`, em `src/app/globals.css`.
+
 ## Regras
 
 - Nada de cor escrita em tela ou em `globals.css`: use um papel.

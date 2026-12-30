@@ -7,7 +7,7 @@ import type { EventStatus } from "@/use-cases/get-agenda";
 import { getEvent, upcomingSessions, type EventDetails, type SessionVenue } from "@/use-cases/get-event";
 import { googleCalendarUrl } from "@/lib/calendar";
 import { destinationText, googleMapsUrl, uberUrl } from "@/lib/directions";
-import { formatAgeRating, formatDateTime, formatEnd, formatMoney, formatPrice, formatVenue, statusLabel } from "@/lib/format";
+import { formatAgeRating, formatDateTime, formatEnd, formatLongDay, formatMoney, formatPrice, formatTime, formatVenue, statusLabel } from "@/lib/format";
 import { formatRecurrence } from "@/lib/recurrence";
 import { systemClock } from "@/lib/clock";
 import { vapidKeys } from "@/lib/vapid";
@@ -68,7 +68,7 @@ async function EventArticle({ params }: Pick<Props, "params">) {
   const venues = uniqueVenues(upcoming.map((session) => session.venue));
 
   return (
-    <article>
+    <article className="event bleed top on-highlight">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData({ ...event, sessions })).replace(/</g, "\\u003c") }}
@@ -86,9 +86,12 @@ async function EventArticle({ params }: Pick<Props, "params">) {
         </p>
       )}
       {event.imageUrl && (
-        // eslint-disable-next-line @next/next/no-img-element -- external images until they are copied to our storage
-        <img src={event.imageUrl} alt={`Flyer de ${event.title}`} className="flyer" />
+        <div className="poster bleed on-strong">
+          {/* eslint-disable-next-line @next/next/no-img-element -- external images until they are copied to our storage */}
+          <img src={event.imageUrl} alt={`Flyer de ${event.title}`} className="flyer" />
+        </div>
       )}
+      {next && <AtAGlance event={event} session={next} />}
       <p>
         {event.format} · {event.categories.join(", ")} ·{" "}
         <span className={`status status-${event.status}`}>{statusLabel[event.status]}</span>
@@ -113,20 +116,25 @@ async function EventArticle({ params }: Pick<Props, "params">) {
           </a>
         </p>
       )}
-      <h2>Sessões</h2>
       {event.recurrence && upcoming.length > 0 && <p>{formatRecurrence(event.recurrence)}.</p>}
-      <ul>
-        {sessions.map((session) => (
-          <li key={session.start.toISOString()}>
-            <time dateTime={session.start.toISOString()}>{formatDateTime(session.start, event.city.timeZone)}</time>{" "}
-            {formatEnd(session, event.city.timeZone)}
-            {" · "}
-            {formatVenue(session.venue)}
-          </li>
-        ))}
-      </ul>
+      {/* A single one is already at a glance. */}
+      {(sessions.length > 1 || !next) && (
+        <>
+          <h2>Sessões</h2>
+          <ul>
+            {sessions.map((session) => (
+              <li key={session.start.toISOString()}>
+                <time dateTime={session.start.toISOString()}>{formatDateTime(session.start, event.city.timeZone)}</time>{" "}
+                {formatEnd(session, event.city.timeZone)}
+                {" · "}
+                {formatVenue(session.venue)}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       <ul className="actions">
-        <li>
+        <li className="save">
           <SaveButton
             eventId={event.id}
             canSave={upcoming.length > 0}
@@ -185,6 +193,30 @@ async function EventArticle({ params }: Pick<Props, "params">) {
       )}
       {event.submittedBy.length > 0 && <p>Enviado por: {event.submittedBy.map(({ name }) => name).join(", ")}</p>}
     </article>
+  );
+}
+
+/** The next Session and the price, written large. */
+function AtAGlance({ event, session }: { event: EventDetails; session: EventDetails["sessions"][number] }) {
+  const zone = event.city.timeZone;
+  const price = formatPrice(event);
+  return (
+    <div className="glance bleed on-strong">
+      <div>
+        <p className="big">
+          <time dateTime={session.start.toISOString()}>{formatTime(session.start, zone)}</time>
+        </p>
+        <p>{formatLongDay(session.start, zone)}</p>
+        <p>{formatEnd(session, zone)}</p>
+        <p>{formatVenue(session.venue)}</p>
+      </div>
+      {(price || event.ageRating) && (
+        <div>
+          {price && <p className="big">{price}</p>}
+          {event.ageRating && <p>{event.ageRating === "L" ? "Livre para todas as idades" : `Classificação ${formatAgeRating(event.ageRating)}`}</p>}
+        </div>
+      )}
+    </div>
   );
 }
 

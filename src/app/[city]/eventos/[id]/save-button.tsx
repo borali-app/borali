@@ -19,7 +19,7 @@ export function SaveButton({ eventId, canSave, push }: { eventId: number; canSav
 
   return (
     <>
-      <button type="button" onClick={toggle}>
+      <button type="button" onClick={toggle} className={isSaved ? undefined : "primary"}>
         {isSaved ? "Remover dos salvos" : "Salvar Evento"}
       </button>
       {error && <p role="alert">{error}</p>}

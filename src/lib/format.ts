@@ -19,6 +19,18 @@ export function formatTime(instant: Date, timeZone: string): string {
   return new Intl.DateTimeFormat("pt-BR", { timeZone, hour: "2-digit", minute: "2-digit" }).format(instant);
 }
 
+/** "terça-feira, 29 de dezembro". */
+export function formatLongDay(instant: Date, timeZone: string): string {
+  return new Intl.DateTimeFormat("pt-BR", { timeZone, weekday: "long", day: "numeric", month: "long" }).format(instant);
+}
+
+/** For a date written large: "29" and "ter, dez". */
+export function formatDayParts(instant: Date, timeZone: string): { day: string; rest: string } {
+  const part = (options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat("pt-BR", { timeZone, ...options }).format(instant).replace(".", "");
+  return { day: part({ day: "numeric" }), rest: `${part({ weekday: "short" })}, ${part({ month: "short" })}` };
+}
+
 /** "até 23:00", with the date when the Session ends on another day. */
 export function formatEnd({ start, end }: { start: Date; end: Date | null }, timeZone: string): string {
   if (!end) return "término não informado";

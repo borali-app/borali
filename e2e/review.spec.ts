@@ -149,8 +149,9 @@ test("a Curator applies a Draft as an Update to the suggested Event, changing on
 
   await expect(page).toHaveURL(`/natal/eventos/${event!.id}`);
   await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
-  await expect(page.getByRole("listitem").filter({ hasText: "21:30" })).toContainText("Beco da Lama");
-  await expect(page.getByRole("listitem").filter({ hasText: "19:00" })).toHaveCount(0);
+  await expect(page.getByRole("article")).toContainText("21:30");
+  await expect(page.getByRole("article")).toContainText("Beco da Lama");
+  await expect(page.getByRole("article")).not.toContainText("19:00");
   await expect(page.getByRole("link", { name: "@beco_da_lama" })).toBeVisible();
 });
 

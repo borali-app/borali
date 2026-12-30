@@ -124,21 +124,246 @@ legend {
   font-weight: 700;
 }
 
-.agenda {
-  list-style: none;
+/* Reaches the edges of the screen, past the padding of body. */
+.bleed {
+  margin-inline: calc(-1 * var(--space-4));
+  padding-inline: var(--gutter);
+}
+
+.bleed.top {
+  margin-top: calc(-1 * var(--space-4));
+}
+
+.inset {
+  max-width: var(--page-width);
+  margin-inline: auto;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The top of the agenda. */
+.masthead {
+  padding-block: var(--space-4) var(--space-6);
+}
+
+.masthead nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-4);
+  font-weight: 700;
+}
+
+.masthead nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+}
+
+.masthead .logo {
+  margin-right: auto;
+  font-family: var(--font-display);
+  font-size: var(--title-medium);
+  font-weight: 400;
+  text-transform: var(--display-case);
+  text-decoration: none;
+}
+
+.masthead h1 {
+  margin: var(--space-4) 0 0;
+  font-size: var(--title-small);
+}
+
+.masthead p {
+  margin: 0;
+  font-weight: 600;
+}
+
+.masthead .call {
+  font-family: var(--font-display);
+  font-size: var(--title-poster);
+  font-weight: 400;
+  line-height: 1.15;
+  text-transform: var(--display-case);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-4) 0 0;
   padding: 0;
+  list-style: none;
+}
+
+.chips a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  padding-inline: var(--space-3);
+  font-weight: 700;
+  text-decoration: none;
+  border: var(--line) solid;
+}
+
+.chips a[aria-current] {
+  color: var(--color-on-strong);
+  background: var(--color-strong);
+  border-color: var(--color-strong);
+}
+
+.agenda {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.agenda article {
+  display: grid;
+  grid-template-columns: minmax(4.5rem, auto) minmax(0, 1fr);
+  gap: var(--space-4);
 }
 
 .agenda h3 {
-  margin-bottom: var(--space-1);
+  margin: 0 0 var(--space-1);
 }
 
 .agenda p {
-  margin: 0.25rem 0;
+  margin: 0;
 }
 
-.agenda a {
-  color: inherit;
+.agenda .facts {
+  font-weight: 700;
+}
+
+.agenda .when {
+  font-family: var(--font-display);
+  line-height: 1.1;
+  text-transform: var(--display-case);
+}
+
+.agenda .when .big {
+  display: block;
+  font-size: var(--title-large);
+}
+
+/* Today's Events: a stack of colored strips. */
+.agenda.strips li {
+  padding-block: var(--space-4);
+}
+
+.agenda.strips article {
+  grid-template-columns: 6rem minmax(0, 1fr);
+}
+
+.agenda.strips .when .big {
+  font-size: var(--title-big-time);
+}
+
+.agenda.strips .when .words {
+  font-size: var(--title-small);
+}
+
+.agenda.strips h3 {
+  font-size: var(--title-medium);
+}
+
+.agenda.strips li:nth-child(3n + 1) {
+  color: var(--color-on-highlight);
+  background: var(--color-highlight);
+}
+
+.agenda.strips li:nth-child(3n + 2) {
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+}
+
+.agenda.strips li:nth-child(3n) {
+  color: var(--color-on-strong);
+  background: var(--color-strong);
+}
+
+.agenda.strips li {
+  --color-attention: currentColor;
+  --color-focus: currentColor;
+}
+
+.agenda.dates li {
+  padding-block: var(--space-4);
+  border-top: var(--line-bold) solid var(--color-line);
+}
+
+/* An Event's page, on one colored sheet. */
+.event {
+  padding-block: var(--space-2) var(--space-6);
+  --color-attention: var(--color-on-highlight);
+}
+
+/* From inside the sheet, which has its own margins, to the edges. */
+.event .bleed {
+  margin-inline: calc(-1 * var(--gutter));
+}
+
+.event button:not(.primary, :hover) {
+  background: transparent;
+}
+
+.event button:hover:not(:disabled) {
+  background: var(--color-page);
+}
+
+.event .poster {
+  display: flex;
+  justify-content: center;
+  margin-block: var(--space-4) 0;
+  padding: 0;
+}
+
+.event .poster img {
+  display: block;
+  max-height: 85vh;
+}
+
+.event .glance {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--space-4);
+  padding-block: var(--space-4);
+}
+
+.event .glance p {
+  margin: 0;
+}
+
+.event .glance .big {
+  font-family: var(--font-display);
+  font-size: var(--title-big-time);
+  line-height: 1.15;
+  text-transform: var(--display-case);
+}
+
+.event .save {
+  flex-basis: 100%;
+}
+
+.event .save > button {
+  width: 100%;
+  min-height: 3.75rem;
+  border-width: var(--line-bold);
+}
+
+.event .save > .primary {
+  font-family: var(--font-display);
+  font-size: var(--title-small);
+  font-weight: 400;
+  text-transform: var(--display-case);
 }
 
 .status-postponed,
@@ -309,7 +534,8 @@ footer {
 }
 
 .offline-notice {
-  margin: 0;
+  /* Up against the colored top of a page. */
+  margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) var(--space-4);
   padding: 0.75rem 1rem;
   color: var(--color-on-highlight);
   background: var(--color-highlight);

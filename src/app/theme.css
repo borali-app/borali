@@ -35,6 +35,8 @@
   --text-small: 0.9rem;
   --title-small: 1.4rem;
   --title-medium: 1.9rem;
+  --title-poster: clamp(4rem, 21vw, 8rem);
+  --title-big-time: 2.5rem;
   --title-large: clamp(2.6rem, 12vw, 4.5rem);
 
   --space-1: 0.25rem;
@@ -42,6 +44,10 @@
   --space-3: 0.75rem;
   --space-4: 1rem;
   --space-6: 1.5rem;
+
+  /* Colored blocks reach the edges of the screen; what is inside them does not. */
+  --page-width: 60rem;
+  --gutter: max(var(--space-4), (100vw - var(--page-width)) / 2);
 
   --line: 2px;
   --line-bold: 3px;

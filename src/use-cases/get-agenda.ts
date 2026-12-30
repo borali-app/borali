@@ -36,6 +36,8 @@ export type AgendaSession = {
     format: string;
     categories: string[];
     isFree: boolean | null;
+    priceMin: number | null;
+    priceMax: number | null;
   };
 };
 
@@ -54,6 +56,8 @@ type SessionRow = {
     title: string;
     status: EventStatus;
     is_free: boolean | null;
+    price_min: number | null;
+    price_max: number | null;
     format: { name: string };
     category: { name: string }[];
   };
@@ -90,7 +94,7 @@ export async function getAgenda({
   let query = supabase
     .from("session")
     .select(
-      `starts_at, ends_at, venue_text, ${venue}, event!inner(id, title, status, is_free, format(name), category(name)${wanted})`,
+      `starts_at, ends_at, venue_text, ${venue}, event!inner(id, title, status, is_free, price_min, price_max, format(name), category(name)${wanted})`,
     )
     .eq("event.city_id", city.id)
     .is("event.unpublished_at", null)
@@ -130,6 +134,8 @@ export async function getAgenda({
         title: row.event.title,
         status: row.event.status,
         isFree: row.event.is_free,
+        priceMin: row.event.price_min,
+        priceMax: row.event.price_max,
         format: row.event.format.name,
         categories: row.event.category.map((category) => category.name).sort((a, b) => a.localeCompare(b, "pt-BR")),
       },

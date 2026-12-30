@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test } from "@playwright/test";
-import { createEvent } from "../src/testing/test-agenda";
+import { createCity, createEvent } from "../src/testing/test-agenda";
 
 const supabase = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, {
   auth: { persistSession: false },
@@ -37,7 +37,7 @@ test("the public sees an Event in the Natal agenda and opens its page", async ({
   await page.goto("/natal");
   const item = page.getByRole("listitem").filter({ hasText: title });
   await expect(item).toContainText("Largo da Rua Chile, Natal");
-  await expect(item).toContainText("Festa · Dança, Música · Confirmado");
+  await expect(item).toContainText("Festa · Dança, Música");
 
   await item.getByRole("link", { name: title }).click();
 
@@ -95,4 +95,52 @@ test("the public filters the agenda, shares the link and opens an Event", async 
   await page.getByRole("link", { name: "Limpar filtros" }).click();
   await expect(page).toHaveURL("/natal");
   await expect(page.getByRole("link", { name: paid })).toBeVisible();
+});
+
+test("the agenda tells what is on today, what comes next and what changed", async ({ page }) => {
+  const city = await createCity(supabase);
+  const at = (hours: number) => new Date(Date.now() + hours * 60 * 60 * 1000).toISOString();
+  const agenda = () => page.goto(`/${city.slug}`);
+  await agenda();
+  await expect(page.getByText("Nada ainda")).toBeVisible();
+
+  const next = await createEvent(supabase, {
+    city,
+    title: "Baile da Virada",
+    isFree: false,
+    sessions: [{ start: at(72), venue: "Galpão" }],
+  });
+  await supabase.from("event").update({ price_min: 40 }).eq("id", next.id);
+  await createEvent(supabase, {
+    city,
+    title: "Circo adiado",
+    status: "postponed",
+    sessions: [{ start: at(96), venue: "Lona" }],
+  });
+  await agenda();
+  await expect(page.getByText("Vem aí")).toBeVisible();
+  const upcoming = page.getByRole("region", { name: "Próximos eventos" }).getByRole("listitem");
+  await expect(upcoming).toHaveCount(2);
+  await expect(upcoming.first()).toContainText(/R\$\s40,00 · Show · Música/);
+  await expect(upcoming.last()).toContainText("Adiado");
+
+  await createEvent(supabase, {
+    city,
+    title: "Mostra de gravuras",
+    isFree: true,
+    sessions: [{ start: at(-72), end: at(72), venue: "Pinacoteca" }],
+  });
+  await agenda();
+  await expect(page.getByText("Hoje tem")).toBeVisible();
+  const today = page.getByRole("region", { name: "Eventos de hoje" }).getByRole("listitem");
+  await expect(today).toContainText("Em cartaz");
+  await expect(today).toContainText("Desde");
+
+  const quick = page.getByRole("list", { name: "Filtros rápidos" });
+  await expect(quick.getByRole("link", { name: "Tudo" })).toHaveAttribute("aria-current", "true");
+  await quick.getByRole("link", { name: "Gratuito" }).click();
+  await expect(page).toHaveURL(`/${city.slug}?preco=gratuito`);
+  await expect(quick.getByRole("link", { name: "Gratuito" })).toHaveAttribute("aria-current", "true");
+  await expect(page.getByRole("link", { name: "Mostra de gravuras" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Baile da Virada" })).toBeHidden();
 });

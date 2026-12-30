@@ -364,6 +364,7 @@ describe("pasting a post link", () => {
     ["over", [{ start: "2026-12-27T10:00", end: "2026-12-27T11:00" }], true],
     ["today without a time", [{ start: "2026-12-27T00:00", end: null }], false],
     ["yesterday without a time", [{ start: "2026-12-26T00:00", end: null }], true],
+    ["last day without a time", [{ start: "2026-12-20T00:00", end: "2026-12-27T00:00" }], false],
     ["one date left", [{ start: "2026-12-20T10:00", end: null }, { start: "2026-12-28T10:00", end: null }], false],
   ])("knows whether a Draft is over: %s", (_, sessions, over) => {
     expect(isDraftOver({ sessions }, "2026-12-27T12:00")).toBe(over);

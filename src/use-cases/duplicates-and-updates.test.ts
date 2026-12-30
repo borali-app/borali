@@ -241,11 +241,15 @@ describe("approve as Update", () => {
       {
         start: new Date("2026-12-19T23:00:00Z"),
         end: new Date("2026-12-20T02:00:00Z"),
+        allDay: false,
+        overAt: new Date("2026-12-20T02:00:00Z"),
         venue: expect.objectContaining({ name: "Beco da Lama" }),
       },
       {
         start: new Date("2026-12-21T00:30:00Z"),
         end: null,
+        allDay: false,
+        overAt: new Date("2026-12-21T00:30:00Z"),
         venue: expect.objectContaining({ name: "Largo da Rua Chile" }),
       },
     ]);

@@ -1,3 +1,4 @@
+import { TIME_NOT_INFORMED } from "./format";
 import type { Frequency, Recurrence } from "@/use-cases/recurrence";
 
 export const frequencyLabel: Record<Frequency, string> = {
@@ -10,7 +11,7 @@ export const frequencyLabel: Record<Frequency, string> = {
 const weekdays = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
 
 /** "Toda quinta-feira, às 20:00, até 31/03/2027" */
-export function formatRecurrence({ frequency, startDay, startTime, until }: Recurrence): string {
+export function formatRecurrence({ frequency, startDay, startTime, endTime, until }: Recurrence): string {
   const [, , day] = startDay.split("-").map(Number);
   const weekday = new Date(`${startDay}T00:00Z`).getUTCDay();
   const name = weekdays[weekday];
@@ -23,5 +24,6 @@ export function formatRecurrence({ frequency, startDay, startTime, until }: Recu
     monthly_weekday: `Todo mês, ${masculine ? "no" : "na"} ${ordinal} ${name}`,
     monthly_day: `Todo mês, no dia ${day}`,
   }[frequency];
-  return `${dates}, às ${startTime}${until ? `, até ${until.split("-").reverse().join("/")}` : ""}`;
+  const time = startTime === "00:00" && !endTime ? TIME_NOT_INFORMED : `às ${startTime}`;
+  return `${dates}, ${time}${until ? `, até ${until.split("-").reverse().join("/")}` : ""}`;
 }

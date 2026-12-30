@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Clock } from "@/lib/clock";
 import { instantInZone, wallTimeInZone } from "@/lib/time-zone";
 import { ageRatings, venueAccessibilityFeatures } from "./extract-drafts";
+import { notOverAt } from "./past-events";
 import type { AccessibilityFeature, AgeRating } from "./review";
 
 export type EventStatus = "confirmed" | "postponed" | "cancelled";
@@ -28,6 +29,8 @@ export type AgendaSession = {
   isToday: boolean;
   start: Date;
   end: Date | null;
+  /** Only the days are known: start and end are at 0:00 of the first and the last. */
+  allDay: boolean;
   venue: { name: string; municipality: string | null };
   event: {
     id: number;
@@ -49,6 +52,8 @@ export type Agenda = {
 type SessionRow = {
   starts_at: string;
   ends_at: string | null;
+  all_day: boolean;
+  over_at: string;
   venue_text: string | null;
   venue: { name: string; municipality: string } | null;
   event: {
@@ -94,16 +99,16 @@ export async function getAgenda({
   let query = supabase
     .from("session")
     .select(
-      `starts_at, ends_at, venue_text, ${venue}, event!inner(id, title, status, is_free, price_min, price_max, format(name), category(name)${wanted})`,
+      `starts_at, ends_at, all_day, over_at, venue_text, ${venue}, event!inner(id, title, status, is_free, price_min, price_max, format(name), category(name)${wanted})`,
     )
     .eq("event.city_id", city.id)
     .is("event.unpublished_at", null)
-    .or(sessionNotOverAt(now));
+    .or(notOverAt(now));
   if (filters.when) {
     const { from, to, ongoingAt } = period(filters.when, now, city.time_zone);
     query = query
       .lt("starts_at", to.toISOString())
-      .or(`starts_at.gte.${from.toISOString()},ends_at.gt.${ongoingAt.toISOString()}`);
+      .or(`starts_at.gte.${from.toISOString()},over_at.gt.${ongoingAt.toISOString()}`);
   }
   if (byCategory) query = query.in("event.wanted.category.name", filters.categories!);
   if (byRegion) query = query.in("venue.region.name", filters.regions!);
@@ -128,6 +133,7 @@ export async function getAgenda({
       isToday: isWithin(row, today),
       start: new Date(row.starts_at),
       end: row.ends_at ? new Date(row.ends_at) : null,
+      allDay: row.all_day,
       venue: row.venue ?? { name: row.venue_text ?? "", municipality: null },
       event: {
         id: row.event.id,
@@ -141,12 +147,6 @@ export async function getAgenda({
       },
     })),
   };
-}
-
-// Without an end time, the Session is over once it starts.
-function sessionNotOverAt(instant: Date): string {
-  const iso = instant.toISOString();
-  return `ends_at.gte.${iso},and(ends_at.is.null,starts_at.gte.${iso})`;
 }
 
 const isVenueFeature = (feature: string): feature is VenueAccessibilityFeature =>
@@ -173,9 +173,9 @@ function period(when: string, now: Date, timeZone: string): Period {
   return { from: at(day, "00:00"), to: at(addDays(day, 1), "00:00"), ongoingAt: at(day, "06:00") };
 }
 
-function isWithin(row: Pick<SessionRow, "starts_at" | "ends_at">, { from, to, ongoingAt }: Period): boolean {
+function isWithin(row: Pick<SessionRow, "starts_at" | "over_at">, { from, to, ongoingAt }: Period): boolean {
   const start = new Date(row.starts_at);
-  return start < to && (start >= from || (row.ends_at !== null && new Date(row.ends_at) > ongoingAt));
+  return start < to && (start >= from || new Date(row.over_at) > ongoingAt);
 }
 
 function addDays(day: string, amount: number): string {

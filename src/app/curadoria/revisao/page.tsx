@@ -5,7 +5,7 @@ import { isDraftOver, listPosts, listReviewQueue, type PostStatus } from "@/use-
 import { systemClock } from "@/lib/clock";
 import { instantInZone, wallTimeInZone } from "@/lib/time-zone";
 import { extractionFailureMessage } from "@/lib/extraction-failure";
-import { formatDateTime } from "@/lib/format";
+import { formatStart } from "@/lib/format";
 import { currentMember } from "@/lib/session";
 import { extractAgain } from "../posts/novo/actions";
 import { DraftQueue } from "./draft-queue";
@@ -81,7 +81,7 @@ async function Queue({ searchParams }: Pick<PageProps<"/curadoria/revisao">, "se
             id: draft.id,
             title: draft.title || "(sem título)",
             when: draft.firstSession
-              ? formatDateTime(instantInZone(draft.firstSession, city.timeZone), city.timeZone)
+              ? formatStart(instantInZone(draft.firstSession, city.timeZone), city.timeZone)
               : "sem data",
             origin: draft.origin.type === "post" ? `@${draft.origin.profile}` : `Envio de ${draft.origin.producer}`,
             canRejectTogether: draft.origin.type === "post",

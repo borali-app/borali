@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { cache, Suspense } from "react";
 import { getProducerPage, type ProducerEvent, type ProducerPage } from "@/use-cases/producers";
-import { formatDate, formatDateTime, statusLabel } from "@/lib/format";
+import { formatDate, formatStart, statusLabel } from "@/lib/format";
 import { systemClock } from "@/lib/clock";
 import { serverSupabase } from "@/lib/server-supabase";
 import { Social } from "../../social";
@@ -104,7 +104,7 @@ function EventList({
         <li key={event.id}>
           <Link href={`/${city.slug}/eventos/${event.id}`}>{event.title}</Link> ·{" "}
           <time dateTime={event.session.toISOString()}>
-            {(withTime ? formatDateTime : formatDate)(event.session, city.timeZone)}
+            {(withTime ? formatStart : formatDate)(event.session, city.timeZone)}
           </time>
           {event.isPaused && " · Programação pausada"}
           {event.status !== "confirmed" && (

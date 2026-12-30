@@ -89,7 +89,7 @@ Rules:
 - image: number of the image that best announces that event, preferring its own slide over a cover or a list.
 - Return one item in "drafts" for each distinct event. An event with several dates at the same venue is a single item, with several sessions.
 - If the post does not announce a cultural event with a date (it is an ad, a photo, a notice, a recap), return "drafts": [].
-- sessions: start and end as YYYY-MM-DDTHH:MM, in local time. If no time is given, use 00:00. end is null if not informed.
+- sessions: start and end as YYYY-MM-DDTHH:MM, in local time. If no time is given, use 00:00. end is null if not informed. If the post gives only the first and last days, without times, both are at 00:00: "de 26/12 a 24/01" ends on 24/01 at 00:00.
 - format: one of these or null: ${formats.join(", ")}.
 - categories: zero or more of these: ${categories.join(", ")}.
 - venue: name of the place as it appears in the post, with the address if there is one; null if not informed.

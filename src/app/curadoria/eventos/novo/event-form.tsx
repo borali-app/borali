@@ -217,6 +217,7 @@ export function Sessions({
   return (
     <fieldset>
       <legend>Sessões (horário de {cityName})</legend>
+      <p>Não sabe o horário? Use 00:00 e deixe o fim vazio, ou com o último dia às 00:00.</p>
       {sessions.map((key, index) => (
         <div key={key} className="session">
           <label>

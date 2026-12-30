@@ -45,11 +45,15 @@ describe("getEvent", () => {
         {
           start: new Date("2026-11-12T22:00:00Z"),
           end: new Date("2026-11-13T03:00:00Z"),
+          allDay: false,
+          overAt: new Date("2026-11-13T03:00:00Z"),
           venue: { ...noDetails, id: null, name: "Ribeira", municipality: null, address: null },
         },
         {
           start: new Date("2026-12-12T22:00:00Z"),
           end: null,
+          allDay: false,
+          overAt: new Date("2026-12-12T22:00:00Z"),
           venue: {
             ...noDetails,
             id: expect.any(Number),

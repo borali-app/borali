@@ -7,13 +7,15 @@ import { getAgenda, listFilterOptions, type AgendaFilters, type AgendaSession } 
 import { listPublicCities } from "@/use-cases/cities";
 import {
   formatDate,
-  formatDateTime,
+  formatDay,
   formatDayParts,
   formatLongDay,
   formatPrice,
+  formatStart,
   formatTime,
   formatVenue,
   statusLabel,
+  TIME_NOT_INFORMED,
 } from "@/lib/format";
 import { systemClock } from "@/lib/clock";
 import { serverSupabase } from "@/lib/server-supabase";
@@ -143,19 +145,20 @@ function QuickFilters({ path, filters }: { path: string; filters: AgendaFilters 
 }
 
 function Session({ session, city }: { session: AgendaSession; city: { slug: string; timeZone: string } }) {
-  const { event, start } = session;
+  const { event, start, end, allDay } = session;
   const zone = city.timeZone;
   const price = formatPrice(event);
   // An exhibition that opened days ago: its opening time says nothing about today.
   const isOngoing = session.isToday && formatDate(start, zone) !== formatDate(systemClock.now(), zone);
+  const time = !allDay ? formatTime(start, zone) : end ? `até ${formatDay(end, zone)}` : TIME_NOT_INFORMED;
   const { day, rest } = formatDayParts(start, zone);
   return (
     <article>
       <time dateTime={start.toISOString()} className="when">
-        <span className="visually-hidden">{formatDateTime(start, zone)}</span>
+        <span className="visually-hidden">{formatStart(start, zone)}</span>
         <span aria-hidden="true">
-          {isOngoing ? (
-            <span className="words">Em cartaz</span>
+          {isOngoing || (session.isToday && allDay) ? (
+            <span className="words">{isOngoing || end ? "Em cartaz" : "Hoje"}</span>
           ) : session.isToday ? (
             <span className="big">{formatTime(start, zone)}</span>
           ) : (
@@ -172,7 +175,7 @@ function Session({ session, city }: { session: AgendaSession; city: { slug: stri
         </h3>
         <p>
           {isOngoing && `Desde ${formatDate(start, zone)} · `}
-          {!session.isToday && `${formatTime(start, zone)} · `}
+          {(!session.isToday || allDay) && `${time} · `}
           {formatVenue(session.venue)}
         </p>
         <p className="facts">

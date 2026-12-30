@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { supabaseImageStore } from "@/adapters/supabase-image-store";
 import { searchEventsByTitle, suggestDuplicates, type SimilarEvent } from "@/use-cases/similar-events";
 import { getDraft, type Draft } from "@/use-cases/review";
-import { formatDateTime, statusLabel } from "@/lib/format";
+import { formatStart, statusLabel } from "@/lib/format";
 import { listProducers } from "@/use-cases/producers";
 import { currentMember } from "@/lib/session";
 import { serverSupabase } from "@/lib/server-supabase";
@@ -127,7 +127,7 @@ function AlreadyPublished({
           >
             {event.title}
           </a>
-          {event.session && ` · ${formatDateTime(event.session.start, timeZone)} · ${event.session.venue}`}
+          {event.session && ` · ${formatStart(event.session.start, timeZone)} · ${event.session.venue}`}
           {event.status !== "confirmed" && ` · ${statusLabel[event.status]}`}
           {!event.isPublished && " · fora do ar"}{" "}
           <form action={approveDuplicate.bind(null, draft.id, draft.city, event.id)}>

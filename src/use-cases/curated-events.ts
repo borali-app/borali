@@ -4,7 +4,7 @@ import { buildEventPayload, saveError, withImages, type EventInput } from "./cre
 import { EventNotFound } from "./event-not-found";
 import type { EventStatus } from "./get-agenda";
 import type { ImageStore } from "./images";
-import { nextOrLast, notOverAt } from "./past-events";
+import { nextOrLast, notOverAt, type SessionTimes } from "./past-events";
 import { containing } from "./similar-events";
 
 export type CuratedEvent = {
@@ -22,7 +22,7 @@ type Row = {
   title: string;
   status: EventStatus;
   unpublished_at: string | null;
-  session: { starts_at: string; ends_at: string | null }[];
+  session: SessionTimes[];
   recurrence: { paused: boolean } | null;
 };
 
@@ -48,7 +48,7 @@ export async function listCuratedEvents({
   let query = supabase
     .from("event")
     .select(
-      `id, title, status, unpublished_at, city!inner(slug), recurrence(paused), session${filter === "current" ? "!inner" : ""}(starts_at, ends_at)${filter === "past" ? ", current:session()" : ""}`,
+      `id, title, status, unpublished_at, city!inner(slug), recurrence(paused), session${filter === "current" ? "!inner" : ""}(starts_at, over_at)${filter === "past" ? ", current:session()" : ""}`,
     )
     .eq("city.slug", city);
   if (filter === "past") query = query.or(notOverAt(now), { referencedTable: "current" }).is("current", null);

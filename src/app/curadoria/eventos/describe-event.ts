@@ -1,5 +1,5 @@
 import type { EventDetails } from "@/use-cases/get-event";
-import { formatAgeRating, formatDateTime, formatMoney, formatPrice, formatVenue } from "@/lib/format";
+import { formatAgeRating, formatMoney, formatPrice, formatStart, formatVenue } from "@/lib/format";
 import { formatLineup } from "@/lib/lineup";
 import type { CurrentEvent } from "./novo/event-form";
 
@@ -17,7 +17,7 @@ export function describeEvent(event: EventDetails, flyer: CurrentEvent["flyer"])
       venue: [...new Set(event.sessions.map((session) => formatVenue(session.venue)))].join("; "),
       sessions: event.sessions
         .map(({ start, end }) =>
-          [start, end].flatMap((instant) => (instant ? formatDateTime(instant, event.city.timeZone) : [])),
+          [start, end].flatMap((instant) => (instant ? formatStart(instant, event.city.timeZone) : [])),
         )
         .map((times) => times.join(" até "))
         .join("; "),

@@ -5,17 +5,16 @@ import type { ImageStore } from "./images";
 const IMAGE_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 const CLEANUP_BATCH = 200;
 
-/** Matches the Sessions not over at the instant; same rule as the agenda: no end, over once it starts. */
-export const notOverAt = (instant: Date) =>
-  `ends_at.gte.${instant.toISOString()},and(ends_at.is.null,starts_at.gte.${instant.toISOString()})`;
+/** Matches the Sessions not over at the instant. The database works out over_at (see set_session_over). */
+export const notOverAt = (instant: Date) => `over_at.gte.${instant.toISOString()}`;
 
-type SessionTimes = { starts_at: string; ends_at: string | null };
+export type SessionTimes = { starts_at: string; over_at: string };
 
 /** Start of the next Session or, when all are over, of the last one. */
 export function nextOrLast(sessions: SessionTimes[], now: Date): Date | null {
   if (sessions.length === 0) return null;
   const starts = (list: SessionTimes[]) => list.map(({ starts_at }) => Date.parse(starts_at));
-  const upcoming = sessions.filter(({ starts_at, ends_at }) => new Date(ends_at ?? starts_at) >= now);
+  const upcoming = sessions.filter(({ over_at }) => new Date(over_at) >= now);
   return new Date(upcoming.length > 0 ? Math.min(...starts(upcoming)) : Math.max(...starts(sessions)));
 }
 

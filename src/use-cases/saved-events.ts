@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Clock } from "@/lib/clock";
 import { SAVED_EVENTS_LIMIT } from "@/lib/device-data";
 import type { EventStatus } from "./get-agenda";
-import { nextOrLast } from "./past-events";
+import { nextOrLast, type SessionTimes } from "./past-events";
 
 export type SavedEventDetails = {
   id: number;
@@ -19,7 +19,7 @@ type Row = {
   title: string;
   status: EventStatus;
   city: { slug: string; time_zone: string };
-  session: { starts_at: string; ends_at: string | null }[];
+  session: SessionTimes[];
 };
 
 /** Events the device has saved: those still to come first, by date. Leaves out those no longer on the site. */
@@ -37,7 +37,7 @@ export async function getSavedEvents({
   if (valid.length === 0) return [];
   const { data, error } = await supabase
     .from("event")
-    .select("id, title, status, city(slug, time_zone), session(starts_at, ends_at)")
+    .select("id, title, status, city(slug, time_zone), session(starts_at, over_at)")
     .in("id", valid.slice(0, SAVED_EVENTS_LIMIT))
     .is("unpublished_at", null)
     .overrideTypes<Row[], { merge: false }>();
@@ -52,7 +52,7 @@ export async function getSavedEvents({
       status: event.status,
       city: { slug: event.city.slug, timeZone: event.city.time_zone },
       session: nextOrLast(event.session, now),
-      hasNext: event.session.some(({ starts_at, ends_at }) => new Date(ends_at ?? starts_at) >= now),
+      hasNext: event.session.some(({ over_at }) => new Date(over_at) >= now),
     }))
     .sort((a, b) => Number(b.hasNext) - Number(a.hasNext) || (a.hasNext ? time(a) - time(b) : time(b) - time(a)));
 }

@@ -7,7 +7,7 @@ import { listProducers } from "@/use-cases/producers";
 import { currentMember } from "@/lib/session";
 import { wallTimeInZone } from "@/lib/time-zone";
 import { changePublication, saveEvent } from "../actions";
-import { describeEvent } from "../describe-event";
+import { describeEvent, editableValues } from "../describe-event";
 import { EventForm } from "../novo/event-form";
 import { RecurrenceSection } from "./recurrence-section";
 
@@ -91,12 +91,7 @@ async function Edit({ params, searchParams }: Props) {
         categories={categories.data!.map((category) => category.name)}
         regionsByCity={{ [city.slug]: regions.data!.map((region) => region.name) }}
         producers={producers}
-        initial={{
-          ...event,
-          // The Venue is searched for again; starting from its name would turn it into free text.
-          venue: null,
-          sessions: event.sessions.map(({ start, end }) => ({ start: wallTime(start), end: end && wallTime(end) })),
-        }}
+        initial={editableValues(event)}
         current={describeEvent(event, "upload")}
         action={saveEvent.bind(null, event.id)}
         label="Salvar mudanças"

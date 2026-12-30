@@ -83,7 +83,7 @@ async function Queue({ searchParams }: Pick<PageProps<"/curadoria/revisao">, "se
             when: draft.firstSession
               ? formatStart(instantInZone(draft.firstSession, city.timeZone), city.timeZone)
               : "sem data",
-            origin: draft.origin.type === "post" ? `@${draft.origin.profile}` : `Envio de ${draft.origin.producer}`,
+            origin: draft.origin.type === "post" ? `@${draft.origin.profile}` : `${draft.origin.isChange ? "Mudança pedida por" : "Envio de"} ${draft.origin.producer}`,
             canRejectTogether: draft.origin.type === "post",
             isOver: isDraftOver(draft, now),
           }))}

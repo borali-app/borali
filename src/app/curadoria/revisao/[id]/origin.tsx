@@ -8,11 +8,13 @@ export function Origin({ origin }: { origin: DraftOrigin }) {
 function OriginalSubmission({ submission }: { submission: Extract<DraftOrigin, { type: "submission" }> }) {
   return (
     <section aria-label="Envio de Produtor">
-      <p>Enviado pelo Produtor cultural {submission.producer.name}.</p>
+      <p>
+        {submission.change ? "Mudança pedida" : "Enviado"} pelo Produtor cultural {submission.producer.name}.
+      </p>
       {submission.imageUrls.map((url) => (
         <PostImage key={url} url={url} alt="Flyer enviado" />
       ))}
-      {submission.imageUrls.length === 0 && <p>Sem flyer.</p>}
+      {submission.imageUrls.length === 0 && !submission.change && <p>Sem flyer.</p>}
       {submission.layoutUrl && (
         <>
           <p>Layout do local enviado. Vai para o Evento se você não anexar outro:</p>

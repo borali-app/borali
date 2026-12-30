@@ -48,6 +48,10 @@ _Avoid_: Fonte, canal, procedência
 **Evento** que uma **Conta de Produtor** manda, com aceite dos termos de uso; vira um **Rascunho** e termina no ar ou recusado, com o motivo. O de um **Produtor verificado** vai direto ao ar.
 _Avoid_: Solicitação, cadastro, inscrição
 
+**Pedido de mudança** (`EventChangeRequest`):
+**Envio de Produtor** que muda um **Evento** já publicado ligado à página dele; na **Revisão**, é uma **Atualização** com os campos pedidos já marcados. O de um **Produtor verificado** vale na hora.
+_Avoid_: Edição, correção
+
 **Revisão** (`Review`):
 Etapa humana em que um **Curador** corrige um **Rascunho** e o aprova (como novo **Evento**, duplicata de um **Evento** existente ou **Atualização**) ou o rejeita. Obrigatória para todo **Rascunho**, menos os de **Produtor verificado**.
 _Avoid_: Moderação, curadoria, aprovação

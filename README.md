@@ -26,6 +26,7 @@ Agregador de agendas culturais por cidade (começando por Natal/RN), em PWA com 
 - **Categorias** (linguagem, uma ou mais): Música, Teatro, Dança, Comédia, Circo, Artes plásticas, Fotografia, Desenho, HQ, Audiovisual/Cinema, Literatura, Artesanato, Gastronomia, Games, Tecnologias digitais, Cultura Black, Indígena e quilombola, Manifestação religiosa, Carnaval, Museus e galerias, Educação, Empreendedorismo, Agricultura familiar.
 - **Formatos** (exatamente um): Show, Festival, Feira, Exposição, Festa, Sarau, Oficina, Congresso/Seminário, Outro.
 - **Edição pelo produtor**: gera Atualização que passa pela Revisão.
+- **Visual**: cores, letras e espaços ficam num tema só; veja [docs/design.md](./docs/design.md).
 - **Escopo**: só pt-BR; MVP cobre os "Deve ter" da pesquisa, sem conta do público; sem monetização no MVP (destaque pago previsto depois).
 - **LGPD**: política de privacidade desde o lançamento; inscrições de push inativas há 90 dias são apagadas; métricas sem cookies (Umami Cloud).
 - **Métricas do MVP**: Eventos publicados/semana; tempo médio post → publicação; instalações do PWA e inscrições de push ativas.

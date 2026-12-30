@@ -1,0 +1,51 @@
+/*
+ * The look of the app: change it here, not in the screens. See docs/design.md.
+ * Every --color-x that takes text on it has its --color-on-x; theme.test.ts checks their contrast.
+ */
+:root {
+  /* 1. Palette: the only place with literal colors. */
+  --orange: #e8590c;
+  --orange-dark: #b83f05;
+  --yellow: #ffc72c;
+  --blue: #1b43d6;
+  --ink: #17120d;
+  --white: #ffffff;
+
+  /* 2. Roles: what the screens use. */
+  --color-page: var(--white);
+  --color-on-page: var(--ink);
+  /* Text that asks for attention, on the page: the brand orange is too light for it. */
+  --color-attention: var(--orange-dark);
+  --color-brand: var(--orange);
+  --color-on-brand: var(--ink);
+  --color-highlight: var(--yellow);
+  --color-on-highlight: var(--ink);
+  --color-accent: var(--blue);
+  --color-on-accent: var(--white);
+  --color-strong: var(--ink);
+  --color-on-strong: var(--white);
+  --color-line: var(--ink);
+  --color-focus: var(--blue);
+
+  /* The families are loaded in fonts.ts. */
+  --font-text: var(--font-archivo), system-ui, sans-serif;
+  --font-display: var(--font-anton), Impact, sans-serif;
+  --display-case: uppercase;
+
+  --text-small: 0.9rem;
+  --title-small: 1.4rem;
+  --title-medium: 1.9rem;
+  --title-large: clamp(2.6rem, 12vw, 4.5rem);
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+
+  --line: 2px;
+  --line-bold: 3px;
+  --corner: 0;
+  /* The smallest comfortable size for a finger. */
+  --touch: 2.75rem;
+}

@@ -73,7 +73,8 @@ async function Dashboard() {
       {member.role === "admin" && (
         <p>
           <Link href="/curadoria/membros">Convidar Curadores</Link> · <Link href="/curadoria/cidades">Cidades</Link> ·{" "}
-          <Link href="/curadoria/categorias">Categorias e Formatos</Link> · <Link href="/curadoria/metricas">Métricas</Link>
+          <Link href="/curadoria/categorias">Categorias e Formatos</Link> · <Link href="/curadoria/metricas">Métricas</Link> ·{" "}
+          <Link href="/curadoria/tema">Tema visual</Link>
         </p>
       )}
     </>

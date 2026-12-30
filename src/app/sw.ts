@@ -41,8 +41,8 @@ const serwist = new Serwist({
   navigationPreload: true,
   runtimeCaching: [
     {
-      // Screens of signed-in members are not cached: they would outlive "Sair".
-      matcher: ({ url, sameOrigin }) => sameOrigin && /^\/(curadoria|produtor|entrar|auth)(\/|$)/.test(url.pathname),
+      // Screens of signed-in members are not cached: they would outlive "Sair". Nor is the one opened from an email.
+      matcher: ({ url, sameOrigin }) => sameOrigin && /^\/(curadoria|produtor|entrar|auth|lembretes)(\/|$)/.test(url.pathname),
       handler: new NetworkOnly(),
     },
     {

@@ -48,6 +48,12 @@
       "timezone": "America/Fortaleza",
       "path": "/api/cron/send-change-notices",
       "requestMethod": "GET"
+    },
+    "send-monthly-reminders": {
+      "schedule": "0 9 1-5 * *",
+      "timezone": "America/Fortaleza",
+      "path": "/api/cron/send-monthly-reminders",
+      "requestMethod": "GET"
     }
   }
 }

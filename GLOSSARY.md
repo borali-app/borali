@@ -26,6 +26,10 @@ _Avoid_: Organizador, promotor, artista
 E-mail convidado por um **Curador** para cuidar da página de um **Produtor cultural**: entra e edita os dados da página, sem acesso à Curadoria. Uma página pode ter várias, e uma pessoa pode cuidar de várias páginas.
 _Avoid_: Usuário, login, perfil
 
+**Lembrete mensal** (`MonthlyReminder`):
+E-mail que convida, uma vez por mês, cada pessoa com **Conta de Produtor** a enviar a programação. Desliga por um link, sem login. Não confundir com **Lembrete**, que é do público.
+_Avoid_: Newsletter, convite
+
 **Pedido de página** (`PageRequest`):
 Pedido público de alguém para cuidar da página de um **Produtor cultural**, existente ou nova. Um **Curador** da **Cidade** aprova, o que cria a **Conta de Produtor** e apaga o pedido, ou recusa.
 _Avoid_: Cadastro, inscrição, solicitação

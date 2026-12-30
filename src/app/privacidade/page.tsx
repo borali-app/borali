@@ -86,6 +86,12 @@ export default function Privacy() {
       </p>
 
       <p>
+        Quem cuida da página de um Produtor cultural recebe um e-mail por mês, com o convite para enviar a programação. Todo
+        e-mail traz um link para desligar esse lembrete, sem precisar entrar. Guardamos o mês do último envio e a escolha de
+        não receber, até a pessoa deixar de cuidar de páginas.
+      </p>
+
+      <p>
         Quem pede para cuidar de uma página informa nome, e-mail e uma rede social, que só os Curadores da Cidade veem, para
         conferir o pedido. Se ele é aprovado, fica só o e-mail, como conta. Se é recusado, tudo é apagado em 30 dias; sem
         resposta, em 90 dias.

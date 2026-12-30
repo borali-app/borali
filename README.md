@@ -66,7 +66,7 @@ O uso das ações que gastam cota (extração, busca de Local) e do login é lim
 
 Tabelas novas não dão nenhuma permissão a `anon` e `authenticated`: conceda na migration só o necessário.
 
-Ao aprovar um **Pedido de página**, o app avisa a pessoa por e-mail se houver `RESEND_API_KEY`, uma chave do [Resend](https://resend.com/api-keys) só com permissão de envio. O remetente é `contato@eiborali.com.br`, então o domínio precisa estar verificado no Resend. Sem a chave, a aprovação funciona, e a tela pede que o Curador avise a pessoa.
+Ao aprovar um **Pedido de página**, o app avisa a pessoa por e-mail se houver `RESEND_API_KEY`, uma chave do [Resend](https://resend.com/api-keys) só com permissão de envio. O remetente é `contato@eiborali.com.br`, então o domínio precisa estar verificado no Resend. Sem a chave, a aprovação funciona, e a tela pede que o Curador avise a pessoa. A mesma chave envia o **Lembrete mensal** aos Produtores, do dia 1º ao 5, às 9h: cada dia alcança quem faltou, com no máximo 80 e-mails, porque o plano grátis envia 100 por dia. Quem foi convidado no próprio mês só recebe no seguinte.
 
 As notificações precisam de `VAPID_PUBLIC_KEY` e `VAPID_PRIVATE_KEY`; gere o par com `pnpm exec web-push generate-vapid-keys`. Trocar o par invalida as inscrições existentes. Sem as duas chaves, salvar Eventos e seguir Categorias funciona, mas as notificações não são oferecidas. Eventos salvos e Categorias seguidas ficam no `localStorage` (`src/lib/device-data.ts`) e são espelhados na inscrição de push. Os Lembretes saem de `/api/cron/send-reminders`, às 11h UTC (8h em Natal, com até 59 min de atraso no plano Hobby); uma Cidade em outro fuso vai precisar do próprio horário.
 

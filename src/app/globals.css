@@ -566,3 +566,9 @@ footer {
   margin: 0;
   padding: var(--space-4);
 }
+
+/* Cloudflare's widget is 65px tall, without the gap a line of text would leave under it. */
+.captcha {
+  line-height: 0;
+  min-height: 65px;
+}

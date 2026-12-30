@@ -81,6 +81,10 @@ async function Details({ params, searchParams }: Props) {
           </p>
         </section>
       )}
+      <p>
+        É você quem realiza estes Eventos?{" "}
+        <Link href={`/${producer.city.slug}/produtores/pedir?pagina=${producer.id}`}>Peça para cuidar desta página</Link>
+      </p>
     </article>
   );
 }

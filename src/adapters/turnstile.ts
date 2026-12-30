@@ -1,5 +1,6 @@
 /** What the widget says it is for. Cloudflare returns it with the answer. */
 export const SIGN_IN_ACTION = "sign-in";
+export const PAGE_REQUEST_ACTION = "page-request";
 
 /** Cloudflare's public test keys: their answers have a made-up hostname and no action. */
 const TEST_SECRET = /^[123]x0+AA$/;

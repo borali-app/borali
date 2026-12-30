@@ -26,6 +26,8 @@ export default defineConfig({
       // Nor count visits in Umami.
       VERCEL_ENV: "",
       GOOGLE_PLACES_API_KEY: "",
+      // Nor send emails.
+      RESEND_API_KEY: "",
       // Only offered to the browser, which the tests replace.
       VAPID_PUBLIC_KEY: "test-vapid-key",
       VAPID_PRIVATE_KEY: "test-vapid-key",

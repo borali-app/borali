@@ -12,7 +12,7 @@ export default function Privacy() {
   return (
     <main>
       <h1>Política de privacidade</h1>
-      <p>Última atualização: 29 de dezembro de 2026.</p>
+      <p>Última atualização: 30 de dezembro de 2026.</p>
       <p>
         O Borali é uma agenda cultural aberta: dá para usar tudo sem conta e sem informar quem você é. Não vendemos dados,
         não mostramos anúncios e não usamos cookies de rastreamento.
@@ -51,8 +51,8 @@ export default function Privacy() {
           não ser rastreado, a visita não é contada.
         </li>
         <li>
-          <strong>Proteção contra abusos:</strong> ao ativar ou usar as notificações, contamos os pedidos de cada endereço
-          IP. Ele é guardado embaralhado, de um jeito que não permite lê-lo, e apagado em até dois dias.
+          <strong>Proteção contra abusos:</strong> ao entrar, usar as notificações ou pedir uma página de
+          Produtor, contamos os pedidos de cada endereço IP. Ele é guardado embaralhado, de um jeito que não permite lê-lo, e apagado em até dois dias.
         </li>
         <li>
           <strong>Sugestão de Cidade:</strong> na página de escolha, sugerimos a Cidade mais próxima do lugar aproximado
@@ -81,8 +81,14 @@ export default function Privacy() {
       <h2>Curadores, Admins e Produtores culturais</h2>
       <p>
         Quem cuida da agenda ou da página de um Produtor cultural entra, por convite, com e-mail ou com a conta Google. Guardamos o e-mail, o nome e a foto que o Google
-        informa, as Cidades ou páginas de que a pessoa cuida e um cookie que mantém a sessão aberta. A tela de entrada usa o Turnstile,
-        da Cloudflare, para barrar robôs. O acesso é apagado a pedido.
+        informa, as Cidades ou páginas de que a pessoa cuida e um cookie que mantém a sessão aberta. A tela de entrada e o pedido de
+        página usam o Turnstile, da Cloudflare, para barrar robôs. O acesso é apagado a pedido.
+      </p>
+
+      <p>
+        Quem pede para cuidar de uma página informa nome, e-mail e uma rede social, que só os Curadores da Cidade veem, para
+        conferir o pedido. Se ele é aprovado, fica só o e-mail, como conta. Se é recusado, tudo é apagado em 30 dias; sem
+        resposta, em 90 dias.
       </p>
 
       <p>
@@ -93,8 +99,8 @@ export default function Privacy() {
 
       <h2>Quem processa os dados</h2>
       <p>
-        Vercel (hospedagem), Supabase (banco de dados e login), Umami (visitas), Cloudflare (proteção do login) e Google
-        (leitura dos posts, busca de Locais e login). Essas empresas podem processar dados fora do Brasil.
+        Vercel (hospedagem), Supabase (banco de dados e login), Umami (visitas), Cloudflare (proteção contra robôs), Resend
+        (envio de e-mails) e Google (leitura dos posts, busca de Locais e login). Essas empresas podem processar dados fora do Brasil.
       </p>
 
       <h2>Seus direitos</h2>

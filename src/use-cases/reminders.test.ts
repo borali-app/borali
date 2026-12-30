@@ -68,6 +68,22 @@ describe("sendReminders", () => {
     expect(other.id).not.toBe(id);
   });
 
+  it("reminds of a Session of today without a time", async () => {
+    const { date, next, at8 } = nextDay();
+    const city = await createCity(supabase);
+    const today = await createEvent(supabase, { city, title: "Hoje", sessions: [{ start: `${date}T03:00:00Z`, venue: "X" }] });
+    const tomorrow = await createEvent(supabase, { city, title: "Amanhã", sessions: [{ start: `${next}T03:00:00Z`, venue: "X" }] });
+    await subscribe(city, [today.id, tomorrow.id]);
+    const sender = fakePushSender();
+
+    await sendReminders({ supabase, clock: at8, sender });
+
+    expect(sender.sent).toMatchObject([
+      // Until the day ends.
+      { message: { title: "Hoje", body: "Hoje, horário não informado · X" }, ttlSeconds: 16 * 60 * 60 },
+    ]);
+  });
+
   it("waits for 8:00 in each City's time zone", async () => {
     const { date, at8 } = nextDay();
     const city = await createCity(supabase);

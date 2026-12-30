@@ -71,7 +71,7 @@ Acontecimento cultural com data, horário e local, exibido ao público depois de
 _Avoid_: Entrada, post, item, agenda
 
 **Sessão** (`Session`):
-Ocorrência de um **Evento** num momento e lugar específicos (início, fim opcional e **Local** ou local em texto livre); todo **Evento** tem uma ou mais.
+Ocorrência de um **Evento** num momento e lugar específicos (início, fim opcional e **Local** ou local em texto livre); todo **Evento** tem uma ou mais. Quando só se sabe o dia, começa às 00:00, aparece com "horário não informado" (`allDay`) e só passa quando o último dia termina.
 _Avoid_: Data, horário, ocorrência, apresentação
 
 **Recorrência** (`Recurrence`):

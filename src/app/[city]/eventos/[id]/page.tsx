@@ -7,10 +7,11 @@ import type { EventStatus } from "@/use-cases/get-agenda";
 import { getEvent, upcomingSessions, type EventDetails, type SessionVenue } from "@/use-cases/get-event";
 import { googleCalendarUrl } from "@/lib/calendar";
 import { destinationText, googleMapsUrl, uberUrl } from "@/lib/directions";
-import { formatAgeRating, formatDateTime, formatEnd, formatLongDay, formatMoney, formatPrice, formatTime, formatVenue, statusLabel } from "@/lib/format";
+import { formatAgeRating, formatDay, formatEnd, formatLongDay, formatMoney, formatPrice, formatStart, formatTime, formatVenue, statusLabel } from "@/lib/format";
 import { formatRecurrence } from "@/lib/recurrence";
 import { systemClock } from "@/lib/clock";
 import { vapidKeys } from "@/lib/vapid";
+import { wallTimeInZone } from "@/lib/time-zone";
 import { serverSupabase } from "@/lib/server-supabase";
 import { requestOrigin } from "@/lib/session";
 import { Social } from "../../social";
@@ -124,7 +125,7 @@ async function EventArticle({ params }: Pick<Props, "params">) {
           <ul>
             {sessions.map((session) => (
               <li key={session.start.toISOString()}>
-                <time dateTime={session.start.toISOString()}>{formatDateTime(session.start, event.city.timeZone)}</time>{" "}
+                <time dateTime={session.start.toISOString()}>{formatStart(session.start, event.city.timeZone)}</time>{" "}
                 {formatEnd(session, event.city.timeZone)}
                 {" · "}
                 {formatVenue(session.venue)}
@@ -204,9 +205,11 @@ function AtAGlance({ event, session }: { event: EventDetails; session: EventDeta
     <div className="glance bleed on-strong">
       <div>
         <p className="big">
-          <time dateTime={session.start.toISOString()}>{formatTime(session.start, zone)}</time>
+          <time dateTime={session.start.toISOString()}>
+            {session.allDay ? formatDay(session.start, zone) : formatTime(session.start, zone)}
+          </time>
         </p>
-        <p>{formatLongDay(session.start, zone)}</p>
+        {!session.allDay && <p>{formatLongDay(session.start, zone)}</p>}
         <p>{formatEnd(session, zone)}</p>
         <p>{formatVenue(session.venue)}</p>
       </div>
@@ -321,7 +324,7 @@ function Contact({ text }: { text: string }) {
 
 function summarize(event: EventDetails): string {
   const session = upcomingSessions(event, systemClock.now())[0] ?? event.sessions.at(-1);
-  const when = session ? `${formatDateTime(session.start, event.city.timeZone)} · ${formatVenue(session.venue)}` : "";
+  const when = session ? `${formatStart(session.start, event.city.timeZone)} · ${formatVenue(session.venue)}` : "";
   return [when, event.description].filter(Boolean).join(" — ").slice(0, 200);
 }
 
@@ -332,14 +335,15 @@ const statusSchemaOrg: Record<EventStatus, string> = {
 };
 
 function structuredData(event: EventDetails) {
+  const localDay = (instant: Date) => wallTimeInZone(instant, event.city.timeZone).slice(0, 10);
   return event.sessions.map((session) => ({
     "@context": "https://schema.org",
     "@type": "Event",
     name: event.title,
     description: event.description || undefined,
     image: event.imageUrl ? [event.imageUrl] : undefined,
-    startDate: session.start.toISOString(),
-    endDate: session.end?.toISOString(),
+    startDate: session.allDay ? localDay(session.start) : session.start.toISOString(),
+    endDate: session.end && session.allDay ? localDay(session.end) : session.end?.toISOString(),
     eventStatus: statusSchemaOrg[event.status],
     isAccessibleForFree: event.isFree ?? undefined,
     offers:

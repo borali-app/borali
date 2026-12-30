@@ -1,12 +1,14 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Clock } from "@/lib/clock";
-import { formatDateTime, formatVenue } from "@/lib/format";
+import { formatStart, formatVenue } from "@/lib/format";
 import type { EventStatus } from "./get-agenda";
 import { deliverClaimed, type Delivery, type DeliveryTotal, type PushSender } from "./push-delivery";
 
+const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_TTL_SECONDS = 3 * 24 * 60 * 60;
 
-type RecordedSession = { start: string; venue_id: number | null; venue_text: string | null };
+/** all_day is missing in the changes recorded before it existed. */
+type RecordedSession = { start: string; all_day?: boolean; venue_id: number | null; venue_text: string | null };
 
 type ClaimedNotice = {
   subscription_id: number;
@@ -26,7 +28,8 @@ type ClaimedNotice = {
   sessions: RecordedSession[];
 };
 
-type UpcomingSession = { start: Date; venue: string };
+/** After tooLate, telling is of no use: when it starts or, without a time, when its day ends. */
+type UpcomingSession = { start: Date; tooLate: number; venue: string };
 
 /**
  * Tells whoever had saved an Event that it was cancelled, postponed or confirmed again, or that a coming Session
@@ -72,18 +75,18 @@ async function venueNames(supabase: SupabaseClient, notices: ClaimedNotice[]): P
 function toDelivery(notice: ClaimedNotice, venues: Map<number, string>, now: Date): Delivery | null {
   const upcoming = (sessions: RecordedSession[]): UpcomingSession[] =>
     sessions
-      .map(({ start, venue_id, venue_text }) => ({
+      .map(({ start, all_day, venue_id, venue_text }) => ({
         start: new Date(start),
+        tooLate: Date.parse(start) + (all_day ? DAY_MS : 0),
         venue: (venue_id !== null && venues.get(venue_id)) || (venue_text ?? ""),
       }))
-      .filter(({ start }) => start > now);
+      .filter(({ tooLate }) => tooLate > now.getTime());
   const after = upcoming(notice.sessions);
   const before = notice.old_sessions ? upcoming(notice.old_sessions) : after;
   const body = describeChange({ before, after, oldStatus: notice.old_status, status: notice.status, timeZone: notice.time_zone });
   if (!body) return null;
 
-  // Once the first of the Sessions starts, it is too late to tell.
-  const first = Math.min(...[...before, ...after].map(({ start }) => start.getTime()));
+  const first = Math.min(...[...before, ...after].map(({ tooLate }) => tooLate));
   const secondsLeft = Math.floor((first - now.getTime()) / 1000);
   return {
     subscriptionId: notice.subscription_id,
@@ -123,7 +126,7 @@ function describeChange({
   }
 
   const next = after[0]
-    ? `Próxima Sessão: ${[formatDateTime(after[0].start, timeZone), after[0].venue].filter(Boolean).join(" · ")}`
+    ? `Próxima Sessão: ${[formatStart(after[0].start, timeZone), after[0].venue].filter(Boolean).join(" · ")}`
     : "Não há outra Sessão prevista.";
   if (statusChanged) return `Este Evento está confirmado de novo. ${next}`;
 
@@ -139,6 +142,6 @@ function describeChange({
   if (gone.length === 0) return venueChanged ? `Mudou de Local. ${next}` : null;
   if (added) return `Mudou de data ou horário${venueChanged ? " e de Local" : ""}. ${next}`;
   return gone.length === 1
-    ? `A Sessão de ${formatDateTime(gone[0].start, timeZone)} não vai mais acontecer. ${next}`
+    ? `A Sessão de ${formatStart(gone[0].start, timeZone)} não vai mais acontecer. ${next}`
     : `${gone.length} Sessões não vão mais acontecer. ${next}`;
 }

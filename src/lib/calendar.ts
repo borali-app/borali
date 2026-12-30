@@ -1,15 +1,23 @@
 import type { EventDetails, EventSession } from "@/use-cases/get-event";
-import { formatVenue } from "./format";
+import { formatVenue, TIME_NOT_INFORMED } from "./format";
+import { wallTimeInZone } from "./time-zone";
 
 const utc = (instant: Date) => instant.toISOString().replace(/[-:]|\.\d{3}/g, "");
 
 function entry(event: EventDetails, session: EventSession, url: string) {
   const { venue } = session;
+  const day = (instant: Date) => wallTimeInZone(instant, event.city.timeZone).slice(0, 10).replaceAll("-", "");
   return {
-    start: utc(session.start),
-    end: session.end && utc(session.end),
+    // Whole days when no time is known; as calendars want, the end is the day after the last.
+    ...(session.allDay
+      ? { start: day(session.start), end: day(session.overAt) }
+      : { start: utc(session.start), end: session.end && utc(session.end) }),
     location: venue.address ? `${venue.name}, ${venue.address}` : formatVenue(venue),
-    description: [event.description, !session.end && "Horário de término: não informado.", url].filter(Boolean).join("\n\n"),
+    description: [
+      event.description,
+      session.allDay ? `Atenção: ${TIME_NOT_INFORMED}.` : !session.end && "Horário de término: não informado.",
+      url,
+    ].filter(Boolean).join("\n\n"),
   };
 }
 
@@ -26,6 +34,7 @@ export function googleCalendarUrl(event: EventDetails, session: EventSession, ur
 /** iCalendar file (RFC 5545) with a single Session. */
 export function icsFile(event: EventDetails, session: EventSession, url: string, now: Date): string {
   const { start, end, location, description } = entry(event, session, url);
+  const type = session.allDay ? ";VALUE=DATE" : "";
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
@@ -33,8 +42,8 @@ export function icsFile(event: EventDetails, session: EventSession, url: string,
     "BEGIN:VEVENT",
     `UID:event-${event.id}-${start}@borali`,
     `DTSTAMP:${utc(now)}`,
-    `DTSTART:${start}`,
-    ...(end ? [`DTEND:${end}`] : []),
+    `DTSTART${type}:${start}`,
+    ...(end ? [`DTEND${type}:${end}`] : []),
     `SUMMARY:${escapeText(event.title)}`,
     `LOCATION:${escapeText(location)}`,
     `DESCRIPTION:${escapeText(description)}`,

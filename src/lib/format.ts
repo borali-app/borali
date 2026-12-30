@@ -19,6 +19,18 @@ export function formatTime(instant: Date, timeZone: string): string {
   return new Intl.DateTimeFormat("pt-BR", { timeZone, hour: "2-digit", minute: "2-digit" }).format(instant);
 }
 
+/** Midnight is also what a Session gets when only its day is known. */
+const isMidnight = (instant: Date, timeZone: string) => formatTime(instant, timeZone) === "00:00";
+
+export const formatDay = (instant: Date, timeZone: string): string =>
+  new Intl.DateTimeFormat("pt-BR", { timeZone, weekday: "short", day: "numeric", month: "short" }).format(instant);
+
+/** When a Session starts: only the day when that is all that is known. */
+export const formatStart = (start: Date, timeZone: string): string =>
+  (isMidnight(start, timeZone) ? formatDay : formatDateTime)(start, timeZone);
+
+export const TIME_NOT_INFORMED = "horário não informado";
+
 /** "terça-feira, 29 de dezembro". */
 export function formatLongDay(instant: Date, timeZone: string): string {
   return new Intl.DateTimeFormat("pt-BR", { timeZone, weekday: "long", day: "numeric", month: "long" }).format(instant);
@@ -32,7 +44,11 @@ export function formatDayParts(instant: Date, timeZone: string): { day: string; 
 }
 
 /** "até 23:00", with the date when the Session ends on another day. */
-export function formatEnd({ start, end }: { start: Date; end: Date | null }, timeZone: string): string {
+export function formatEnd(
+  { start, end, allDay }: { start: Date; end: Date | null; allDay: boolean },
+  timeZone: string,
+): string {
+  if (allDay) return end ? `até ${formatDay(end, timeZone)}, ${TIME_NOT_INFORMED}` : TIME_NOT_INFORMED;
   if (!end) return "término não informado";
   const sameDay = formatDate(start, timeZone) === formatDate(end, timeZone);
   return `até ${

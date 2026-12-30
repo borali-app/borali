@@ -12,6 +12,7 @@ it.each([
     { ...rule, frequency: "monthly_day", startDay: "2026-12-10", until: "2027-03-31" },
     "Todo mês, no dia 10, às 20:00, até 31/03/2027",
   ],
+  [{ ...rule, frequency: "weekly", startDay: "2026-12-10", startTime: "00:00" }, "Toda quinta-feira, horário não informado"],
 ] as const)("describes %o", (recurrence, text) => {
   expect(formatRecurrence(recurrence)).toBe(text);
 });

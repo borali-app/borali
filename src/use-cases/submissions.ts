@@ -3,11 +3,12 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { Clock } from "@/lib/clock";
 import { TERMS_VERSION } from "@/lib/terms";
-import { instantInZone } from "@/lib/time-zone";
+import { wallTimeInZone } from "@/lib/time-zone";
 import { buildEventPayload, PermissionDenied, RLS_DENIED } from "./create-event";
 import { accessibilityFeatures, ageRatings, parkingOptions, wallTime } from "./extract-drafts";
 import type { ImageStore } from "./images";
 import { listOwnProducers } from "./producer-accounts";
+import { isDraftOver } from "./review";
 
 /** With a message for the Producer. */
 export class InvalidSubmission extends Error {}
@@ -85,9 +86,7 @@ export async function submitEvent({
   if (categories.data!.length < new Set(event.categories).size) {
     throw new InvalidSubmission("Escolha as Categorias na lista.");
   }
-  const isOver = ({ start, end }: { start: string; end: string | null }) =>
-    instantInZone(end ?? start, city.data!.time_zone) < clock.now();
-  if (event.sessions.every(isOver)) throw new InvalidSubmission("Informe ao menos uma Sessão que ainda vai acontecer.");
+  if (isDraftOver(event, wallTimeInZone(clock.now(), city.data!.time_zone))) throw new InvalidSubmission("Informe ao menos uma Sessão que ainda vai acontecer.");
 
   const stored: string[] = [];
   const store = async (image: Blob | null) => {

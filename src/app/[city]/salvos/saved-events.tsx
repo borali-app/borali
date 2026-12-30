@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { SavedEventDetails } from "@/use-cases/saved-events";
 import { toggleSavedEvent } from "@/lib/device-data";
-import { formatDateTime, statusLabel } from "@/lib/format";
+import { formatStart, statusLabel } from "@/lib/format";
 import { keepOnlySavedEvents } from "@/lib/offline-client";
 import { readSavedDetails, writeSavedDetails } from "@/lib/saved-details";
 import { useDeviceChange, useDeviceData, type PushConfig } from "../use-device";
@@ -70,7 +70,7 @@ export function SavedEvents({ push }: { push: PushConfig }) {
               {event.session && (
                 <>
                   {" · "}
-                  <time dateTime={event.session.toISOString()}>{formatDateTime(event.session, event.city.timeZone)}</time>
+                  <time dateTime={event.session.toISOString()}>{formatStart(event.session, event.city.timeZone)}</time>
                 </>
               )}
               {!event.hasNext && " · Sem próximas datas"}

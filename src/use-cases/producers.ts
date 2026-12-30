@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Clock } from "@/lib/clock";
 import { PermissionDenied } from "./create-event";
 import type { EventStatus } from "./get-agenda";
-import { nextOrLast, notOverAt } from "./past-events";
+import { nextOrLast, notOverAt, type SessionTimes } from "./past-events";
 
 export type ProducerInput = {
   name: string;
@@ -140,7 +140,7 @@ type EventRow = {
   id: number;
   title: string;
   status: EventStatus;
-  session: { starts_at: string; ends_at: string | null }[];
+  session: SessionTimes[];
   recurrence: { paused: boolean } | null;
 };
 
@@ -179,7 +179,7 @@ export async function getProducerPage({
   const events = (extra = "") =>
     supabase
       .from("event")
-      .select(`id, title, status, recurrence(paused), event_producer!inner(producer_id), session!inner(starts_at, ends_at)${extra}`)
+      .select(`id, title, status, recurrence(paused), event_producer!inner(producer_id), session!inner(starts_at, over_at)${extra}`)
       .eq("event_producer.producer_id", id)
       .is("unpublished_at", null)
       .order("id", { ascending: false });

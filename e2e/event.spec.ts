@@ -154,3 +154,22 @@ test("a Past Event keeps its page, marked as over and without empty fields", asy
   await page.getByRole("listitem").filter({ hasText: title }).getByRole("link", { name: "ver página" }).click();
   await expect(page.getByText("Evento encerrado")).toBeVisible();
 });
+
+test("an Event of today without a time is not over", async ({ page }) => {
+  const { data: natal } = await supabase.from("city").select("id, slug").eq("slug", "natal").single();
+  const title = `Sem horário ${Date.now().toString(36)}`;
+  const { id } = await createEvent(supabase, {
+    city: natal!,
+    title,
+    sessions: [{ start: `${dayInFortaleza(0)}T03:00:00Z`, venue: "Beco da Lama" }],
+  });
+
+  await page.goto(`/natal/eventos/${id}`);
+  await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+  await expect(page.getByText("horário não informado").first()).toBeVisible();
+  await expect(page.getByText("Evento encerrado")).toHaveCount(0);
+  await expect(page.getByText("00:00")).toHaveCount(0);
+
+  await page.goto("/natal?quando=hoje");
+  await expect(page.getByRole("article").filter({ hasText: title })).toContainText("horário não informado");
+});

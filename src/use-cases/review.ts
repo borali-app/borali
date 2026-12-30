@@ -24,9 +24,9 @@ type DraftSession = { start: string; end: string | null };
 export function isDraftOver({ sessions }: Pick<QueuedDraft, "sessions">, now: string): boolean {
   if (sessions.length === 0) return false;
   return sessions.every(({ start, end }) => {
-    if (end) return end < now;
-    // 0:00 is also what the extraction gives when the post does not tell the time.
-    return start.endsWith("T00:00") ? start.slice(0, 10) < now.slice(0, 10) : start < now;
+    // 0:00 is also what the extraction gives when the post tells only the days: it goes through the last one.
+    const last = end ?? start;
+    return start.endsWith("T00:00") && last.endsWith("T00:00") ? last.slice(0, 10) < now.slice(0, 10) : last < now;
   });
 }
 

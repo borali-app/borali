@@ -2,6 +2,8 @@ import { SerwistProvider } from "@serwist/turbopack/react";
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { BRAND_COLOR } from "@/lib/theme";
+import { fontVariables } from "./fonts";
 import "./globals.css";
 import { OfflineNotice } from "./offline-notice";
 import { UsageCount } from "./usage-count";
@@ -24,7 +26,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#E8590C",
+  themeColor: BRAND_COLOR,
 };
 
 /** Not a secret: every visitor's browser sends it. */
@@ -34,7 +36,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   // Development, tests and previews are not counted.
   const website = process.env.VERCEL_ENV === "production" ? UMAMI_WEBSITE_ID : null;
   return (
-    <html lang="pt-BR">
+    <html lang="pt-BR" className={fontVariables}>
       <body>
         {/* Reloading whenever the connection comes back would lose a half-filled form: OfflineNotice reloads only copies. */}
         <SerwistProvider swUrl="/serwist/sw.js" reloadOnOnline={false}>

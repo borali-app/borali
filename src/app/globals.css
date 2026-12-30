@@ -1,19 +1,127 @@
-:root {
-  --background: #ffffff;
-  --text: #171717;
-  --highlight: #c2410c;
-}
+@import "./theme.css";
 
 * {
   box-sizing: border-box;
 }
 
+html {
+  color-scheme: light;
+  accent-color: var(--color-accent);
+}
+
 body {
   margin: 0;
-  padding: 1rem;
-  font-family: system-ui, sans-serif;
-  color: var(--text);
-  background: var(--background);
+  padding: var(--space-4);
+  font-family: var(--font-text);
+  line-height: 1.45;
+  color: var(--color-on-page);
+  background: var(--color-page);
+}
+
+h1,
+h2,
+h3 {
+  margin: var(--space-6) 0 var(--space-2);
+  font-family: var(--font-display);
+  font-weight: 400;
+  line-height: 1.15;
+  text-transform: var(--display-case);
+  overflow-wrap: break-word;
+}
+
+h1 {
+  margin-top: var(--space-2);
+  font-size: var(--title-large);
+  line-height: 1.08;
+}
+
+h2 {
+  font-size: var(--title-medium);
+}
+
+h3 {
+  font-size: var(--title-small);
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 0.15em;
+}
+
+a:hover {
+  text-decoration-thickness: var(--line-bold);
+}
+
+:focus-visible {
+  outline: var(--line-bold) solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+button {
+  min-height: var(--touch);
+  padding: var(--space-2) var(--space-4);
+  font: inherit;
+  font-weight: 700;
+  color: var(--color-on-page);
+  background: var(--color-page);
+  border: var(--line) solid var(--color-line);
+  border-radius: var(--corner);
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  color: var(--color-on-highlight);
+  background: var(--color-highlight);
+}
+
+/* The main action of a screen. */
+.primary,
+.form > button[type="submit"]:not(.plain) {
+  color: var(--color-on-brand);
+  background: var(--color-brand);
+}
+
+button[aria-pressed="true"] {
+  color: var(--color-on-strong);
+  background: var(--color-strong);
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+  background: var(--color-page);
+  border: var(--line) solid var(--color-line);
+  border-radius: var(--corner);
+}
+
+input:not([type="checkbox"], [type="radio"]),
+select {
+  min-height: var(--touch);
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  vertical-align: middle;
+}
+
+fieldset {
+  border: var(--line) solid var(--color-line);
+  border-radius: var(--corner);
+}
+
+legend {
+  font-weight: 700;
 }
 
 .agenda {
@@ -22,8 +130,7 @@ body {
 }
 
 .agenda h3 {
-  margin-bottom: 0.25rem;
-  font-size: 1.1rem;
+  margin-bottom: var(--space-1);
 }
 
 .agenda p {
@@ -36,7 +143,7 @@ body {
 
 .status-postponed,
 .status-cancelled {
-  color: var(--highlight);
+  color: var(--color-attention);
   font-weight: 600;
 }
 
@@ -75,15 +182,13 @@ body {
 .form label.option {
   display: flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: var(--space-2);
 }
 
 .form input,
 .form select,
-.form textarea,
-.form button {
-  font: inherit;
-  padding: 0.4rem;
+.form textarea {
+  padding: var(--space-2);
 }
 
 .form fieldset {
@@ -95,7 +200,7 @@ body {
   display: grid;
   gap: 0.5rem;
   padding-bottom: 0.5rem;
-  border-bottom: 1px solid #ddd;
+  border-bottom: var(--line) solid var(--color-line);
 }
 
 .review {
@@ -118,7 +223,7 @@ body {
   display: grid;
   gap: 0.25rem;
   padding-bottom: 0.75rem;
-  border-bottom: 1px solid #ddd;
+  border-bottom: var(--line) solid var(--color-line);
 }
 
 .change > fieldset {
@@ -133,7 +238,7 @@ body {
 
 .today {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: var(--text-small);
   white-space: pre-line;
 }
 
@@ -143,24 +248,27 @@ body {
 
 .filters summary {
   cursor: pointer;
-  padding: 0.5rem 0;
-  font-weight: 600;
+  padding: var(--space-3) 0;
+  font-weight: 700;
 }
 
 .choices {
   padding: 0.5rem;
-  font-size: 0.9rem;
+  font-size: var(--text-small);
   grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
 }
 
 .highlight {
   margin: 1rem 0;
-  padding: 0 1rem;
-  border-left: 0.25rem solid var(--highlight);
+  padding: var(--space-1) var(--space-4) var(--space-4);
+  color: var(--color-on-highlight);
+  background: var(--color-highlight);
+  /* The usual one is hard to read here. */
+  --color-attention: var(--color-on-highlight);
 }
 
 .status-over {
-  color: var(--highlight);
+  color: var(--color-attention);
 }
 
 .actions {
@@ -170,11 +278,6 @@ body {
   align-items: center;
   list-style: none;
   padding: 0;
-}
-
-.actions button {
-  font: inherit;
-  padding: 0.4rem 0.75rem;
 }
 
 .lineup {
@@ -208,6 +311,32 @@ footer {
 .offline-notice {
   margin: 0;
   padding: 0.75rem 1rem;
-  background: #fff3bf;
-  color: #1a1a1a;
+  color: var(--color-on-highlight);
+  background: var(--color-highlight);
+}
+
+/* Colored blocks, with the text color that goes on each. */
+.on-brand {
+  color: var(--color-on-brand);
+  background: var(--color-brand);
+}
+
+.on-highlight {
+  color: var(--color-on-highlight);
+  background: var(--color-highlight);
+}
+
+.on-accent {
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+}
+
+.on-strong {
+  color: var(--color-on-strong);
+  background: var(--color-strong);
+}
+
+.swatch {
+  margin: 0;
+  padding: var(--space-4);
 }

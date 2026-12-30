@@ -93,7 +93,9 @@ async function Review({ params, searchParams }: Props) {
               </label>
             )}
             {missingReason && <p role="alert">Escreva o motivo da recusa.</p>}
-            <button type="submit">Rejeitar Rascunho</button>
+            <button type="submit" className="plain">
+              Rejeitar Rascunho
+            </button>
           </form>
         </section>
       </div>
